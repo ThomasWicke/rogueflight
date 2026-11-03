@@ -2,7 +2,7 @@
 # Build every town's painted backdrop layers from the generated images (see CLAUDE.md, "Making a layer").
 # usage: tools/art/build_layers.sh <folder with the generated PNGs>   (needs PY = a Python with numpy + Pillow)
 set -e
-RUNS="$1"; PY="${PY:-$HOME/Github Repositories/local-image-gen/ComfyUI/venv/bin/python}"
+RUNS="$1"; PY="${PY:-$HOME/Repositories/Personal/local-image-gen/ComfyUI/venv/bin/python}"
 cd "$(dirname "$0")/../.."; OUT=client/src/assets
 # picked versions (2026-10-22): version 2 for meadow, river and canyon (v2a-/v2b- images), version 1 for the rest
 for t in meadow river canyon; do
