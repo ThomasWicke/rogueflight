@@ -73,7 +73,9 @@ export function startTitleScene(){
   const draw=now=>{
     if($('title').hidden){titleRaf=0;return}
     const w=c.clientWidth,h=c.clientHeight,d=Math.min(2,window.devicePixelRatio||1);if(!w)return;
-    if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+    // the bitmap follows the box in both directions (sideways the plane's box changes height once the logo's font has
+    // loaded; checking only the width left a stretched plane and an old frame nobody cleared)
+    if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
     const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
     const t=reduceMotion()?1.2:now/1000, cx=w/2, cy=h*.52, R=Math.min(w*.3,h*.36);
     // a loop-the-loop path: the plane rides it, the contrail trails behind

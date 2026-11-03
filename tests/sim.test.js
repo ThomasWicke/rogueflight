@@ -504,3 +504,12 @@ test('0.15: thermals pay less on repeats, coins at two heights, a starting pick,
   w.stage = 7; const out = clearContract(w, meta);
   assert.ok(out.won); assert.equal(meta.level, 11);
 });
+
+test('a season never visits the same town name twice', async () => {
+  const { townOf } = await import('../client/src/fiction.js');
+  for (let seed = 1; seed < 400; seed++) {
+    const names = Array.from({ length: 8 }, (_, i) => townOf(seed, i).town);
+    assert.equal(new Set(names).size, 8, `seed ${seed}: ${names.join(', ')}`);
+  }
+  assert.equal(townOf(7, 3), townOf(7, 3)); // cached: the same object every frame
+});

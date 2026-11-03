@@ -15,11 +15,19 @@ const SHOWS=[['Fair','Hay Day','Picnic'],['Harvest Fest','Market Day','Jamboree'
 const CITIES=['Metropolis','Big Ridge','Port Royale','Union City','Capital City'];
 
 // the town and its show for contract i of a run (endless contracts keep inventing towns)
+// No name comes twice in a run (0.16; until then each town was rolled on its own, and a season could visit Rusty Corners
+// twice): a town whose name an earlier town already has rolls again. A town without a clash keeps the name it always had.
+const TOWNS=new Map();
 function townOf(seed,i){
-  const r=rng((seed||1)*31+i*977);
-  if(i===7)return {town:pick(r,CITIES),show:'Grand Finale'};
-  let town=pick(r,HEADS)+pick(r,TAILS);if(town.length>14)town=pick(r,HEADS)+'ton';
-  return {town,show:pick(r,SHOWS[Math.min(i,6)])};
+  const key=(seed||1)+':'+i;let t=TOWNS.get(key);if(t)return t;
+  const used=new Set();
+  for(let j=0;j<=i;j++){const r=rng((seed||1)*31+j*977);let town;
+    if(j===7)town=pick(r,CITIES);
+    else for(let k=0;k<8;k++){town=pick(r,HEADS)+pick(r,TAILS);if(town.length>14)town=pick(r,HEADS)+'ton';if(!used.has(town))break}
+    used.add(town);
+    if(j===i)t={town,show:j===7?'Grand Finale':pick(r,SHOWS[Math.min(j,6)])}}
+  if(TOWNS.size>400)TOWNS.clear();
+  TOWNS.set(key,t);return t;
 }
 const showTitle=(seed,i)=>{const t=townOf(seed,i);return t.show==='Grand Finale'?`${t.town} Grand Finale`:`${t.town} ${t.show}`};
 
