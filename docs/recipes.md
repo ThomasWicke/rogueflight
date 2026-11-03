@@ -93,6 +93,6 @@ codex exec -i <reference.png> --ignore-user-config --ephemeral --skip-git-repo-c
 
 Images land in `~/.codex/generated_images/<session-id>/*.png`, about 80 s each. Start every prompt with the same style
 block (medium, outline colour, palette hex codes, "no text") and pass 1–3 existing images with `-i` so it matches.
-Sprites go on flat #FF00FF and are keyed out afterwards (`tools/art/`). Prompts and examples: `docs/concept/` (the
+Sprites go on flat #FF00FF and are keyed out afterwards: `tools/art/cut_sheet.py sheet.png out-prefix` cuts a sheet into separate sprites (`--one` keeps one picture whole), `key_layer.py --tile` makes a backdrop strip repeat without a seam. For a pick between versions, a small picker page where Thomas taps A or B works well (see the art picker in design-notes, Art). Prompts and examples: `docs/concept/` (the
 prompt text sits next to each image) and `docs/concept/README.md`. Parallax layers: see "Art" in
 `docs/design-notes.md`.

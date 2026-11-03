@@ -701,6 +701,21 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 .tplane{position:absolute;z-index:1;width:84px;transform:translate(8%,-92%) rotate(-6deg);margin-top:0;pointer-events:none;
   filter:drop-shadow(2.5px 0 0 var(--paper)) drop-shadow(-2.5px 0 0 var(--paper)) drop-shadow(0 2.5px 0 var(--paper)) drop-shadow(0 -2.5px 0 var(--paper)) drop-shadow(3px 4px 0 rgba(34,40,58,.45))}
 .tfoot{display:grid;gap:8px}
+/* the wide tour map (landscape screens, 0.16): 3:2; each pin's circle sits on its town's clearing (--r: the circle's
+   radius), the names alternate below and above the road (up), because the towns stand close together across the width;
+   the first and last names run inwards (l, r) so they stay on the map; storm icons sit right beside the circle, on the
+   road (--cx: the circle's centre in the pin) */
+.tmap.wide{aspect-ratio:3/2}
+.toursheet.wide{max-width:min(860px,calc((var(--app-h,100dvh) - var(--reserve) - 150px) * 1.5 + 20px))}
+.tmap.wide .tpin{--r:12px;--ax:-50%;--cx:50%;transform:translate(var(--ax),calc(-1 * var(--r)))}
+.tmap.wide .tpin.cur{--r:15px}
+.tmap.wide .tpin.up{transform:translate(var(--ax),calc(-100% + var(--r)))}
+.tmap.wide .tpin.l{--ax:calc(-1 * var(--r));--cx:var(--r);justify-items:start}
+.tmap.wide .tpin.r{--ax:calc(-100% + var(--r));--cx:calc(100% - var(--r));justify-items:end}
+.tmap.wide .tpin.up span{order:-1;margin:0 0 3px}
+.tmap.wide .tpin em{top:calc(var(--r) - 12px);left:calc(var(--cx) + 14px)}
+.tmap.wide .tpin.up em{top:auto;bottom:calc(var(--r) - 12px)}
+.tmap.wide .tpin.r em{left:calc(var(--cx) - 38px)} /* the last town's icon goes left, inside the map */
 .tstorms{display:grid;gap:3px;font-size:12px;font-weight:800;color:var(--muted)}
 .tstorms b{color:var(--red);margin-right:5px}
 .tstorms .wxi{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
@@ -954,5 +969,8 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
   .toursheet .tplane{width:58px}
   .toursheet .tmap{width:calc((var(--app-h,100dvh) - var(--reserve) - 16px - 26px) * .667)}
   .toursheet .tfoot{align-content:center}
+  .toursheet.wide{max-width:100%;grid-template-columns:auto minmax(170px,280px)}
+  .toursheet.wide .tmap{width:min(calc((var(--app-h,100dvh) - var(--reserve) - env(safe-area-inset-bottom,0px) - 42px) * 1.5),
+    calc(100vw - 2 * max(16px,env(safe-area-inset-left,0px)) - 38px - 170px))}
 }
 @media (min-width:640px) and (orientation:landscape) and (max-height:560px) and (prefers-reduced-motion: reduce){.tallysheet .stamp{animation:none;transform:rotate(-2deg)}}

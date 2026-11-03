@@ -7,7 +7,7 @@ import {
   COCKPIT, COLS, CONTRACTS, DIRS, FLIGHTS, G0, GIMBAL, PALETTE, RARE, ROWS, SOCK, WEATHER,
   balanceOf, baseOf, isOnline, isRare, linkage, makeCraft, modSlots, partName, quotaFor, severity, weatherOf,
 } from '../sim.js';
-import { MAP, MAP_TOWNS } from '../troupe.js';
+import { MAP, MAP_TOWNS, MAP_TOWNS_WIDE, MAP_WIDE, wideMap } from '../troupe.js';
 import { preloadLayers } from '../world.js';
 import {
   $, ICON, R, bench, clientId, curStats, curWx, fmt, keyOf, kinIcon, mul, persist,
@@ -83,18 +83,21 @@ export function planeURL(){if(PLANE)return PLANE;const c=document.createElement(
   return PLANE=c.toDataURL()}
 export function showTour(r,moving){
   if(r.endless||r.stage>=CONTRACTS){veil.hidden=true;show('hangar');setTab('build');return}
-  const at=r.stage, from=moving?Math.max(0,at-1):at, P=i=>MAP_TOWNS[i];
+  // landscape screens get the wide map, with the names alternating above and below the road (up)
+  const wide=wideMap(), at=r.stage, from=moving?Math.max(0,at-1):at, P=i=>(wide?MAP_TOWNS_WIDE:MAP_TOWNS)[i];
   let pins='';
   for(let i=0;i<CONTRACTS;i++){const [x,y]=P(i),w=weatherOf(r,i),done=i<at,cur=i===at;
-    pins+=`<div class="tpin${done?' done':''}${cur?' cur':''}" style="left:${x}%;top:${y}%"><b>${done?'✓':i+1}</b><span>${townOf(r.seed,i).town}</span>${w?`<em title="${WEATHER[w].name}">${wxIcon(w)}</em>`:''}</div>`}
+    pins+=`<div class="tpin${done?' done':''}${cur?' cur':''}${wide&&i%2?' up':''}${wide&&!i?' l':''}${wide&&i===CONTRACTS-1?' r':''}" style="left:${x}%;top:${y}%"><b>${done?'✓':i+1}</b><span>${townOf(r.seed,i).town}</span>${w?`<em title="${WEATHER[w].name}">${wxIcon(w)}</em>`:''}</div>`}
   const [x0,y0]=P(from),[x1,y1]=P(at);
-  // the trail: from the start through every town done to the plane (SVG in the map's 100 x 150 space)
-  let trail='';for(let i=0;i<=from;i++){const [x,y]=P(i);trail+=(i?'L':'M')+x+' '+y*1.5}
-  const leg=`M${x0} ${y0*1.5}L${x1} ${y1*1.5}`;
+  // the trail: from the start through every town done to the plane (SVG in the map's own space: 100 x 150 upright,
+  // 150 x 100 wide)
+  const sx=wide?1.5:1, sy=wide?1:1.5, pt=([x,y])=>`${x*sx} ${y*sy}`;
+  let trail='';for(let i=0;i<=from;i++)trail+=(i?'L':'M')+pt(P(i));
+  const leg=`M${pt(P(from))}L${pt(P(at))}`;
   const storms=[];for(let i=at;i<CONTRACTS;i++){const w=weatherOf(r,i);if(w)storms.push(`<span><b>${i+1}</b>${wxIcon(w)}${WEATHER[w].name}: ${WEATHER[w].d(severity(r,i))}</span>`)}
-  sheet.className='sheet toursheet';
-  sheet.innerHTML=`<div class="tmap" style="--map:url(${MAP})">
-      <svg viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="${trail}" class="ttrail"/>${moving&&from!==at?`<path d="${leg}" class="tleg" pathLength="1"/>`:''}</svg>
+  sheet.className='sheet toursheet'+(wide?' wide':'');
+  sheet.innerHTML=`<div class="tmap${wide?' wide':''}" style="--map:url(${wide?MAP_WIDE:MAP})">
+      <svg viewBox="0 0 ${100*sx} ${100*sy}" preserveAspectRatio="none" aria-hidden="true"><path d="${trail}" class="ttrail"/>${moving&&from!==at?`<path d="${leg}" class="tleg" pathLength="1"/>`:''}</svg>
       ${pins}
       <img class="tplane" alt="" src="${planeURL()}" style="left:${x0}%;top:${y0}%">
     </div>
