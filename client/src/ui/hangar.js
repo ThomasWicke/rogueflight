@@ -15,7 +15,7 @@ import {
 } from './core.js';
 import { startFlight } from './flight.js';
 import { showRunOver, showVictory } from './results.js';
-import { showBoons, showPacks } from './rewards.js';
+import { showBoons, showPacks, showStart } from './rewards.js';
 import { ROOM, kinOf, me, readyLabel, roomStrip, showRoomOver, toggleReady } from './rooms.js';
 import { renderMods, renderShop } from './shop.js';
 import { renderTitle } from './title.js';
@@ -53,7 +53,7 @@ export function setTab(t){const wide=dock();
   else if(open&&dealer.hidden){dealer.hidden=false;requestAnimationFrame(()=>dealer.classList.add('open'))}
   else if(!open&&!dealer.hidden){dealer.classList.remove('open');setTimeout(()=>{if(ui.tab==='build')dealer.hidden=true},260)}
   $('dtShop').setAttribute('aria-pressed',t==='shop');$('dtMods').setAttribute('aria-pressed',t==='mods');
-  renderHangar();const r=R();if(!r||r.phase==='won'||r.phase==='over')return;if(r.boonOffer)showBoons();else if(r.packs&&r.packs.length)showPacks()}
+  renderHangar();const r=R();if(!r||r.phase==='won'||r.phase==='over')return;if(r.startOffer&&r.startOffer.length)showStart();else if(r.boonOffer)showBoons();else if(r.packs&&r.packs.length)showPacks()}
 $('tShop').onclick=()=>setTab('shop');$('tMods').onclick=()=>setTab('mods');
 $('dealerX').onclick=$('dealerScrim').onclick=()=>setTab('build');
 $('dtShop').onclick=()=>setTab('shop');$('dtMods').onclick=()=>setTab('mods');
@@ -156,7 +156,7 @@ export function renderBuild(){
   const off=K.lift, balF=off==null?0:balanceOf(off);
   const lift=(K.wingLift??n.wing)*st.wing*st.rhoMul*2500*.56*balF/W;
   const bal=(K.balLift??n.balloon)*st.balloon*st.rhoMul/W;
-  const ratio=x=>x>0?mul(x)+'× weight':'none';
+  const ratio=x=>x>0?mul(x)+'×<span class="wt"> weight</span>':'none'; // "weight" is dropped on sideways phones (style.css)
   const lineOf=x=>x==null?null:Math.abs(x)<=GIMBAL?'in line':`${Math.abs(x).toFixed(2)} m ${x<0?'below':'above'} center`;
   let balTxt='',balCls='';
   if(off!=null){if(off>.1){balTxt='unstable';balCls='warn'}else if(off>=-.7){balTxt='good';balCls='ok'}else{balTxt='nose-heavy';balCls=off<-1.4?'warn':''}}

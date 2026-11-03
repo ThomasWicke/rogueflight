@@ -26,6 +26,14 @@ async function newPage(browser, viewport, label) {
   return page;
 }
 const visible = (page, sel) => page.locator(sel).first().isVisible();
+// a new main run first offers a free mod (one of three): take the first
+async function startRun(page) {
+  await page.click('#start');
+  await page.locator('#sheet .take').first().waitFor({ timeout: 5000 });
+  if ((await page.locator('#sheet .take').count()) !== 3) fail('the starting pick does not offer three mods');
+  await page.locator('#sheet .take').first().click();
+  await page.locator('#veil').waitFor({ state: 'hidden' });
+}
 async function openPacks(page) {
   await page.locator('#packs').waitFor({ state: 'visible', timeout: 5000 });
   await page.click('#pkSkip');
@@ -57,10 +65,10 @@ async function portrait(browser, url) {
   await page.locator('#start').waitFor({ timeout: 10000 });
   step('title');
 
-  await page.click('#start');
+  await startRun(page);
   await openPacks(page);
   if (!(await visible(page, '#hangar'))) fail('hangar not shown after the packs');
-  step('packs');
+  step('starting pick and packs');
 
   const before = await page.locator('#grid .cell.on').count();
   await place(page, 'wing', 2, 1);
@@ -135,7 +143,7 @@ async function landscape(browser, url) {
   console.log('phone landscape 844x390');
   const page = await newPage(browser, { width: 844, height: 390 }, 'landscape');
   await page.goto(url);
-  await page.click('#start');
+  await startRun(page);
   await openPacks(page);
   if (!(await page.locator('#dealer.docked').count())) fail('shop is not docked beside the hangar');
   await page.click('#cstrip .route');
@@ -156,7 +164,7 @@ async function bigTally(browser, url) {
   console.log('small sideways phone 667x375');
   const page = await newPage(browser, { width: 667, height: 375 }, 'small landscape');
   await page.goto(url);
-  await page.click('#start');
+  await startRun(page);
   await openPacks(page);
   if (!(await page.evaluate(() => !!window.__rf))) { step('skipped (production build has no __rf)'); await page.context().close(); return; }
   await page.evaluate(() => {
@@ -179,7 +187,7 @@ async function desktop(browser, url) {
   console.log('desktop 1280x800');
   const page = await newPage(browser, { width: 1280, height: 800 }, 'desktop');
   await page.goto(url);
-  await page.click('#start');
+  await startRun(page);
   await openPacks(page);
   if (!(await page.locator('#dealer.docked').count())) fail('shop is not docked beside the hangar');
   await page.click('#dtMods');
@@ -200,6 +208,9 @@ try {
   browser = await chromium.launch(process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH, headless: !process.env.SMOKE_HEADED }
     : { channel: 'chrome', headless: !process.env.SMOKE_HEADED });
+  // warm-up (dev server): the first load after a change can make Vite bundle dependencies and reload the page, which
+  // would land in the middle of a step; let it happen here
+  if (!dist) { const w = await newPage(browser, { width: 390, height: 844 }, 'warm-up'); await w.goto(url); await w.locator('#start').waitFor({ timeout: 20000 }); await w.waitForTimeout(1500); await w.context().close(); }
   await portrait(browser, url);
   await landscape(browser, url);
   await bigTally(browser, url);

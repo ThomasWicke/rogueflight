@@ -18,7 +18,10 @@ export const META0={runs:0,wins:0,bestStage:0,bestFlight:0,deepest:0,level:0};
 // t: when this device last changed the save (cloud sync keeps the newer copy); cloud.rev: the server's revision we hold
 export let save=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.meta)return {meta:{...META0,...s.meta},run:s.run||null,daily:s.daily||null,online:s.online||null,room:s.room||null,t:s.t||0,cloud:s.cloud||{rev:0}}}catch(e){}return {meta:{...META0},run:null,daily:null,online:null,room:null}})();
 // mods taken out of the game are removed (and refunded) from saved runs
+// Difficulty stopped at 10 until 0.15: a player who already won at 10 (the history keeps won runs with their level) gets 11
+export function liftCap(meta){if(meta.level===10&&(meta.history||[]).some(e=>e.k==='run'&&e.lv===10&&e.cleared>=CONTRACTS))meta.level=11}
 for(const k of ['run','daily','online'])dropRemovedMods(save[k]);
+liftCap(save.meta);
 if(save.daily&&save.daily.phase==='done')save.daily=null;
 export function persist(){save.t=Date.now();store();cloudSoon()}
 export const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
@@ -36,7 +39,7 @@ export const cloudLabel=()=>({ok:'Saved to the cloud ✓',saving:'Saving…',off
 // take the cloud's save: it replaces this device's progress (rooms and the current flight stay as they are)
 export function adoptCloud(data,rev,t){
   save={...save,meta:{...META0,...(data.meta||{})},run:data.run||null,daily:data.daily||null,t:t||Date.now(),cloud:{rev}};
-  dropRemovedMods(save.run);dropRemovedMods(save.daily);
+  dropRemovedMods(save.run);dropRemovedMods(save.daily);liftCap(save.meta);
   if(ui.slot!=='online')ui.slot='run';store();
   hooks.refresh();
 }

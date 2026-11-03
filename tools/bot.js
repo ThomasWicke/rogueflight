@@ -10,7 +10,7 @@
 // so builds are sensible but not optimal. It opens its parts packs and shops before every flight.
 import {
   newRun, weatherOf, stats, weatherFx, makeCraft, newFlight, step, popBalloons, summaryOf, scoreFlight, settleFlight,
-  craftCounts, offerPrice, rerollCost, rerollShop, openPack, applyPurchase, canBuy, modLevels, flightStats, pickBoon, MAXMODS, COLS, ROWS, COCKPIT, quotaFor, isStorm, CONTRACTS, WEATHER, SIM_DT,
+  craftCounts, offerPrice, rerollCost, rerollShop, openPack, applyPurchase, canBuy, modLevels, flightStats, pickBoon, pickStart, MAXMODS, COLS, ROWS, COCKPIT, quotaFor, isStorm, CONTRACTS, WEATHER, SIM_DT,
 } from '../client/src/sim.js';
 import { tunePilot, makePilot, flyWith } from '../client/src/pilot.js';
 
@@ -210,6 +210,8 @@ function offerValue(run, kind, o) {
 // storm rewards, best first for this bot's long glides
 const BOON_RANK = ['slot', 'upgrade', 'drag', 'fuel', 'grav', 'coins', 'land', 'thermal', 'coin', 'pass', 'loop'];
 function botShop(run, meta) {
+  // the starting pick: the mod this bot values most
+  if (run.startOffer && run.startOffer.length) { const v = (id) => MOD_VALUE[id] || 0; pickStart(run, run.startOffer.reduce((b, id, i) => (v(id) > v(run.startOffer[b]) ? i : b), 0)); }
   if (run.boonOffer) { const r = (o) => BOON_RANK.indexOf(o.id); pickBoon(run, r(run.boonOffer[0]) <= r(run.boonOffer[1]) ? 0 : 1); }
   while (run.packs && run.packs.length) openPack(run);
   for (let pass = 0; pass < 2; pass++) {
@@ -233,9 +235,10 @@ function botShop(run, meta) {
 
 /* ---------- runs ---------- */
 const reach = [], stageScores = {}, stageCrash = {};
+let lastCleared = 0; // the previous run's contracts cleared: 1 or more makes the starting pick better
 const t0 = Date.now();
 for (let n = 0; n < RUNS; n++) {
-  const meta = { bestStage: 8 };
+  const meta = { bestStage: 8, lastCleared };
   const run = newRun(CEIL, meta);
   if (STORM && STORM !== 'none') for (let i = 0; i < CONTRACTS; i++) if (isStorm(i, CEIL)) run.weather[i] = STORM;
   lastFlightFrac = 0;
@@ -262,7 +265,7 @@ for (let n = 0; n < RUNS; n++) {
     (stageScores[stg] = stageScores[stg] || []).push(out.sc.total); if (f.crashed) stageCrash[stg] = (stageCrash[stg] || 0) + 1;
     if (VERBOSE) console.log(`  c${stg + 1} f${out.flightNo} ${String(out.sc.total).padStart(6)} ${Math.round(f.dist)} m ×${out.sc.mult * out.sc.xm}${f.crashed ? ' crash' : ''}  ${out.contractScore}/${out.quota}  thr ${craft.thr}  ${wx || ''}`);
   }
-  reach.push(run.stage);
+  reach.push(run.stage); lastCleared = run.stage;
   console.log('run', n, 'cleared', run.stage, 'coins', run.coins, 'mods', run.mods.join(','), 'tune', JSON.stringify(run.tune), 'craft', code(run.cells));
 }
 console.log('policy', PN, 'avg cleared', (reach.reduce((a, b) => a + b, 0) / reach.length).toFixed(2), 'dist', JSON.stringify(reach.reduce((m, x) => ((m[x] = (m[x] || 0) + 1), m), {})), `(${((Date.now() - t0) / 1000).toFixed(1)} s)`);

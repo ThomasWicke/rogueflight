@@ -46,8 +46,10 @@ Other commands (itch build, game server deploy) are in `docs/design-notes.md` un
 4. **Minimal text.** Thomas asked to trim explainers. Prefer icons, markers, chips; one line per mod.
 5. **Fair randomness.** Random bad luck is fine only when the player could see it coming (storms are shown at run
    start). Never add hidden random penalties.
-6. **Phone first.** Portrait, one hand. Every UI change must also work sideways (844×390) and on desktop (1280×800).
-   Use `var(--app-h,100dvh)` for screen height, never `100vh`/`100dvh` alone.
+6. **Phone first, both ways.** Thomas plays almost only with the phone sideways. Sideways phones (landscape, at most
+   560 tall) have their own layouts in the last media blocks of style.css; every UI change must work there (844×390
+   and 667×375), upright (390×844) and on desktop (1280×800). Use `var(--app-h,100dvh)` for screen height, never
+   `100vh`/`100dvh` alone.
 7. **Saves must survive.** localStorage keys stay `rogueflight-1`, `rogueflight-client`, `rogueflight-audio`,
    `rogueflight-auth` (the old name, on purpose). New fields on `save` or `run` must default sensibly when missing,
    because old saves don't have them. Removed mods go into `REMOVED_MODS` (refunded).
@@ -88,7 +90,7 @@ client/src/ui/core.js    shared by all screens: the save + cloud sync, `ui` scre
 client/src/ui/title.js   title screen (run card, profile, stats, unlocks), ending a run
 client/src/ui/hangar.js  hangar: drawer docking and tabs, poster, route, tour map, build grid, drag, launch button
 client/src/ui/shop.js    the drawer's contents: shop (buy, reroll) and your mods (sell, log)
-client/src/ui/rewards.js storm reward picker and the parts packs animation
+client/src/ui/rewards.js starting pick of a new run, storm reward picker, the parts packs animation
 client/src/ui/library.js mods library drawer
 client/src/ui/flight.js  flight screen: input, frame loop (steps the sim), drawing, HUD, end of flight
 client/src/ui/results.js score tally after a flight, run won / run over sheets

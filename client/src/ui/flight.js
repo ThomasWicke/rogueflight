@@ -115,7 +115,7 @@ export function frame(now){
       else if(e==='bounce')dust(S.x,S.y-1,8);
       else if(e==='loop')F.loopT=performance.now()/1000,F.cheer=1,sfx('loop'),sfx('cheer',{intensity:.5}),toast('Loop',nth(S.loops,trickVal(F.ctx,'loop')));
       else if(e==='pass')F.cheer=1,sfx('pass'),toast('Low pass',nth(S.passes,trickVal(F.ctx,'pass')));
-      else if(e==='thermal')F.cheer=.6,sfx('thermal'),toast('Thermal',`+${num(trickVal(F.ctx,'thermal'))} mult`);
+      else if(e==='thermal')F.cheer=.6,sfx('thermal'),toast('Thermal',nth(S.thermals,trickVal(F.ctx,'thermal')));
       else if(e==='burst')sfx('pop'),toast('Balloons burst','');
       else if(e==='kick'){F.cheer=.6;sfx('launch');buzz(20);toast('Kick','');for(let j=0;j<10;j++)F.parts.push({x:S.x,y:S.y,vx:-S.vx*.2+(Math.random()-.5)*8,vy:-S.vy*.2+(Math.random()-.5)*8,life:.7,r:.3,k:'smoke'})}
       else if(e==='Redline'){F.boom=0;F.cheer=1;sfx('redline');sfx('cheer',{intensity:.9});buzz(40);toast('Redline',has('sonic')?`×${num(mv('sonic'))} score`:'+1 mult')}
@@ -193,7 +193,11 @@ export function draw(now){
   const v=Math.hypot(T.vx,T.vy);
   const pre=F.pre>0;
   // F.cine (set by the trailer capture): a close camera on the craft instead of keeping the ground in view
-  const viewH=pre?(F.cine?34:50):F.cine?Math.max(20,v*.55):Math.max(30,T.y*1.25+16,v*1.3);
+  // wide screens (a phone held sideways) see 3x more sky ahead than an upright phone: there the camera comes up to 1.4x
+  // closer on the ramp and when skimming the ground (z), but not with height, so the ground and the town stay in view,
+  // and craft and coins get a larger minimum size (F.z), so the craft isn't a speck while the coins ahead stay in view
+  const z=F.z=clamp(vw/vh/1.5,1,1.4);
+  const viewH=pre?(F.cine?34:50)/z:F.cine?Math.max(20,v*.55):Math.max(30/z,T.y*1.25+16,v*1.3/z);
   cam.sc=Math.exp(lerp(Math.log(cam.sc),Math.log(vh/viewH),pre?.25:.08));
   const sc=cam.sc;
   const tx=pre?-10:T.x+.16*vw/sc;
@@ -214,9 +218,9 @@ export function draw(now){
     // coins sit where the sim has them, so whatever is inside the magnet ring really is collected
     for(let k=Math.floor(left/COINSEG)-1;k<=Math.ceil(right/COINSEG)+1;k++){if(S.got.has(k))continue;const cn=coinAt(k,st.coinSalt||0);if(!cn)continue;
       const px=X(cn.x),py=Y(cn.y);if(py<-20||py>vh+20)continue;
-      drawCoin(px,py,Math.max(3.5,.8*sc),Math.abs(Math.cos(now/300+k)),now/1000+k)}}
+      drawCoin(px,py,Math.max(3.5*(F.z||1),.8*sc),Math.abs(Math.cos(now/300+k)),now/1000+k)}}
   // collected coins fly from where they were into the craft (the magnet's pull, made visible)
-  for(const c of F.flyCoins){const k=Math.min(1,c.t/.28),e=k*k,px=X(c.x+(S.x-c.x)*e),py=Y(c.y+(S.y-c.y)*e),r=Math.max(3,.8*sc)*(1-.5*k);
+  for(const c of F.flyCoins){const k=Math.min(1,c.t/.28),e=k*k,px=X(c.x+(S.x-c.x)*e),py=Y(c.y+(S.y-c.y)*e),r=Math.max(3*(F.z||1),.8*sc)*(1-.5*k);
     drawCoin(px,py,r,1,0,true)}
   if(F.trail.length>1){ctx.lineCap='round';for(let i=1;i<F.trail.length;i++){const a=F.trail[i-1],b=F.trail[i];ctx.strokeStyle='rgba(255,255,255,'+(.5*i/F.trail.length)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(a.x),Y(a.y));ctx.lineTo(X(b.x),Y(b.y));ctx.stroke()}}
   for(const p of F.parts){const px=X(p.x),py=Y(p.y),r=Math.max(1,p.r*sc);
@@ -236,7 +240,7 @@ export function draw(now){
   if(!S.crashed&&!F.watch){
     // zoomed far out the craft keeps a minimum on-screen size, with a soft halo so it stays easy to find
     let ext=.7;for(const p of K.parts)ext=Math.max(ext,Math.hypot(p.lx,p.ly)+.7);
-    const ds=Math.max(sc,16/ext);
+    const ds=Math.max(sc,16*(F.z||1)/ext);
     if(ds>sc*1.05){const R=ext*ds*1.9,a=clamp(ds/sc/4,0,1)*.32,hg=ctx.createRadialGradient(cx,cy,0,cx,cy,R);
       hg.addColorStop(0,`rgba(255,255,255,${a})`);hg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=hg;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill()}
     let px=cx,py=cy;

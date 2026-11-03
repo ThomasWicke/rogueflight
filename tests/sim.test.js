@@ -6,7 +6,7 @@ import {
   quotaFor, openPack, PACKS, FIRST_PACKS, rollTunes, thermalSeg, G0, repeats, rerollShop, applyPurchase, offerPrice, rollMods,
   isStorm, grantPacks, flightStats, MODMAX, pickBoon, rollBoons, modSlots, dailySeed, clearContract, ONLINE_TIME, SIM_DT,
   craftCounts, flightCtx, dropRemovedMods, MODS, trickVal, coinAt, coinSalt, distBonus, distMilestones, altBonus, flightCoins, landingShare,
-  kick, speedSteps, groundY,
+  kick, speedSteps, groundY, pickStart,
 } from '../client/src/sim.js';
 import { makePilot } from '../client/src/pilot.js';
 import { botFlight, planBot, BUILDS, cellsOf } from '../client/src/bots.js';
@@ -143,7 +143,9 @@ test('ceiling rules: pricier shop, a fourth storm, pricier rare packs, a shorter
   const r5 = newRun(5, meta); r5.packs = []; r5.stage = 1; grantPacks(r5); assert.equal(r5.packs.length, PACKS);
   assert.equal(flightStats(newRun(9, meta)).flightTime, 120);
   assert.equal(flightStats(newRun(10, meta)).flightTime, 90);
-  assert.equal(quotaFor(0, 10), 1750);
+  // Difficulty weighs on the later contracts (0.15): contract 1 ×2 and contract 8 ×3.5 at Difficulty 10, and no top
+  assert.equal(quotaFor(0, 10), 1000); assert.equal(quotaFor(7, 10), 238000); assert.equal(quotaFor(0, 20), 1500); assert.equal(quotaFor(7, 20), 408000);
+  assert.ok(quotaFor(3, 10) / quotaFor(3, 0) < quotaFor(6, 10) / quotaFor(6, 0));
 });
 
 test('clearing a storm contract offers 2 storm rewards; picks apply and the slot reward comes once', () => {
@@ -232,7 +234,10 @@ test('telemetry: every flight logs a snapshot, and purchases, packs and rerolls 
   assert.equal(run.log[1].s.end, 'time'); assert.equal(run.log[1].s.t, 120);
   assert.ok(s.lines.some(([l]) => l === '2 low passes'));
   const kinds = run.ev.map((e) => e[0]);
-  assert.deepEqual(kinds.filter((k) => k !== 'pack'), ['buy', 'reroll']);
+  assert.deepEqual(kinds.filter((k) => !['pack', 'offer', 'startoffer'].includes(k)), ['buy', 'reroll']);
+  // every shop notes the mods it offers (the first one and the reroll), and the run its starting pick
+  assert.ok(kinds.filter((k) => k === 'offer').length >= 2); assert.equal(run.ev.find((e) => e[0] === 'offer').length, 3 + 3);
+  assert.equal(kinds.filter((k) => k === 'startoffer').length, 1);
   assert.equal(kinds.filter((k) => k === 'pack').length, FIRST_PACKS);
 });
 
@@ -360,7 +365,7 @@ test('trick values include storm rewards and match what scoreFlight pays (the in
   assert.ok(Math.abs(trickVal({ lv: {} }, 'thermal') - 0.1) < 1e-9);
   const base = { dist: 100, maxY: 0, landed: false, crashed: false, thermals: 2, loops: 0, passes: 0, coins: 0 };
   const line = scoreFlight(base, ctx).lines.find(l => /thermal/.test(l.label));
-  assert.ok(Math.abs(line.v - 2 * trickVal(ctx, 'thermal')) < 1e-9);
+  assert.equal(line.v, Math.round(repeats(2) * trickVal(ctx, 'thermal') * 100) / 100); // the second thermal pays less (0.15)
 });
 
 test('distance milestones: the altitude ladder at 5x the spacing, a landing bonus; Golden Parachute keeps a share in the air', () => {
@@ -471,4 +476,31 @@ test('clearing early: every unused flight pays what the contract\'s flights paid
   assert.ok(out.cleared && out.unused === 2);
   assert.equal(out.perFlight, out.pay); assert.equal(out.reward, 6 + 2 * (out.pay + 2));
   assert.equal(run.cPay, 0);
+});
+
+test('0.15: thermals pay less on repeats, coins at two heights, a starting pick, Difficulty without a top', () => {
+  // 40 thermals pay like 40 loops would: about 6.6 times the value, not 40 times
+  const f = { dist: 5000, maxY: 60, landed: true, loops: 0, passes: 0, coins: 0, thermals: 40 };
+  const th = scoreFlight(f, { lv: { thermal: 3 } }).lines.find((l) => /thermals ridden/.test(l.label));
+  assert.ok(Math.abs(th.v - Math.round(repeats(40) * 0.6 * 100) / 100) < 1e-9 && th.v < 4.5, `${th.v}`);
+  // coins: all in the low band near the ramp; from 400 m on some float above the low band's top
+  const lowTop = (x) => 3 + 25 + Math.min(300, x * 0.03);
+  let n = 0, above = 0, near = 0;
+  for (let k = 1; k < 4000; k++) { const c = coinAt(k, 77); if (!c) continue; if (c.x <= 400) { near += c.y > lowTop(c.x) ? 1 : 0; continue; } n++; if (c.y > lowTop(c.x)) above++; }
+  assert.equal(near, 0); assert.ok(above / n > 0.08 && above / n < 0.3, `${above} above the low band of ${n}`);
+  // the starting pick: three Commons, or two Commons and an Uncommon after a run that cleared its first contract; never Rare
+  for (let i = 0; i < 40; i++) {
+    const a = newRun(0, { bestStage: 8 }, { seed: i }), b = newRun(0, { bestStage: 8, lastCleared: 1 }, { seed: i });
+    assert.deepEqual(a.startOffer.map((id) => MODS[id].r), ['C', 'C', 'C']);
+    assert.deepEqual(b.startOffer.map((id) => MODS[id].r), ['C', 'C', 'U']);
+    assert.equal(new Set(b.startOffer).size, 3);
+  }
+  const run = newRun(0, { bestStage: 8 }, { seed: 9 }), id = run.startOffer[1];
+  assert.ok(pickStart(run, 1)); assert.deepEqual(run.mods, [id]); assert.equal(run.modLv[id], 1); assert.equal(run.startOffer, null);
+  assert.ok(!pickStart(run, 0));
+  assert.equal(newRun(0, {}, { mode: 'daily', seed: 3 }).startOffer, undefined); // puzzles and rooms have none
+  // winning at Difficulty 10 unlocks 11, and so on
+  const meta = { bestStage: 8, level: 10 }, w = newRun(10, meta, { seed: 5 });
+  w.stage = 7; const out = clearContract(w, meta);
+  assert.ok(out.won); assert.equal(meta.level, 11);
 });

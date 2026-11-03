@@ -1,10 +1,25 @@
-// Gifts between flights: the storm reward picker and the parts packs (shake, tear, reveal, fly to the tray).
+// Gifts: the starting pick of a new run, the storm reward picker and the parts packs (shake, tear, reveal, fly to the tray).
 import { drawPart } from '../art.js';
 import { decalURL } from '../decals.js';
 import { townOf } from '../fiction.js';
-import { BOONS, boonDesc, isRare, openPack, partName, pickBoon } from '../sim.js';
+import { BOONS, boonDesc, isRare, openPack, partName, pickBoon, pickStart } from '../sim.js';
 import { $, ICON, R, buzz, persist, reduceMotion, sfx, sheet, ui, veil } from './core.js';
 import { renderHangar, setTab } from './hangar.js';
+import { openLibrary } from './library.js';
+import { modCard } from './shop.js';
+
+/* ================= starting pick ================= */
+// a new run starts with a free mod, one of three (rolled in sim.js rollStart and saved, so a reload shows the same three)
+export function showStart(){
+  const r=R();if(!r||!r.startOffer||!r.startOffer.length)return;
+  sheet.className='sheet startsheet';
+  sheet.innerHTML=`<span class="label">New run</span><h2>Pick a mod</h2>
+    <div class="offers">${r.startOffer.map((id,i)=>modCard(id,`<button class="buy take" type="button" data-i="${i}">Take</button>`,1)).join('')}</div>`;
+  veil.hidden=false;
+  sheet.onclick=e=>{const q=e.target.closest('[data-lib]');if(q){openLibrary(q.dataset.lib);return}
+    const b=e.target.closest('.take');if(!b||!pickStart(r,+b.dataset.i))return;
+    persist();sfx('gift');buzz(20);sheet.onclick=null;sheet.className='sheet';veil.hidden=true;setTab(ui.tab)};
+}
 
 /* ================= storm rewards ================= */
 // after a cleared storm contract: pick 1 of 2 (rolled in sim and saved, so a reload shows the same pair)

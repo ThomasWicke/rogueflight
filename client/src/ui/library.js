@@ -4,8 +4,8 @@ import { $, DECAL, ICON, metaOf, save, ui } from './core.js';
 
 /* ================= mods library ================= */
 // every mod with its values at each level and one plain line on how to trigger it, plus the tricks the score mods refer to
-export const TRICKS=[['Loop','Turn a full circle in the air (hold NOSE UP over the top).','+0.5'],['Low pass','Fly under 4 m fast for a second, then climb above 8 m.','+0.25'],
-  ['Thermal','Fly through a rising air column.','+0.1'],['Coin','Fly through a gold coin.','+0.05'],['Touchdown','Land and roll to a stop without crashing.','+0.5'],
+export const TRICKS=[['Loop','Turn a full circle in the air (hold NOSE UP over the top). Each repeat pays a bit less.','+0.5'],['Low pass','Fly under 4 m fast for a second, then climb above 8 m. Each repeat pays a bit less.','+0.25'],
+  ['Thermal','Fly through a rising air column. Each repeat pays a bit less.','+0.1'],['Coin','Fly through a gold coin.','+0.05'],['Touchdown','Land and roll to a stop without crashing.','+0.5'],
   ['Altitude','Reach 100, 250, 500, 750, 1000 m … Land afterwards and each height adds to the distance score (a landing bonus).','+200 … +1000'],
   ['Distance','Fly past 500, 1250, 2500, 3750, 5000 m … Land afterwards and each mark adds to the distance score (a landing bonus).','+200 … +1000'],['Redline','Reach 500 km/h.','+1'],['Cloud nine','Climb to 5 km.','+2']];
 export const lib=$('library');let libTag='All';

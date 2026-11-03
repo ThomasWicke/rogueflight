@@ -95,7 +95,7 @@ const MODS={
   gyro:{name:'Gyroscope',r:'C',tag:'Control',d:'Trim and steering +{v%}.',v:[.5,1,1.5],how:'Always on: a steadier nose and quicker response to NOSE UP / NOSE DOWN.'},
   bounce:{name:'Rubber Hull',r:'U',tag:'Control',d:'No crashes. Bounces +{v} mult.',v:[.1,.2,.3],how:'Hard landings bounce instead of crashing. Every big bounce adds mult.'},
   sling:{name:'Slingshot',r:'C',tag:'Launch',d:'Launch ×{v}, 10° steeper. One kick in the air.',v:[1.3,1.6,1.9],how:'The catapult throws you faster and a bit steeper, and once per flight the KICK button gives you another catapult shove in the air, the way your nose points.'},
-  thermal:{name:'Thermal Rider',r:'C',tag:'Air',d:'Thermals lift ×{v}. +{w} mult each.',v:[1.2,1.4,1.6],w:[.2,.3,.4],how:'Fly through the rising air columns (thermals). They lift you harder and each one adds mult.'},
+  thermal:{name:'Thermal Rider',r:'C',tag:'Air',d:'Thermals lift ×{v}. +{w} mult each.',v:[1.2,1.4,1.6],w:[.3,.45,.6],how:'Fly through the rising air columns (thermals). They lift you harder and each one adds mult, a little less for every repeat.'},
   envelope:{name:'Weather Envelope',r:'U',tag:'Air',d:'Balloons +{v}% lift, burst at {w} km.',v:[20,40,60],w:[4,6,8],how:'Balloons lift more and burst much higher before they pop.'},
   odometer:{name:'Odometer',r:'C',tag:'Score',d:'+{v} base.',v:[100,150,250],how:'Adds flat meters to every flight, before the multipliers.'},
   wingman:{name:'Wingman',r:'C',tag:'Score',d:'+{v} mult per wing.',v:[.2,.3,.4],how:'Counts the wings bolted to your craft.'},
@@ -221,9 +221,15 @@ const modUnlocked=(id,meta)=>!MODS[id].lock||(meta.bestStage||0)>=MODS[id].lock;
 
 /* ---------- contracts ---------- */
 const QUOTA=[500,1300,2500,5000,9500,20000,38000,68000];
-function quotaFor(i,level){const q=i<CONTRACTS?QUOTA[i]:QUOTA[CONTRACTS-1]*Math.pow(2.5,i-CONTRACTS+1);return Math.round(q*(1+.25*(level||0))/10)*10}
-// Ceiling levels: every level adds +25% quota; even levels also add a rule (cumulative)
-const MAX_CEILING=10;
+// Difficulty raises the targets, the later contracts more (levelW: .4 on contract 1 up to 1 on contract 8 and endless):
+// at Difficulty 10 contract 1 is ×2 and contract 8 ×3.5. Until 0.15 every level added 25% to every target (×3.5 on all
+// at Difficulty 10), so the first contracts, flown with a starter plane and no mods, were the whole challenge, and
+// Difficulty stopped at 10. Now it has no top.
+const levelW=i=>Math.min(1,.4+.6*i/(CONTRACTS-1));
+function quotaFor(i,level){const q=i<CONTRACTS?QUOTA[i]:QUOTA[CONTRACTS-1]*Math.pow(2.5,i-CONTRACTS+1);return Math.round(q*(1+.25*(level||0)*levelW(i))/10)*10}
+// what a Difficulty adds to the first and the last contract's target, in percent (for the title's level picker)
+const targetBoost=level=>[Math.round(25*(level||0)*levelW(0)),25*(level||0)];
+// even levels up to 10 also add a rule (cumulative); above 10 only the targets grow
 const CEILING_RULES={2:'Shop prices +1',4:'Contract 5 has a storm too',6:'Rare packs cost more',8:'Storms hit harder',10:'90-second flight clock'};
 // the rare pack's markup by Difficulty (the rules list shows one line with the current step, not one line per step)
 const RARE_PACK_UP={6:.1,8:.25,10:.5};
@@ -319,7 +325,13 @@ function thermalSeg(k,st){if(k<1||hs(k*3.1)>.35)return null;return{cx:k*120+30+h
 // salt: from the run's seed (coinSalt), so a run keeps the same coins on every flight (a route worth learning) but each run
 // lays out new ones; daily puzzles and rooms share a seed, so everyone there gets the same coins. Until 0.12.3 every run had
 // the same coins and players learned the opening sequence by heart.
-function coinAt(k,salt=0){if(k<1)return null;const x=k*COINSEG+20;const p=x<1500?.5:.5*1500/x;if(hs(k*5.3+salt)>p)return null;return{x,y:3+hs(k*9.1+salt*1.7)*(25+Math.min(300,x*.03))}}
+// most coins sit low (3 m to 28 m, a band that rises farther out); from 400 m on about one in four floats higher (40 m to
+// 120 m, more farther out, up to 540 m), so climbers and balloons have coins to collect too. Until 0.15 every coin sat
+// in the low band, so only a long, low flight had an economy.
+function coinAt(k,salt=0){if(k<1)return null;const x=k*COINSEG+20;const p=x<1500?.5:.5*1500/x;if(hs(k*5.3+salt)>p)return null;
+  const h=hs(k*9.1+salt*1.7);
+  if(x>400&&hs(k*2.9+salt*.7)<.25)return{x,y:40+h*(80+Math.min(500,x*.06))};
+  return{x,y:3+h*(25+Math.min(300,x*.03))}}
 const coinSalt=seed=>((seed>>>0)%9973)/9.973;
 
 /* ---------- flight ---------- */
@@ -530,7 +542,9 @@ function scoreFlight(f,ctx){
   if(f.crashed&&has('crashtest'))addM('Crash Test',mv('crashtest')*Math.floor((f.impactV||0)*3.6/100));
   if(f.loops)addM(pl(f.loops,'loop'),repeats(f.loops)*trickVal(ctx,'loop'));
   if(f.passes)addM(pl(f.passes,'low pass'),repeats(f.passes)*trickVal(ctx,'pass'));
-  if(f.thermals)addM(pl(f.thermals,'thermal')+' ridden',f.thermals*trickVal(ctx,'thermal'));
+  // thermals pay less on repeats too (0.15): until then each paid the full value, and a long, low, fast flight rode one
+  // every ~340 m, so distance paid twice (base and mult) and a 75 km flight scored +86.8 mult from 217 thermals
+  if(f.thermals)addM(pl(f.thermals,'thermal')+' ridden',repeats(f.thermals)*trickVal(ctx,'thermal'));
   if(f.bounces&&has('bounce'))addM(pl(f.bounces,'bounce'),f.bounces*mv('bounce'));
   if(f.mach){if(has('sonic'))addX('Overdrive',mv('sonic'));else addM('Redline',1)}
   if(f.space){if(has('escape'))addX('Escape Plan',mv('escape'));else addM('Cloud nine',2)}
@@ -582,7 +596,8 @@ function _rollTunes(run,n,exclude){
   const pool=Object.keys(TUNES).filter(k=>(!TUNES[k].needs||(run.inv[TUNES[k].needs]||0)>0)&&!(TUNES[k].max&&(run.tune[k]||0)>=TUNES[k].max)&&!exclude.includes(k));
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   return pool.slice(0,n)}
-function genShop(run,meta){return seeded(run,()=>_genShop(run,meta))}
+// each new shop notes its mods in the run's events (telemetry: what was offered, not only what was bought)
+function genShop(run,meta){const S=seeded(run,()=>_genShop(run,meta));note(run,'offer',...S.mods.map(o=>o.id));return S}
 function _genShop(run,meta){return {parts:[0,1,2].map(()=>({t:wpick(PART_W)})),tunes:rollTunes(run,2,[]).map(k=>({k})),mods:rollMods(run,meta,3,[]).map(id=>({id})),rerolls:0,pack:rollRarePack(run)}}
 // sometimes the shop has a rare parts pack: a guaranteed rare part of a random type (rolled now, revealed when opened)
 const rollRarePack=run=>rnd()<RARE_PACK_CHANCE?{t:wpick(PART_W)+'+'}:null;
@@ -594,7 +609,7 @@ function _rerollShop(run,meta){
   S.tunes=rollTunes(run,2,[]).map(k=>({k}));
   S.mods=rollMods(run,meta,3,S.mods.map(o=>o.id)).map(id=>({id}));
   S.pack=rollRarePack(run);
-  S.rerolls++}
+  S.rerolls++;note(run,'offer',...S.mods.map(o=>o.id))}
 const priceOf=(run,p)=>{const lv=modLevels(run);if(lv.coupon)p=Math.max(1,Math.floor(p*(1-modVal(lv,'coupon')/100)));return p+((run.level||0)>=2?1:0)};
 // an upgrade costs the rarity price plus 2 per level already owned
 const modPrice=(run,id)=>RARITY[MODS[id].r].price+2*(modLevels(run)[id]||0);
@@ -646,7 +661,18 @@ function newRun(level,meta,opts={}){
   for(let i=0;i<CONTRACTS;i++)weatherOf(run,i);
   run.shop=genShop(run,meta);
   grantPacks(run);
+  if(run.mode==='run'){run.startOffer=rollStart(run,meta);note(run,'startoffer',...run.startOffer)}
   return run}
+// the starting pick (0.15): a free mod at the start of a run, one of three. Three Commons, or two Commons and an
+// Uncommon when the last run cleared its first contract (meta.lastCleared; Slay the Spire's Neow does the same), so
+// abandoning a run to fish for a better start gains nothing. Never a Rare. Main runs only: in a ranked daily it would
+// depend on each player's last run.
+function rollStart(run,meta){return seeded(run,()=>{const out=[];
+  for(const rr of ((meta.lastCleared||0)>=1?['C','C','U']:['C','C','C'])){
+    const pool=Object.keys(MODS).filter(k=>MODS[k].r===rr&&modUnlocked(k,meta)&&!out.includes(k));if(pool.length)out.push(pool[Math.floor(rnd()*pool.length)])}
+  return out})}
+function pickStart(run,i){const id=run.startOffer&&run.startOffer[i];if(!id)return false;
+  run.mods.push(id);run.modLv={...(run.modLv||{}),[id]:1};note(run,'start',id);run.startOffer=null;return true}
 // parts packs: one random part each, handed out at the start of every contract (1, or 4 for the first); later packs can be rare.
 // The opening four always hold a tank, a wing and an engine, so every run can fly; the fourth is random.
 const PACKS=1, FIRST_PACKS=4; // 0.5: later contracts give 1 pack (was 2), which may hold a rare part
@@ -714,7 +740,7 @@ function clearContract(run,meta,out={}){
   out.unlocks=isOnline(run)?[]:UNLOCKS.filter(u=>u.at>before&&u.at<=meta.bestStage).map(u=>u.text);
   run.unlocks.push(...out.unlocks);
   if(run.stage>=CONTRACTS&&!run.endless){run.phase='won';out.won=true;
-    if(!isOnline(run)){meta.wins=(meta.wins||0)+1;if(run.level>=(meta.level||0)&&run.level<MAX_CEILING){meta.level=run.level+1;out.newLevel=meta.level}}}
+    if(!isOnline(run)){meta.wins=(meta.wins||0)+1;if(run.level>=(meta.level||0)){meta.level=run.level+1;out.newLevel=meta.level}}}
   else{run.phase=isOnline(run)?'contract':'shop';run.shop=genShop(run,meta);weatherOf(run,run.stage);grantPacks(run);if(storm){run.boonOffer=rollBoons(run);out.boons=true}}
   return out}
 
@@ -729,8 +755,8 @@ export {
   rerollShop, priceOf, offerPrice, rerollCost, sellValue, newRun, craftCounts, flightCtx, dropRemovedMods, settleFlight,
   PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, baseOf, partName,
   MODMAX, modLevels, modVal, modDesc, modPrice, canBuy, applyPurchase, sellMod, flightStats, repeats, severity,
-  MAX_CEILING, CEILING_RULES, ceilingRules, REDLINE, CLOUD9, RAM_V, HOT_V, ALT_STEP, altBonus, altMilestones, altReached,
+  CEILING_RULES, ceilingRules, targetBoost, levelW, REDLINE, CLOUD9, RAM_V, HOT_V, ALT_STEP, altBonus, altMilestones, altReached,
   distBonus, distMilestones, distReached, landingShare, flightCoins,
-  BOONS, rollBoons, boonDesc, pickBoon, modSlots,
+  BOONS, rollBoons, boonDesc, pickBoon, modSlots, rollStart, pickStart,
   DAILY_COINS, dailyNumber, dailySeed, SIM_DT, isOnline, ONLINE_TIME, clearContract,
 };

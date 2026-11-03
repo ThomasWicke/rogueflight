@@ -44,8 +44,8 @@ export function histEntry(e){
 }
 export function showHistory(){
   const h=save.meta.history||[];
-  sheet.className='sheet';sheet.innerHTML=`<div class="hhead"><span class="label">History</span><button class="big" id="hOk" type="button">Close</button></div><div class="hlist">${h.map(histEntry).join('')}</div>`;
-  veil.hidden=false;$('hOk').onclick=()=>{veil.hidden=true};
+  sheet.className='sheet histsheet';sheet.innerHTML=`<div class="hhead"><span class="label">History</span><button class="big" id="hOk" type="button">Close</button></div><div class="hlist">${h.map(histEntry).join('')}</div>`;
+  veil.hidden=false;$('hOk').onclick=()=>{sheet.className='sheet';veil.hidden=true};
 }
 
 /* ---------- profile ---------- */

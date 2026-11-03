@@ -2,7 +2,7 @@
 import { drawPart } from '../art.js';
 import { townOf } from '../fiction.js';
 import { openGuide } from '../guide.js';
-import { CONTRACTS, UNLOCKS, ceilingRules, newRun } from '../sim.js';
+import { CONTRACTS, UNLOCKS, ceilingRules, newRun, targetBoost } from '../sim.js';
 import { CARD } from '../troupe.js';
 import {
   $, esc, fmt, homeURL, persist, plural, reduceMotion, reportRun, save, show, ui,
@@ -14,7 +14,8 @@ import { openLibrary } from './library.js';
 import { GEAR, PENCIL, addHistory, avatarURL, editName, showHistory, showSettings } from './profile.js';
 import { roomCard } from './rooms.js';
 
-export function endRun(){if(ui.slot!=='run'){leaveMode();return}reportRun(save.run,true);addHistory(save.run);save.meta.runs=(save.meta.runs||0)+1;save.run=null;persist();veil.hidden=true;ui.armAbandon=false;show('title');renderTitle()}
+// meta.lastCleared: contracts the last main run cleared; at least 1 makes the next run's starting pick better (sim.js rollStart)
+export function endRun(){if(ui.slot!=='run'){leaveMode();return}reportRun(save.run,true);addHistory(save.run);save.meta.runs=(save.meta.runs||0)+1;save.meta.lastCleared=save.run.stage;save.run=null;persist();veil.hidden=true;ui.armAbandon=false;show('title');renderTitle()}
 /* ================= title ================= */
 // a home card's header: title (and a hint line) beside the card's small picture
 export const cardHead=(label,hint,pic)=>`<div class="chead"><div><span class="label">${label}</span>${hint?`<p class="hint">${hint}</p>`:''}</div><img class="cpic" alt="" src="${pic}"></div>`;
@@ -30,8 +31,9 @@ export function renderTitle(){
       <button class="ghost${ui.armAbandon?' armed':''}" id="aband" type="button">${ui.armAbandon?'Tap again to abandon':'Abandon run'}</button></div>`;
   }else{
     h+=`<div class="card">${cardHead('New run','',CARD.run)}
-      ${m.level>0?`<div style="margin-top:12px"><div class="row" style="margin-bottom:6px"><span class="label">Difficulty</span></div><div class="seg" id="lvl">${Array.from({length:m.level+1},(_,i)=>`<button type="button" data-l="${i}" aria-pressed="${i===pickLevel}">${i}</button>`).join('')}</div>
-        ${pickLevel?`<div class="crules"><span>+${pickLevel*25}% score targets</span>${ceilingRules(pickLevel).map(t=>`<span>${t}</span>`).join('')}</div>`:''}</div>`:''}
+      ${m.level>0?`<div style="margin-top:12px"><div class="row"><span class="label">Difficulty</span>
+          <div class="lvlpick" id="lvl"><button type="button" data-d="-1" aria-label="Lower Difficulty" ${pickLevel<=0?'disabled':''}>−</button><b aria-live="polite">${pickLevel}</b><button type="button" data-d="1" aria-label="Higher Difficulty" ${pickLevel>=m.level?'disabled':''}>+</button></div></div>
+        ${pickLevel?`<div class="crules"><span>Targets +${targetBoost(pickLevel)[0]}% to +${targetBoost(pickLevel)[1]}%</span>${ceilingRules(pickLevel).map(t=>`<span>${t}</span>`).join('')}</div>`:''}</div>`:''}
       <div style="margin-top:12px"><button class="big" id="start" type="button">Start run</button></div></div>`;
   }
   // the games, then you (on landscape screens all cards sit in one column beside a big logo, style.css)
@@ -58,7 +60,7 @@ export function renderTitle(){
     $('cont').onclick=()=>{ui.armAbandon=false;ui.slot='run';openHangar()};
     $('aband').onclick=()=>{if(!ui.armAbandon){ui.armAbandon=true;renderTitle();return}endRun()};
   }else{
-    const lv=$('lvl');if(lv)lv.onclick=e=>{const b=e.target.closest('button');if(b){pickLevel=+b.dataset.l;renderTitle()}};
+    const lv=$('lvl');if(lv)lv.onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pickLevel=Math.max(0,Math.min(m.level||0,pickLevel+ +b.dataset.d));renderTitle()}};
     $('start').onclick=()=>{ui.slot='run';save.run=newRun(pickLevel,save.meta);persist();ui.tab='build';ui.sel='wing';openHangar()};
   }
 }

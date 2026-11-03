@@ -142,6 +142,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .buy:disabled{background:var(--paper2);color:var(--muted);box-shadow:none}
 .buy.sell{background:var(--canvas);font-family:var(--body);font-size:13px;font-weight:900;transform:none}
 .buy.sell.armed{background:var(--red);color:var(--paper)}
+.buy.take{font-family:var(--body);font-size:14px;font-weight:900}
 .slot{border:2px dashed var(--muted);border-radius:6px;padding:12px;color:var(--muted);font-size:13px;text-align:center}
 /* the big poster button */
 .big{background:var(--red);color:var(--paper);border:var(--ol) solid var(--ink);border-radius:8px;padding:12px 16px;font-family:var(--display);font-size:18px;letter-spacing:.02em;width:100%;box-shadow:0 4px 0 var(--ink);text-shadow:2px 2px 0 rgba(34,40,58,.35)}
@@ -171,6 +172,10 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .unl li i{font-style:normal;font-family:var(--display);color:var(--muted)}
 .unl li.done i{color:var(--good)}
 .crules{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lvlpick{display:inline-flex;align-items:center;border:2px solid var(--ink);border-radius:8px;background:var(--paper2);overflow:hidden;box-shadow:2px 2px 0 var(--ink)}
+.lvlpick button{width:40px;height:34px;border:0;background:var(--canvas);font:400 22px/1 var(--display);color:var(--ink);padding:0}
+.lvlpick button:disabled{opacity:.3}
+.lvlpick b{min-width:46px;text-align:center;font-family:var(--display);font-weight:400;font-size:20px;color:var(--ink)}
 .crules span{font-size:12px;font-weight:800;color:var(--paper);background:var(--red2);border:2px solid var(--ink);border-radius:999px;padding:2px 9px}
 
 /* flight */
@@ -756,46 +761,129 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
   .hud{column-gap:10px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
   .toast{top:calc(var(--reserve) + 90px)}
 }
-/* phones held sideways: too short for a fixed poster above the bench, so poster and bench scroll together, and
-   everything is drawn at --z of its phone size (zoom) */
+/* phones held sideways (0.15): the hangar is a workbench filling the screen, Bad Piggies style. Top row: the chips
+   (coins, Difficulty, sound, help) and the poster as one strip, the Shop | Mods tabs level with them over the right
+   column. Below: one card with the build grid (sized from the screen height), the parts tray as small icon tiles and the
+   craft stats beside it. LAUNCH is a pill in the bottom-right corner, under the right thumb. Until 0.14 this was the
+   upright layout drawn at 66% (zoom), with a full-width launch bar and the craft stats below the fold. */
 @media (min-width:640px) and (orientation:landscape) and (max-height:560px){
-  :root{--z:.66;--side:clamp(240px,32vw,320px);--lw:1fr;--gap:12px}
-  #hangar>.htop,#hangar .poster,#hangar #bench,#hangar>.hbar,.drawer.docked .dr-panel{zoom:var(--z)}
-  #hangar>.htop{padding-top:calc(var(--reserve) / var(--z) + 8px);padding-bottom:6px}
-  #hangar>.hbar{padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px) / var(--z))}
-  #hangar .poster{margin-top:0}
-  #hangar>.htop{padding-top:calc(var(--reserve) / var(--z) + 6px);padding-bottom:4px}
-  /* the poster as one strip: town (and flight stubs) | score bar over the storm | the route */
-  #hangar .poster{grid-template-columns:auto minmax(140px,1fr) minmax(0,30%);grid-template-areas:"town bar route" "storm storm route";align-items:center;column-gap:14px;row-gap:5px;padding:6px 12px}
-  #hangar .poster .prow{grid-area:town;gap:10px}
-  #hangar .poster .cbar{grid-area:bar}
-  #hangar .poster .pstorm{grid-area:storm;padding:2px 8px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #hangar .poster .route{grid-area:route;max-height:40px}
+  :root{--side:clamp(230px,30vw,300px);--gap:10px;
+    --gh:calc(var(--app-h,100dvh) - var(--reserve) - env(safe-area-inset-bottom,0px) - 134px);
+    --gw:min(calc(var(--gh) * 1.4),calc(100vw - var(--side) - 205px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
+  /* 4 columns so the poster can run over the shop column too: coins + Difficulty | poster | poster | sound + help,
+     then bench | bench | shop | shop (columns 3 + 4 add up to --side) */
+  #hangar{grid-template-columns:auto minmax(0,1fr) calc(var(--side) - 61px - var(--gap)) 61px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"cl poster poster cr" "bench bench side side";row-gap:8px;column-gap:var(--gap);
+    padding-top:calc(var(--reserve) + 8px);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  #hangar>.hmid,#hangar>.htop{display:contents}
+  #hangar>.htop .chips{grid-area:cr;align-self:center;flex-wrap:nowrap;gap:5px}
+  #hangar>.htop .chips.left{grid-area:cl}
+  #hangar .chip{font-size:12px;padding:2px 8px}
+  #hangar .chip.cash{font-size:14px;padding:2px 9px 1px 7px}
+  #hangar .chip.help{width:28px;padding:2px 0}
+  /* the poster as one strip: town (and flight stubs) | storm chip | score bar | route */
+  #hangar .poster{grid-area:poster;align-self:center;grid-template-columns:auto auto minmax(110px,1fr) minmax(0,150px);
+    grid-template-areas:"town storm bar route";align-items:center;column-gap:10px;row-gap:4px;padding:4px 10px;margin:0;transform:rotate(-.4deg)}
+  #hangar .poster::before{display:none}
+  #hangar .poster .prow{grid-area:town;gap:8px}
+  #hangar .poster .ptown{font-size:18px;white-space:nowrap}
+  #hangar .poster .cbar{grid-area:bar;height:18px}
+  #hangar .poster .cbar span{font-size:11px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+  #hangar .poster .pstorm{grid-area:storm;font-size:0;padding:3px 5px} /* the storm's pictogram only; the route and the tour map have the details */
+  #hangar .poster .pstorm b{font-size:0}
+  #hangar .poster .pstorm .wxi{width:16px;height:16px;margin:0;vertical-align:middle}
+  #hangar .poster .route{grid-area:route;max-height:30px}
   #hangar .poster .fcast{grid-area:route}
-  /* the build card: the parts tray beside the grid, the grid sized from the height left over (at --z) */
-  #hangar #bench>.card:first-child{--gw:max(300px,calc((var(--app-h,100dvh) - var(--reserve) - 200px) / var(--z) * 1.4));display:grid;
-    grid-template-columns:minmax(0,var(--gw)) minmax(180px,1fr);grid-template-rows:auto auto auto 1fr;
-    grid-template-areas:"head head" "grid pal" "legend pal" "blurb pal";column-gap:14px;align-items:start}
+  #hangar .poster .rchips{grid-column:1/-1;margin-top:0}
+  /* the workbench: one card; the build card's parts (head, grid, tray, legend, warnings) and the craft numbers are laid
+     out on its grid. Warnings and the rare part note sit as a tag on the grid's bottom edge. */
+  #hangar #bench{grid-area:bench;display:grid;grid-template-columns:var(--gw) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"head head" "grid pal" "grid stats" "legend stats";column-gap:12px;row-gap:0;align-content:start;align-self:start;
+    max-height:100%;min-height:0;overflow:auto;padding:6px 12px 8px;margin:0;border:var(--ol) solid var(--ink);border-radius:6px;box-shadow:var(--shadow);
+    background-color:var(--paper);background-image:var(--grain),var(--halftone);background-size:160px 160px,6px 6px}
+  #hangar #bench>*{max-width:none;width:auto;margin:0}
+  #hangar #bench>.card:first-child{display:contents}
   #hangar #bench>.card:first-child>.row{grid-area:head}
-  #hangar #bench>.card:first-child>.grid{grid-area:grid;margin:8px 0 0}
-  #hangar #bench>.card:first-child>.legend{grid-area:legend}
-  #hangar #bench>.card:first-child>.blurb{grid-area:blurb}
-  #hangar #bench>.card:first-child>.pal{grid-area:pal;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px;padding-top:6px;align-content:start}
-  /* flight: smaller buttons so the pad stays clear of the HUD, and away from the notch */
-  .ctrl{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
-  .ctrl .pad{gap:6px}
-  .ctrl button{height:46px;width:88px;font-size:10px}
-  .ctrl button svg{width:18px;height:18px}
-  .ctrl #bFF{height:34px}
-  #thr{width:64px;height:128px}
-  .rpad{gap:6px}
-  .hud{padding-top:calc(var(--reserve) + 8px)}
-  .hud .fdist{font-size:16px}
-  .hud .mini{font-size:11.5px;padding:3px 7px}
-  .hud .srow{padding:3px 10px}
-  .hud .fuel{height:9px}
-  .hud .fuelrow{font-size:10.5px}
-  .toast{top:calc(var(--reserve) + 70px);font-size:24px}
+  #hangar #bench>.card:first-child>.row .ghost{padding:3px 10px;font-size:12.5px}
+  #hangar #bench>.card:first-child>.grid{grid-area:grid;margin:6px 0 0;align-self:start}
+  #hangar #bench>.card:first-child>.legend{grid-area:legend;margin-top:4px;font-size:11px}
+  #hangar #bench>.card:first-child>.blurb{grid-area:grid;align-self:end;justify-self:center;z-index:2;min-height:0;margin:0 0 12px;pointer-events:none}
+  #hangar #bench>.card:first-child>.blurb:empty{display:none}
+  #hangar #bench>.card:first-child>.blurb>span{display:block;font-size:12px;line-height:1.3;background:var(--paper);border:2px solid var(--ink);border-radius:5px;padding:2px 8px;box-shadow:2px 2px 0 var(--ink);text-align:center}
+  #hangar #bench>.card:first-child>.pal{grid-area:pal;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:7px 6px;margin:8px 0 0;align-content:start}
+  #hangar .pal button{padding:3px 2px}
+  #hangar .pal button img{width:34px;height:34px}
+  #hangar .pal button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* names stay for screen readers */
+  #hangar .pal small{top:-7px;right:-6px;min-width:0;font-size:10px;line-height:13px;padding:0 4px}
+  #hangar #bench>.card:nth-child(2){grid-area:stats;border:0;box-shadow:none;background:none;padding:8px 0 0;min-height:0;overflow:auto}
+  #hangar #bench>.card:nth-child(2)>.label{display:none}
+  #hangar #bench>.card:nth-child(2) .stats{grid-template-columns:1fr auto;column-gap:8px;row-gap:1px;margin:0;font-size:12px}
+  #hangar #bench>.card:nth-child(2) .stats .wt{display:none}
+  /* the shop / mods column: tabs level with the top row, the list scrolls under the floating LAUNCH */
+  .drawer.docked{grid-area:side;align-self:stretch;max-height:none}
+  .drawer.docked .dr-head{padding:0 0 8px}
+  .dr-tabs button{font-size:14px;padding:5px 6px 4px}
+  .drawer.docked .dr-body{zoom:.8;padding-bottom:90px}
+  /* LAUNCH (START CONTRACT, READY in rooms): a pill with a play arrow in the bottom-right corner */
+  #hangar>.hbar{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));
+    width:auto;max-width:none;margin:0;padding:0;z-index:4;display:block}
+  #hangar>.hbar .big{width:auto;display:flex;align-items:center;gap:10px;border-radius:999px;padding:11px 24px 10px 20px;font-size:20px;box-shadow:0 5px 0 var(--ink)}
+  #hangar>.hbar .big.long{font-size:16px}
+  #hangar>.hbar .big::before{content:"";flex:none;width:0;height:0;border-left:14px solid currentColor;border-top:9px solid transparent;border-bottom:9px solid transparent}
+  /* flight (0.15): the sky gets the screen. One slim band on top (score tag over a thin fuel line, the stats tag with
+     the distance over one line of height, speed and clock), and round thumb buttons in the bottom corners: nose up
+     and down on the left (fast-forward small above them), pop/kick beside a shorter throttle on the right */
+  .hud{grid-template-columns:minmax(0,400px) 1fr auto;grid-template-areas:"s . m" "f . m" "w . m";row-gap:4px;padding-top:calc(var(--reserve) + 6px)}
+  .hud .srow{padding:2px 10px;justify-self:start;max-width:100%}
+  .hud .fuelrow{font-size:10px;gap:6px}
+  .hud .fuelrow>span{padding:0 5px}
+  .hud .fuel{height:8px}
+  .hud .mini{grid-template-columns:repeat(3,auto);column-gap:10px;align-items:baseline;font-size:11.5px;padding:3px 9px}
+  .hud .mini .fdist{grid-column:1/-1;font-size:17px}
+  .hud .wxhud{font-size:11px;padding:1px 7px}
+  .ctrl{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .ctrl .pad{gap:10px;justify-items:center}
+  .ctrl button{width:66px;height:66px;border-radius:50%;font-size:0;letter-spacing:0;box-shadow:0 4px 0 var(--ink)}
+  .ctrl button svg{width:30px;height:30px}
+  .ctrl #bFF{width:44px;height:44px}
+  .ctrl #bFF svg{width:20px;height:20px}
+  .rpad{grid-auto-flow:column;align-items:end;gap:12px}
+  #thr{width:58px;height:150px;border-radius:29px}
+  #thrKnob{left:8px;right:8px}
+  #thrVal{top:12px;font-size:12px}
+  .toast{top:calc(var(--reserve) + 64px);font-size:24px}
+}
+
+/* phones held sideways (0.15): the title, the guide, the mods library and the pop-ups get their own layout instead of
+   the upright one. Title: the logo and the looping plane on the left, the cards scrolling on the right, so Continue
+   is on the first screen. Guide: the picture beside its text. Library and history: wider, two columns. */
+@media (min-width:640px) and (orientation:landscape) and (max-height:560px){
+  #title .titlebench{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"logo body" "plane body";column-gap:24px;row-gap:0;overflow:hidden;align-content:stretch;
+    padding:calc(var(--reserve) + 14px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+  #title .titlebench>*{max-width:none;margin:0}
+  #title .logo{grid-area:logo;align-self:end;justify-self:center;margin-top:6px}
+  #title .logo .l1{font-size:clamp(34px,6.4vw,56px)}
+  #title .logo .l2{font-size:clamp(40px,7.4vw,64px)}
+  #title .logo .ribbon{font-size:clamp(13px,2.3vw,19px);white-space:nowrap;padding:3px 20px 2px}
+  #title .titlecv{grid-area:plane;width:100%;height:100%;min-height:0;margin:0}
+  #title .tbody{grid-area:body;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px calc(14px + env(safe-area-inset-bottom,0px)) 0;
+    -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent)}
+  /* guide and library: wide panels nearly as tall as the screen */
+  #guide .dr-panel,#library .dr-panel{max-width:min(860px,calc(100% - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));height:calc(100% - var(--reserve) - 10px)}
+  #guide .dr-grab,#library .dr-grab{display:none}
+  .gr-slide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"art title" "art text";column-gap:20px;row-gap:10px;align-content:start;padding:2px 18px 8px}
+  .gr-slide>.gr-art{grid-area:art;min-height:0;align-self:start}
+  .gr-slide h3{grid-area:title;font-size:26px}
+  .gr-slide ul{grid-area:text;align-content:start}
+  .gr-slide li{font-size:14.5px;line-height:1.38}
+  .libmods{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* pop-ups: smaller headings, the history in two columns with a small Close at the top */
+  .sheet h2{font-size:28px}
+  .sheet.histsheet{max-width:min(800px,100%)}
+  .histsheet .hlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sheet .hhead .big{min-width:0;font-size:14px;padding:5px 14px}
 }
 
 /* keyboard hints on the flight buttons, only where there is a mouse (desktop, itch) */
