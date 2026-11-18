@@ -513,3 +513,15 @@ test('a season never visits the same town name twice', async () => {
   }
   assert.equal(townOf(7, 3), townOf(7, 3)); // cached: the same object every frame
 });
+
+test('a tuning for a part type is offered when only its rare variant is owned', () => {
+  const run = newRun(0, { bestStage: 8 }, { seed: 11 });
+  run.inv = { 'rocket+': 1, 'prop+': 1, 'wing+': 1, 'balloon+': 1 };
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) for (const k of rollTunes(run, 9, [])) seen.add(k);
+  for (const k of ['rocket', 'prop', 'wing', 'balloon']) assert.ok(seen.has(k), k);
+  run.inv = { tank: 2 };
+  const none = new Set(); for (let i = 0; i < 30; i++) for (const k of rollTunes(run, 9, [])) none.add(k);
+  for (const k of ['rocket', 'prop', 'wing', 'balloon']) assert.ok(!none.has(k), k);
+});
+

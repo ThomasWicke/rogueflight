@@ -593,7 +593,10 @@ function _rollMods(run,meta,n,exclude){
   return out}
 function rollTunes(run,n,exclude){return seeded(run,()=>_rollTunes(run,n,exclude))}
 function _rollTunes(run,n,exclude){
-  const pool=Object.keys(TUNES).filter(k=>(!TUNES[k].needs||(run.inv[TUNES[k].needs]||0)>0)&&!(TUNES[k].max&&(run.tune[k]||0)>=TUNES[k].max)&&!exclude.includes(k));
+  // a tuning for a part type needs one of that type, the rare variant counts too (until 0.16.1 only the plain part did,
+  // so a run whose only rocket was a Long-Burn Rocket was never offered Rocket tuning)
+  const owns=t=>(run.inv[t]||0)+(run.inv[t+'+']||0)>0;
+  const pool=Object.keys(TUNES).filter(k=>(!TUNES[k].needs||owns(TUNES[k].needs))&&!(TUNES[k].max&&(run.tune[k]||0)>=TUNES[k].max)&&!exclude.includes(k));
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   return pool.slice(0,n)}
 // each new shop notes its mods in the run's events (telemetry: what was offered, not only what was bought)
