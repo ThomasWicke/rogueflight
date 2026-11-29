@@ -106,7 +106,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .ov .com .c1{fill:var(--ink)}
 .ov .col line{stroke:#9be07a;stroke-width:.06}
 .ov .col path{fill:#9be07a}
-.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--muted);margin-top:6px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%}
 .lg-com{background:conic-gradient(var(--ink) 0 25%,var(--canvas) 0 50%,var(--ink) 0 75%,var(--canvas) 0);border:1.5px solid var(--ink)}
@@ -120,6 +120,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .ov .bln path{fill:#8fd0ff}
 .lg-thr{background:#9a9486;border-radius:2px!important;clip-path:polygon(0 0,100% 50%,0 100%)}
 .lg-thr.rk{background:#f0952e}
+.legend i+i{margin-left:-3px}
 .lg-bln{background:#4a9fd8;border-radius:2px!important;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .lg-bolt{background:var(--brass)}
 .mount{color:var(--teal2)}

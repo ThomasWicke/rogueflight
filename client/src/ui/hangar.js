@@ -174,7 +174,7 @@ export function renderBuild(){
   <div class="card">
     <div class="row"><span class="label">Build</span><button class="ghost${armClear?' armed':''}" id="clear" type="button" ${r.cells.length<=1?'disabled':''}>${armClear?'Tap again':'Clear'}</button></div>
     <div class="grid" id="grid">${cells}<svg class="ov" viewBox="0 0 7 5" preserveAspectRatio="none" aria-hidden="true">${ov}</svg></div>
-    <div class="legend"><span><i class="lg-com"></i>Mass</span><span><i class="lg-col"></i>Lift</span>${K.propLine!=null?'<span><i class="lg-thr"></i>Thrust</span>':''}${K.rocketLine!=null?'<span><i class="lg-thr rk"></i>Boost</span>':''}${K.balLine!=null?'<span><i class="lg-bln"></i>Balloons</span>':''}<span style="margin-left:auto">Nose \u2192</span></div>
+    <div class="legend"><span><i class="lg-com"></i>Mass</span><span><i class="lg-col"></i>Lift</span>${K.propLine!=null||K.rocketLine!=null?`<span>${K.propLine!=null?'<i class="lg-thr"></i>':''}${K.rocketLine!=null?'<i class="lg-thr rk"></i>':''}Thrust</span>`:''}${K.balLine!=null?'<span><i class="lg-bln"></i>Balloons</span>':''}<span style="margin-left:auto">Nose \u2192</span></div>
     <div class="pal" id="pal">${palette().map(t=>`<button type="button" data-t="${t}" title="${partName(t)}" aria-pressed="${t===ui.sel}"${rarePart(t)?' class="rare"':''}><img alt="" src="${ICON[t]}"><span>${partName(t)}</span><small class="${left(t)?'':'none'}">${left(t)}/${owned(t)}</small></button>`).join('')}</div>
     <div class="blurb" id="blurb">${warns.length?`<span class="warn">${warns.join(' \u00b7 ')}</span>`:''}</div>
   </div>
