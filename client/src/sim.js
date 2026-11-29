@@ -210,7 +210,9 @@ function _rollBoons(run){
 const boonDesc=o=>BOONS[o.id].d.replace('{mod}',o.mod?MODS[o.mod].name:'');
 // telemetry: what the player did and when, as compact arrays [kind, contract, flight, ...] in run.ev
 function note(run,...a){(run.ev=run.ev||[]).push([a[0],run.stage,run.flight,...a.slice(1)])}
-const cellCode=cells=>cells.map(c=>{const l=c.type==='cockpit'?'c':c.type[0];return (c.rare?l.toUpperCase():l)+c.c+c.r}).join(' ');
+// the same letters as ui/core.js cellCodeOf (CELL_L; 0.17.0 still used the first letter here, so banners went into the
+// telemetry as balloons)
+const cellCode=cells=>cells.map(c=>{const l=CELL_L[c.type]||c.type[0];return (c.rare?l.toUpperCase():l)+c.c+c.r}).join(' ');
 function pickBoon(run,i){
   const o=run.boonOffer&&run.boonOffer[i];if(!o)return false;note(run,'boon',o.id,o.mod||'');
   run.boons=run.boons||{};run.boons[o.id]=(run.boons[o.id]||0)+1;
@@ -764,6 +766,20 @@ function rollPacks(first,rareOk=true,inv){
   return out}
 function grantPacks(run){return seeded(run,()=>_grantPacks(run))}
 function _grantPacks(run){const first=run.stage===0&&!run.endless;(run.packs=run.packs||[]).push(...rollPacks(first,true,run.inv))}
+// trade-in (0.18): spare parts (owned, not on the bench) for a rare part pack. A plain part counts 1, a rare one 2
+// (Thomas: "3 parts for a rare part pack; a rare part counts as two"); TRADE_VALUE or more makes the trade. The pack
+// is a rare pull with the usual odds, counted after the trade (rareWeights). The cockpit can't go.
+// give: {part key: how many}. Returns the rare part rolled (it waits in run.packs) or null.
+const TRADE_VALUE=3;
+const tradeValue=t=>rarePart(t)?2:1;
+const spareOf=(run,t)=>Math.max(0,((run.inv&&run.inv[t])||0)-run.cells.filter(c=>(c.rare?c.type+'+':c.type)===t).length);
+function tradeParts(run,give){
+  let v=0;const g=Object.entries(give||{}).filter(([t,n])=>n>0&&t!=='cockpit');
+  for(const [t,n] of g){if(n>spareOf(run,t))return null;v+=n*tradeValue(t)}
+  if(v<TRADE_VALUE)return null;
+  for(const [t,n] of g){run.inv[t]-=n;if(!run.inv[t])delete run.inv[t]}
+  const got=seeded(run,()=>wpick(rareWeights(run.inv)));(run.packs=run.packs||[]).push(got);
+  note(run,'trade',got,...g.map(([t,n])=>t+'×'+n));return got}
 function openPack(run){const t=run.packs&&run.packs.shift();if(t){run.inv[t]=(run.inv[t]||0)+1;note(run,'pack',t)}return t}
 function craftCounts(cells){const l=connected(cells);const n=t=>l.filter(c=>c.type===t).length;
   return {parts:l.length,wings:n('wing'),tanks:n('tank'),balloons:n('balloon'),frames:n('frame'),engines:n('prop')+n('rocket')}}
@@ -832,7 +848,7 @@ export {
   COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, stagesOf, stageFuel, waitingEngines, bannerCoins,
   popBalloons, kick, summaryOf, scoreFlight, trickVal, speedSteps, wpick, PART_W, rollMods, rollTunes, genShop,
   rerollShop, priceOf, offerPrice, rerollCost, sellValue, newRun, craftCounts, flightCtx, dropRemovedMods, settleFlight,
-  PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, rarePart, RARE_W, OWN_DECAY, rareWeights, baseOf, partName,
+  PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, TRADE_VALUE, tradeValue, spareOf, tradeParts, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, rarePart, RARE_W, OWN_DECAY, rareWeights, baseOf, partName,
   MODMAX, modLevels, modVal, modDesc, modPrice, canBuy, applyPurchase, sellMod, flightStats, repeats, severity,
   CEILING_RULES, ceilingRules, targetBoost, levelW, REDLINE, CLOUD9, RAM_V, HOT_V, ALT_STEP, altBonus, altMilestones, altReached,
   distBonus, distMilestones, distReached, landingShare, crashMult, flightCoins,

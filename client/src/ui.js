@@ -4,7 +4,7 @@
 import { $, KEY, MOVED, OLD_HOSTS, R, cloudStart, hooks, sfx, show } from './ui/core.js';
 import { audio } from './audio.js';
 import { F, ctl, frame } from './ui/flight.js';
-import { renderHangar, showTour } from './ui/hangar.js';
+import { renderHangar } from './ui/hangar.js';
 import { showResults } from './ui/results.js';
 import { joinRoom } from './ui/rooms.js';
 import { renderTitle } from './ui/title.js';
@@ -28,7 +28,7 @@ $('hSound').onclick=()=>{audio.setMuted(!audio.muted);syncSound()};
 syncSound();
 
 // dev only: inspect the running flight from the console (stripped from production builds)
-if(import.meta.env.DEV)window.__rf={F:()=>F,R,frame:n=>frame(n),ctl,tour:m=>showTour(R(),m),results:(o,S,f)=>showResults(o,S,f)}; // ctl: tools/ and dev pages drive flights (e.g. the trailer capture)
+if(import.meta.env.DEV)window.__rf={F:()=>F,R,frame:n=>frame(n),ctl,results:(o,S,f)=>showResults(o,S,f)}; // ctl: tools/ and dev pages drive flights (e.g. the trailer capture)
 
 /* ================= boot ================= */
 // moving house: the old address sends players to the new one, carrying their save in the URL fragment

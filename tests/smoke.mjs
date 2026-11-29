@@ -36,7 +36,11 @@ async function startRun(page) {
 }
 async function openPacks(page) {
   await page.locator('#packs').waitFor({ state: 'visible', timeout: 5000 });
-  await page.click('#pkSkip');
+  // one tap opens the whole bundle; then Continue
+  await page.click('#pkStage .pack');
+  await page.locator('#pkDone').waitFor({ state: 'visible', timeout: 5000 });
+  const got = await page.locator('#pkStage .pk-sum>div').count();
+  if (!got) fail('the opened packs show no parts');
   await page.click('#pkDone');
   await page.locator('#packs').waitFor({ state: 'hidden' });
 }
@@ -110,7 +114,6 @@ async function portrait(browser, url) {
   await page.click('#sheet .eqn');
   const total = (await page.textContent('#tyT')).trim();
   await page.click('#sheet #next');
-  if (await visible(page, '#tourGo')) await page.click('#tourGo');
   await page.locator('#hangar').waitFor({ state: 'visible' });
   step(`results (score ${total})`);
 
@@ -147,11 +150,11 @@ async function landscape(browser, url) {
   await openPacks(page);
   if (!(await page.locator('#dealer.docked').count())) fail('shop is not docked beside the hangar');
   await page.click('#cstrip .route');
-  await page.locator('#tourGo').waitFor();
+  await page.locator('#stormsOk').waitFor();
   const box = await page.locator('#sheet').boundingBox();
-  if (box.y < 0 || box.y + box.height > 391) fail(`tour sheet runs off the screen (${Math.round(box.y)}..${Math.round(box.y + box.height)} of 390)`);
-  await page.click('#tourGo');
-  step('docked shop and tour map');
+  if (box.y < 0 || box.y + box.height > 391) fail(`storms sheet runs off the screen (${Math.round(box.y)}..${Math.round(box.y + box.height)} of 390)`);
+  await page.click('#stormsOk');
+  step('docked shop and storms ahead');
   await launch(page);
   await page.waitForTimeout(800);
   step('flight');

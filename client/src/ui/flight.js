@@ -157,6 +157,13 @@ export function frame(now){
   if(F.ended&&now-F.endT>(S.crashed?2600:1300)){if(F.online){if(!F.settled)finishOnline()}else{finish();return}}
   raf=requestAnimationFrame(frame);
 }
+// a letter at world scale (r: half its width in px), fluttering: it turns and its height flips as it tumbles
+function mailPiece(px,py,r,p){r=Math.max(3.5,r);const fl=.35+.65*Math.abs(Math.cos(p.th*1.7)),w=r,h=r*.66*fl;
+  ctx.save();ctx.globalAlpha=Math.min(1,p.life*3);ctx.translate(px,py);ctx.rotate(Math.sin(p.th)*.7);
+  ctx.fillStyle='#fbf5e8';ctx.strokeStyle='#22283a';ctx.lineWidth=Math.max(1,r*.16);ctx.lineJoin='round';
+  ctx.beginPath();ctx.rect(-w,-h,w*2,h*2);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-w,-h);ctx.lineTo(0,h*.25);ctx.lineTo(w,-h);ctx.stroke();
+  ctx.fillStyle='#d2402f';ctx.fillRect(w*.3,-h*.8,w*.45,Math.max(1,h*.6));ctx.restore()}
 export function emit(dt){
   const {S}=F,K=F.K;if(F.cam.sc<2)return;
   const c=Math.cos(S.th),s=Math.sin(S.th);
@@ -164,9 +171,14 @@ export function emit(dt){
     if((p.type==='prop'&&S.propOn&&Math.random()<dt*14)||(p.type==='rocket'&&S.rocketOn&&Math.random()<dt*50)){
       const lx=p.lx-.6,wx=S.x+lx*c-p.ly*s,wy=S.y+lx*s+p.ly*c;
       F.parts.push({x:wx,y:wy,vx:S.vx*.2-c*4+(Math.random()-.5)*2,vy:S.vy*.2-s*4+(Math.random()-.5)*2,life:1,r:p.type==='rocket'?.5:.3,k:p.type==='rocket'?'fire':'smoke'})}}
+  // mail run: now and then a letter slips out of the back of the plane and flutters down behind it (0.18; until then
+  // letters hung in the sky at a fixed size, which Thomas found silly). Only a picture: the cargo weight is in the sim.
+  if(F.wx==='cargo'&&!S.done&&F.pre<=0&&Math.random()<dt*.6){const tail=K.parts.reduce((a,p)=>p.lx<a.lx?p:a,K.parts[0]);if(tail){
+    const lx=tail.lx-.5,wx=S.x+lx*c-tail.ly*s,wy=S.y+lx*s+tail.ly*c;
+    F.parts.push({x:wx,y:wy,vx:S.vx*.8-c*2+(Math.random()-.5)*2,vy:S.vy*.8+(Math.random()-.5)*2,life:1,r:.45,k:'mail',th:Math.random()*6,w:(Math.random()-.5)*8})}}
 }
 export function dust(x,y,n,debris){for(let i=0;i<n;i++)F.parts.push({x,y,vx:(Math.random()-.5)*14,vy:Math.random()*9,life:1,r:debris?.25:.5,k:debris?'debris':'dust',g:1})}
-export function updParts(dt){for(const p of F.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy-=12*dt;p.life-=dt*(p.k==='fire'?2.2:p.k==='pop'||p.k==='gold'?1.6:.9);p.r+=dt*(p.k==='smoke'?1.2:p.k==='fire'?.8:0)}F.parts=F.parts.filter(p=>p.life>0);if(F.parts.length>500)F.parts.splice(0,F.parts.length-500)}
+export function updParts(dt){for(const p of F.parts){if(p.k==='mail'){p.vx*=Math.pow(.3,dt);p.vy=p.vy*Math.pow(.4,dt)-2.5*dt;p.th+=p.w*dt}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy-=12*dt;p.life-=dt*(p.k==='fire'?2.2:p.k==='pop'||p.k==='gold'?1.6:p.k==='mail'?.3:.9);p.r+=dt*(p.k==='smoke'?1.2:p.k==='fire'?.8:0)}F.parts=F.parts.filter(p=>p.life>0);if(F.parts.length>500)F.parts.splice(0,F.parts.length-500)}
 
 // the goat's face is the feedback channel: it reads the flight before the numbers do
 export function pilotMood(){
@@ -242,6 +254,7 @@ export function draw(now){
     drawCoin(px,py,r,1,0,true)}
   if(F.trail.length>1){ctx.lineCap='round';for(let i=1;i<F.trail.length;i++){const a=F.trail[i-1],b=F.trail[i];ctx.strokeStyle='rgba(255,255,255,'+(.5*i/F.trail.length)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(a.x),Y(a.y));ctx.lineTo(X(b.x),Y(b.y));ctx.stroke()}}
   for(const p of F.parts){const px=X(p.x),py=Y(p.y),r=Math.max(1,p.r*sc);
+    if(p.k==='mail'){mailPiece(px,py,r,p);continue}
     ctx.fillStyle=p.k==='fire'?`rgba(255,${Math.round(140+100*p.life)},60,${p.life})`:p.k==='debris'?`rgba(90,70,50,${p.life})`:p.k==='pop'?`rgba(255,90,78,${p.life})`:p.k==='gold'?`rgba(255,196,60,${p.life})`:`rgba(240,240,240,${p.life*.5})`;
     ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill()}
   const cx=X(S.x),cy=Y(S.y);

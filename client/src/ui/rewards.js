@@ -35,7 +35,9 @@ export function showBoons(){
     setTimeout(()=>{veil.hidden=true;setTab(ui.tab)},reduceMotion()?0:420)});
 }
 /* ================= parts packs ================= */
-// every contract starts with packs to open: shake, tear the top off, burst, the part pops out and flies to the tray
+// every contract starts with packs to open: the packets lie in a fanned bundle (up to four show); one tap shakes it, tears
+// the top packet open and bursts the lot, and everything inside pops up at once; Continue goes to the hangar. 0.18: one
+// packet at a time, each part flying down to a row of slots, with an Open all button; Thomas found it slow
 export const BIG={};
 export function bigIcon(t){if(!BIG[t]){const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d');g.translate(120,120);g.scale(210,210);drawPart(g,t,.33,{frac:1,lw:.035});BIG[t]=c.toDataURL()}return BIG[t]}
 export const isEngine=t=>t==='prop'||t==='rocket'||rarePart(t); // gold rays for engines and every rare part
@@ -50,25 +52,23 @@ export const SEAL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 7.5
 export const FACE=rare=>`<div class="pk-face${rare?' rare':''}"><i class="pk-str v"></i><i class="pk-str h"></i><div class="pk-seal">${SEAL}</div><div class="pk-sheen"></div></div>`;
 export const packLayers=rare=>`<div class="pk-layer pk-cap" style="clip-path:${CLIP_CAP};-webkit-clip-path:${CLIP_CAP}">${FACE(rare)}</div><div class="pk-layer pk-body" style="clip-path:${CLIP_BODY};-webkit-clip-path:${CLIP_BODY}">${FACE(rare)}</div>`;
 export let PK=null;
-export const pkStage=$('pkStage'), pkTray=$('pkTray');
+export const pkStage=$('pkStage');
 export const ms=t=>reduceMotion()?1:t;
 export const anim=(el,kf,o)=>el.animate(kf,{fill:'both',...o,duration:ms(o.duration),delay:ms(o.delay||0)});
 export function showPacks(){
   const r=R();if(PK||!r||!r.packs||!r.packs.length)return;
   PK={got:[],busy:false,state:'pack'};
-  $('pkLabel').textContent=`Packs · ${townOf(r.seed,r.stage).town}`;
-  pkTray.innerHTML=r.packs.map(()=>'<i></i>').join('');
-  $('pkDone').hidden=true;$('pkSkip').hidden=false;pkTray.hidden=false;$('packs').hidden=false;
+  $('pkLabel').textContent=`${r.packs.length>1?r.packs.length+' packs':'Pack'} · ${townOf(r.seed,r.stage).town}`;
+  $('pkDone').hidden=true;$('packs').hidden=false;
   dealPack();
 }
 export function dealPack(){
-  const P=R().packs,left=P.length;
+  const P=R().packs;
   pkStage.className='pk-stage';
   pkStage.innerHTML=`<div class="pk-rays"><i></i></div><div class="pk-glow"></div>
-    <div class="pk-pile">${Array.from({length:Math.min(2,left-1)},(_,i)=>`<div class="pk-back">${packLayers(rarePart(P[i+1]))}</div>`).join('')}<button class="pack" type="button" aria-label="${rarePart(P[0])?'Open rare pack':'Open pack'}">${packLayers(rarePart(P[0]))}</button></div>
-    <div class="pk-reveal" hidden><img alt=""><h3></h3><small></small></div>
+    <div class="pk-pile">${P.slice(1,4).map(t=>`<div class="pk-back">${packLayers(rarePart(t))}</div>`).join('')}<button class="pack" type="button" aria-label="${P.length>1?'Open packs':rarePart(P[0])?'Open rare pack':'Open pack'}">${packLayers(rarePart(P[0]))}</button></div>
     <span class="pk-hint">TAP</span><div class="pk-flash"></div>`;
-  anim(pkStage.querySelector('.pk-pile'),[{transform:'translateY(-60px) scale(.8)',opacity:0},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,1.5,.4,1)'});
+  anim(pkStage.querySelector('.pk-pile'),[{transform:'translateY(-40px) scale(.85)',opacity:0},{transform:'none',opacity:1}],{duration:300,easing:'cubic-bezier(.2,1.5,.4,1)'});
   PK.state='pack';
 }
 export function sparks(gold){
@@ -82,51 +82,31 @@ export async function tearPack(){
   if(PK.busy)return;PK.busy=true;
   const q=s=>pkStage.querySelector(s), pack=q('.pack');
   pack.style.animation='none';q('.pk-hint').hidden=true;sfx('crateShake');
-  if(!reduceMotion())await pack.animate([{transform:'none'},{transform:'rotate(-3deg) translateX(-3px)'},{transform:'rotate(3deg) translateX(3px)'},{transform:'rotate(-5deg) translateX(-4px)'},
-    {transform:'rotate(6deg) translateX(5px)'},{transform:'rotate(-8deg) translateX(-6px) scale(1.04)'},{transform:'rotate(8deg) translateX(6px) scale(1.06)'},{transform:'scale(1.08)'}],{duration:560,easing:'ease-in'}).finished;
-  const r=R(),t=openPack(r);persist();PK.got.push(t);sfx('crateOpen');setTimeout(()=>sfx('reveal'),ms(260));
-  const gold=isEngine(t);pkStage.classList.toggle('gold',gold);
+  if(!reduceMotion())await q('.pk-pile').animate([{transform:'none'},{transform:'rotate(-4deg) translateX(-4px)'},{transform:'rotate(5deg) translateX(4px)'},{transform:'rotate(-7deg) translateX(-5px) scale(1.04)'},
+    {transform:'rotate(7deg) translateX(5px) scale(1.06)'},{transform:'scale(1.08)'}],{duration:340,easing:'ease-in'}).finished;
+  // open everything in the bundle at once
+  const r=R();while(r.packs.length)PK.got.push(openPack(r));persist();sfx('crateOpen');setTimeout(()=>sfx('reveal'),ms(200));
+  const gold=PK.got.some(isEngine);pkStage.classList.toggle('gold',gold);
   try{navigator.vibrate&&navigator.vibrate([20,40,30])}catch(_){}
-  anim(pack.querySelector('.pk-cap'),[{transform:'scale(1.08)',opacity:1},{transform:'translate(70px,-190px) rotate(42deg)',opacity:0}],{duration:650,easing:'cubic-bezier(.2,.7,.3,1)'});
-  anim(pack.querySelector('.pk-body'),[{transform:'scale(1.08)',opacity:1},{transform:'translateY(230px) rotate(-8deg)',opacity:0}],{duration:560,delay:130,easing:'cubic-bezier(.5,0,.8,.4)'});
-  pkStage.querySelectorAll('.pk-back').forEach((b,i)=>anim(b,[{opacity:1},{opacity:0,transform:`translate(${i?40:-40}px,30px) rotate(${i?14:-14}deg)`}],{duration:300}));
-  q('.pk-flash').animate([{opacity:0},{opacity:.9,offset:.15},{opacity:0}],{duration:ms(560)});
-  anim(q('.pk-rays'),[{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1)'}],{duration:600,easing:'cubic-bezier(.2,1.2,.4,1)'});
-  anim(q('.pk-glow'),[{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1)'}],{duration:500});
+  anim(pack.querySelector('.pk-cap'),[{transform:'scale(1.08)',opacity:1},{transform:'translate(70px,-190px) rotate(42deg)',opacity:0}],{duration:520,easing:'cubic-bezier(.2,.7,.3,1)'});
+  anim(pack.querySelector('.pk-body'),[{transform:'scale(1.08)',opacity:1},{transform:'translateY(230px) rotate(-8deg)',opacity:0}],{duration:460,delay:100,easing:'cubic-bezier(.5,0,.8,.4)'});
+  pkStage.querySelectorAll('.pk-back').forEach((b,i)=>anim(b,[{opacity:1},{opacity:0,transform:`translate(${(i%2?1:-1)*(50+i*20)}px,${40+i*15}px) rotate(${(i%2?1:-1)*(16+i*6)}deg)`}],{duration:320}));
+  q('.pk-flash').animate([{opacity:0},{opacity:.9,offset:.15},{opacity:0}],{duration:ms(480)});
+  anim(q('.pk-rays'),[{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1)'}],{duration:500,easing:'cubic-bezier(.2,1.2,.4,1)'});
+  anim(q('.pk-glow'),[{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1)'}],{duration:420});
   if(!reduceMotion())sparks(gold);
-  const rv=q('.pk-reveal'),img=rv.querySelector('img');
-  img.src=bigIcon(t);rv.querySelector('h3').textContent=partName(t);rv.querySelector('small').textContent='×'+r.inv[t];rv.hidden=false;
-  anim(rv.querySelector('h3'),[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:300,delay:520});
-  anim(rv.querySelector('small'),[{opacity:0},{opacity:1}],{duration:300,delay:640});
-  await anim(img,[{transform:'translateY(70px) scale(.15) rotate(-30deg)',opacity:0},{transform:'translateY(-18px) scale(1.2) rotate(8deg)',opacity:1,offset:.6},{transform:'none',opacity:1}],
-    {duration:760,delay:120,easing:'ease-out'}).finished;
-  PK.state='reveal';PK.busy=false;
+  await new Promise(res=>setTimeout(res,ms(220)));
+  showHaul();PK.busy=false;
 }
-export function fillSlot(i,t){const s=pkTray.children[i];if(!s)return;s.className='on'+(isEngine(t)?' gold':'');s.innerHTML=`<img alt="${partName(t)}" src="${ICON[t]}">`;
-  s.animate([{transform:'scale(.4)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:ms(320),easing:'ease-out'})}
-export async function collect(){
-  if(PK.busy)return;PK.busy=true;
-  const i=PK.got.length-1,t=PK.got[i],img=pkStage.querySelector('.pk-reveal img'),cell=pkTray.children[i];
-  if(img&&cell){const a=img.getBoundingClientRect(),b=cell.getBoundingClientRect();
-    pkStage.querySelectorAll('.pk-reveal h3,.pk-reveal small,.pk-rays,.pk-glow').forEach(el=>anim(el,[{opacity:1},{opacity:0}],{duration:220}));
-    await anim(img,[{transform:'none'},{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(${44/a.width}) rotate(360deg)`}],{duration:460,easing:'cubic-bezier(.5,0,.3,1)'}).finished}
-  fillSlot(i,t);PK.busy=false;
-  if(R().packs.length)dealPack();else finishPacks();
-}
-// the haul: this batch grouped by part, popping in one after another
-export function finishPacks(){
-  PK.state='done';$('pkSkip').hidden=true;$('pkDone').hidden=false;pkTray.hidden=true;
+// what came out: grouped by part, popping up one after another, gold for engines and rare parts; then Continue
+export function showHaul(){
+  PK.state='done';
   const n={};for(const t of PK.got)n[t]=(n[t]||0)+1;
-  pkStage.className='pk-stage';
-  pkStage.innerHTML=`<div class="pk-sum">${Object.entries(n).map(([t,k])=>`<div class="${isEngine(t)?'gold':''}"><img alt="" src="${bigIcon(t)}"><b>${partName(t)}</b><small>+${k}</small></div>`).join('')}</div>`;
-  pkStage.querySelectorAll('.pk-sum>div').forEach((el,i)=>anim(el,[{opacity:0,transform:'scale(.5) translateY(20px)'},{opacity:1,transform:'scale(1.1)',offset:.7},{opacity:1,transform:'none'}],{duration:420,delay:80+i*110,easing:'ease-out'}));
+  const r=R(),sum=document.createElement('div');sum.className='pk-sum'+(Object.keys(n).length===1?' one':'');
+  sum.innerHTML=Object.entries(n).map(([t,k])=>`<div class="${isEngine(t)?'gold':''}"><img alt="" src="${bigIcon(t)}"><b>${partName(t)}</b><small>+${k}${r.inv[t]>k?` · ${r.inv[t]} owned`:''}</small></div>`).join('');
+  pkStage.querySelector('.pk-pile')?.remove();pkStage.appendChild(sum);
+  sum.querySelectorAll(':scope>div').forEach((el,i)=>anim(el,[{opacity:0,transform:'scale(.4) translateY(30px)'},{opacity:1,transform:'scale(1.12)',offset:.7},{opacity:1,transform:'none'}],{duration:360,delay:i*80,easing:'ease-out'}));
+  $('pkDone').hidden=false;
 }
-export function openAll(){
-  if(!PK||PK.busy||PK.state==='done')return;
-  const r=R();
-  while(r.packs.length)PK.got.push(openPack(r));
-  persist();finishPacks();
-}
-pkStage.onclick=()=>{if(!PK)return;if(PK.state==='pack')tearPack();else if(PK.state==='reveal')collect()};
-$('pkSkip').onclick=openAll;
+pkStage.onclick=()=>{if(PK&&PK.state==='pack')tearPack()};
 $('pkDone').onclick=()=>{$('packs').hidden=true;PK=null;renderHangar()};

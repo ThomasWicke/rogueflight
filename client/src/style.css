@@ -271,8 +271,9 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .pack,.pk-back{position:absolute;inset:0;border:0;padding:0;background:none}
 .pack{cursor:pointer;filter:drop-shadow(5px 8px 0 rgba(34,40,58,.5));animation:pk-bob 2.4s ease-in-out infinite}
 .pk-back{filter:brightness(.6) drop-shadow(3px 5px 0 rgba(34,40,58,.4))}
-.pk-back:nth-child(1){transform:translate(-14px,10px) rotate(-8deg)}
-.pk-back:nth-child(2){transform:translate(14px,8px) rotate(7deg)}
+.pk-back:nth-child(1){transform:translate(-24px,10px) rotate(-11deg)}
+.pk-back:nth-child(2){transform:translate(22px,6px) rotate(9deg)}
+.pk-back:nth-child(3){transform:translate(4px,22px) rotate(-3deg)}
 .pk-layer{position:absolute;inset:0}
 .pk-face{position:absolute;inset:0;overflow:hidden;border-radius:5px;background-color:#c69c63;
   background-image:linear-gradient(118deg,transparent 46%,rgba(34,40,58,.10) 47%,transparent 49%),linear-gradient(64deg,transparent 60%,rgba(255,255,255,.12) 61%,transparent 64%),var(--grain);
@@ -297,20 +298,18 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .pk-reveal small{font-size:16px;font-weight:900;color:var(--mutedD)}
 .pk-stage.gold .pk-reveal h3{color:var(--brass)}
 .pk-spark{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:2px;pointer-events:none}
-.pk-tray{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:60px;padding:4px 0 12px}
-.pk-tray i{width:54px;height:54px;border-radius:6px;border:2px dashed var(--mutedD);display:grid;place-items:center;background:rgba(34,40,58,.25)}
-.pk-tray i.on{border:var(--ol) solid var(--ink);background:var(--paper);box-shadow:2px 2px 0 var(--ink)}
-.pk-tray i.on.gold{background:var(--brass)}
-.pk-tray img{width:46px;height:46px}
 .pk-cta{min-height:50px}
 @keyframes pk-spin{to{transform:rotate(360deg)}}
 @keyframes pk-bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}
 @keyframes pk-sheen{0%{background-position:120% 0}60%,100%{background-position:-20% 0}}
 @media (prefers-reduced-motion: reduce){.pack,.pk-sheen,.pk-hint,.pk-rays i{animation:none}}
-.pk-sum{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 10px;max-width:340px;pointer-events:none}
+.pk-sum{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 10px;max-width:460px;pointer-events:none}
 .pk-sum>div{width:100px;display:grid;justify-items:center;gap:2px;padding:12px 6px 10px;border-radius:6px;border:var(--ol) solid var(--ink);box-shadow:var(--shadow);background:var(--paper)}
 .pk-sum>div.gold{background:var(--brass)}
 .pk-sum img{width:64px;height:64px}
+.pk-sum.one>div{width:150px}
+.pk-sum.one img{width:110px;height:110px}
+.pk-sum.one b{font-size:17px}
 .pk-sum b{font-size:14px;font-weight:900}
 .pk-sum small{font-family:var(--display);font-size:16px;color:var(--red)}
 
@@ -544,6 +543,18 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .poster{width:calc(100% - 32px);max-width:520px;margin:2px auto 10px}
 .htop{max-width:560px;width:100%;margin:0 auto}
 .sold>.offer{opacity:.55}
+/* trade-in (shop): spare parts as small tiles, the ones put up in a row with three pips and the Trade button */
+.trade .ttiles{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;min-width:0}
+.ttile{position:relative;width:46px;height:46px;padding:3px;border:2px solid var(--ink);border-radius:6px;background:var(--canvas);box-shadow:2px 2px 0 var(--ink)}
+.ttile.rare{background:linear-gradient(#fff4d6,#f6e2b0);box-shadow:inset 0 0 0 2px var(--brass),2px 2px 0 var(--ink)}
+.ttile img{width:100%;height:100%}
+.ttile small{position:absolute;top:-7px;right:-6px;font-size:10.5px;font-weight:900;line-height:14px;color:var(--paper);background:var(--good);border:2px solid var(--ink);border-radius:999px;padding:0 4px}
+.ttile:disabled{opacity:.45}
+.tput{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;margin-top:10px;padding-top:8px;border-top:2px dashed rgba(34,40,58,.25)}
+.tput .ttiles{margin-top:0}
+.tpips{display:flex;gap:4px}
+.tpips i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:var(--paper2)}
+.tpips i.on{background:var(--brass)}
 /* everything that builds the multiplier shares one color */
 .eqn #tyM{color:var(--teal2)}
 .hc.x{background:var(--canvas)}.hc.x b{color:var(--teal2)}
@@ -682,48 +693,10 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 .chead{display:flex;align-items:center;gap:12px}
 .chead>div{flex:1;min-width:0;display:grid;gap:4px}
 .cpic{flex:none;width:52px;height:52px;border:2.5px solid var(--ink);border-radius:5px;box-shadow:2px 2px 0 var(--ink);transform:rotate(3deg);background:var(--canvas)}
-/* the tour map */
-.veil.tour{align-items:center}
-.toursheet{padding:10px;gap:10px;max-width:min(460px,calc((var(--app-h,100dvh) - var(--reserve) - 150px) * .667 + 20px))}
-.tmap{position:relative;width:100%;aspect-ratio:2/3;border:3px solid var(--ink);border-radius:5px;overflow:hidden;background:var(--map) center/cover,var(--paper2)}
-.tmap svg{position:absolute;inset:0;width:100%;height:100%}
-/* the svg is 100 x 150 over a 2:3 map, so one unit is about 4 px */
-.ttrail,.tleg{fill:none;stroke:var(--red);stroke-width:.9;stroke-dasharray:2.2 1.8;stroke-linecap:round}
-.tleg{stroke:var(--brass);stroke-dasharray:0 1;animation:tleg 1.8s .5s cubic-bezier(.45,0,.3,1) forwards}
-@keyframes tleg{from{stroke-dasharray:0 1}to{stroke-dasharray:1 0}}
-.tpin{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;pointer-events:none;z-index:2}
-.tpin b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:400;font-size:13px;color:var(--ink);background:var(--canvas);border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
-.tpin.done b{background:var(--good);color:var(--paper)}
-.tpin.cur b{background:var(--brass);width:30px;height:30px;font-size:16px}
-.tpin.arrive b{animation:arrive .5s cubic-bezier(.2,1.6,.4,1)}
-@keyframes arrive{0%{transform:scale(.6)}100%{transform:scale(1)}}
-.tpin span{margin-top:3px;font-size:10.5px;font-weight:900;line-height:1;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:3px;padding:2px 5px;white-space:nowrap}
-.tpin em{position:absolute;left:calc(50% + 12px);top:-14px;width:24px;height:24px;border-radius:50%;background:#5a6878;border:2px solid var(--ink);display:grid;place-items:center;color:var(--paper)}
-.tpin em .wxi{width:15px;height:15px;margin:0}
-/* the plane sits up and to the right of the town it is at, behind the pins and names (0.16; on top of them, right
-   above the pin, it hid the next town's name) */
-.tplane{position:absolute;z-index:1;width:84px;transform:translate(8%,-92%) rotate(-6deg);margin-top:0;pointer-events:none;
-  filter:drop-shadow(2.5px 0 0 var(--paper)) drop-shadow(-2.5px 0 0 var(--paper)) drop-shadow(0 2.5px 0 var(--paper)) drop-shadow(0 -2.5px 0 var(--paper)) drop-shadow(3px 4px 0 rgba(34,40,58,.45))}
-.tfoot{display:grid;gap:8px}
-/* the wide tour map (landscape screens, 0.16): 3:2; each pin's circle sits on its town's clearing (--r: the circle's
-   radius), the names alternate below and above the road (up), because the towns stand close together across the width;
-   the first and last names run inwards (l, r) so they stay on the map; storm icons sit right beside the circle, on the
-   road (--cx: the circle's centre in the pin) */
-.tmap.wide{aspect-ratio:3/2}
-.toursheet.wide{max-width:min(860px,calc((var(--app-h,100dvh) - var(--reserve) - 150px) * 1.5 + 20px))}
-.tmap.wide .tpin{--r:12px;--ax:-50%;--cx:50%;transform:translate(var(--ax),calc(-1 * var(--r)))}
-.tmap.wide .tpin.cur{--r:15px}
-.tmap.wide .tpin.up{transform:translate(var(--ax),calc(-100% + var(--r)))}
-.tmap.wide .tpin.l{--ax:calc(-1 * var(--r));--cx:var(--r);justify-items:start}
-.tmap.wide .tpin.r{--ax:calc(-100% + var(--r));--cx:calc(100% - var(--r));justify-items:end}
-.tmap.wide .tpin.up span{order:-1;margin:0 0 3px}
-.tmap.wide .tpin em{top:calc(var(--r) - 12px);left:calc(var(--cx) + 14px)}
-.tmap.wide .tpin.up em{top:auto;bottom:calc(var(--r) - 12px)}
-.tmap.wide .tpin.r em{left:calc(var(--cx) - 38px)} /* the last town's icon goes left, inside the map */
+/* the storms ahead (from the route strip) */
 .tstorms{display:grid;gap:3px;font-size:12px;font-weight:800;color:var(--muted)}
 .tstorms b{color:var(--red);margin-right:5px}
 .tstorms .wxi{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
-@media (prefers-reduced-motion: reduce){.tleg{animation:none;stroke-dasharray:none}}
 
 @media (min-width:640px) and (orientation:landscape){
   :root{--side:clamp(290px,31vw,400px);--lw:552px;--gap:16px}
@@ -815,7 +788,7 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
   #hangar .poster .ptown{font-size:18px;white-space:nowrap}
   #hangar .poster .cbar{grid-area:bar;height:18px}
   #hangar .poster .cbar span{font-size:11px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:clip}
-  #hangar .poster .pstorm{grid-area:storm;font-size:0;padding:3px 5px} /* the storm's pictogram only; the route and the tour map have the details */
+  #hangar .poster .pstorm{grid-area:storm;font-size:0;padding:3px 5px} /* the storm's pictogram only; tapping the route lists the storms ahead */
   #hangar .poster .pstorm b{font-size:0}
   #hangar .poster .pstorm .wxi{width:16px;height:16px;margin:0;vertical-align:middle}
   #hangar .poster .route{grid-area:route;max-height:30px}
@@ -956,7 +929,7 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 .hhead{position:sticky;top:-16px;z-index:1;margin:-16px -16px 0;padding:16px 16px 8px;background:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:12px}
 .hhead .big{width:auto;min-width:96px;font-size:16px;padding:7px 14px}
 
-/* phones held sideways: the tally and the tour map are laid out horizontally, so they fit without turning the phone.
+/* phones held sideways: the tally is laid out horizontally, so they fit without turning the phone.
    The tally scrolls if it is still too tall (upright it keeps overflow:visible so the stamp can overlap its top edge;
    sideways the stamp sits inside), and sheets keep clear of the notch */
 @media (min-width:640px) and (orientation:landscape) and (max-height:560px){
@@ -975,12 +948,5 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
   .tallysheet .soldout small{display:block;margin:2px 0 0;font-size:12px}
   .tallysheet .clip{font-size:13px;padding:4px 8px 6px}
   .tallysheet .big{font-size:16px;padding:8px 12px}
-  .toursheet{width:auto;max-width:100%;grid-template-columns:auto minmax(200px,300px);align-items:center;column-gap:16px}
-  .toursheet .tplane{width:58px}
-  .toursheet .tmap{width:calc((var(--app-h,100dvh) - var(--reserve) - 16px - 26px) * .667)}
-  .toursheet .tfoot{align-content:center}
-  .toursheet.wide{max-width:100%;grid-template-columns:auto minmax(170px,280px)}
-  .toursheet.wide .tmap{width:min(calc((var(--app-h,100dvh) - var(--reserve) - env(safe-area-inset-bottom,0px) - 42px) * 1.5),
-    calc(100vw - 2 * max(16px,env(safe-area-inset-left,0px)) - 38px - 170px))}
 }
 @media (min-width:640px) and (orientation:landscape) and (max-height:560px) and (prefers-reduced-motion: reduce){.tallysheet .stamp{animation:none;transform:rotate(-2deg)}}

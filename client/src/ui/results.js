@@ -1,13 +1,12 @@
 // After a flight: the score tally sheet, and the run won / run over sheets.
 import { headline, townOf } from '../fiction.js';
 import { CONTRACTS, FLIGHTS, MODS, genShop, grantPacks, modLevels, weatherOf } from '../sim.js';
-import { preloadMap } from '../troupe.js';
 import {
   $, DECAL, R, buzz, confetti, fmt, fmtD, num, persist, plural, reduceMotion, save,
   sfx, sheet, show, ui, veil,
 } from './core.js';
 import { showDailyEnd } from './daily.js';
-import { setTab, showTour } from './hangar.js';
+import { setTab } from './hangar.js';
 import { endRun } from './title.js';
 
 /* ================= results ================= */
@@ -25,7 +24,7 @@ export function showResults(out,S,f){
   const barT=v=>isFinite(q)?`Score ${fmt(v)} / ${fmt(q)}`:`Total ${fmt(v)}`;
   let btn='',next='',result='';
   // one result line: sold out (with the bonus), or what is still needed; the gate cash rides along
-  if(out.cleared){btn=out.won?'Continue':'Next contract';next=out.won?'won':'shop';preloadMap();
+  if(out.cleared){btn=out.won?'Continue':'Next contract';next=out.won?'won':'shop';
     result=`<div id="tySold" class="soldout" hidden>Contract cleared! <small>+${out.reward+out.pay+(out.over||0)} coins${out.unused?` · ${plural(out.unused,'flight')} to spare`:''}</small></div>`+(out.unlocks&&out.unlocks.length?`<p class="hint">Unlocked: <strong>${out.unlocks.join(', ')}</strong></p>`:'');}
   else if(out.failed){btn='Run summary';next='over';result=`<p class="tres warn">No flights left · +${out.pay} coins</p>`}
   else if(out.dailyDone){btn='See results';next='daily';result=`<p class="tres">Puzzle complete · +${out.pay} coins</p>`}
@@ -73,7 +72,6 @@ export function showResults(out,S,f){
     if(next==='won'){showVictory();return}
     if(next==='daily'){showDailyEnd();return}
     if(next==='over'){showRunOver();return}
-    if(next==='shop'&&ui.slot==='run'){showTour(R(),true);return}
     veil.hidden=true;show('hangar');setTab('build');
   };
 }

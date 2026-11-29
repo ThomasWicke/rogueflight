@@ -6,7 +6,7 @@ import {
   quotaFor, openPack, PACKS, FIRST_PACKS, rollTunes, thermalSeg, G0, repeats, rerollShop, applyPurchase, offerPrice, rollMods,
   isStorm, grantPacks, flightStats, MODMAX, pickBoon, rollBoons, modSlots, dailySeed, clearContract, ONLINE_TIME, SIM_DT,
   craftCounts, flightCtx, dropRemovedMods, MODS, trickVal, coinAt, coinSalt, distBonus, distMilestones, altBonus, flightCoins, landingShare,
-  kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage, stagesOf, waitingEngines, stageFuel, rareWeights, RARE_W,
+  kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage, stagesOf, waitingEngines, stageFuel, rareWeights, RARE_W, tradeParts, spareOf,
 } from '../client/src/sim.js';
 import { makePilot } from '../client/src/pilot.js';
 import { botFlight, planBot, BUILDS, cellsOf } from '../client/src/bots.js';
@@ -704,4 +704,23 @@ test('parts branch: every copy of a rare part you own makes a rare pull of it le
     for (let i = 0; i < 3000; i++) { const sh = genShop(run, meta); if (sh.pack) { all++; if (sh.pack.t === 'frame+') n++; } } return n / all; };
   const none = count(0), five = count(5);
   assert.ok(none > 0.06 && five < none * 0.5, none + ' then ' + five);
+});
+
+test('trade-in: three spare parts, or a rare one and a plain one, buy a rare part pack; parts on the bench cannot go', () => {
+  const meta = { bestStage: 8 }, run = newRun(0, meta, { seed: 3 });
+  run.inv = { frame: 3, 'frame+': 1, wing: 2, tank: 1 };
+  run.cells = [{ type: 'cockpit', c: 2, r: 2 }, { type: 'wing', c: 2, r: 1 }];
+  run.packs = [];
+  assert.equal(spareOf(run, 'wing'), 1, 'one wing is on the bench');
+  assert.equal(tradeParts(run, { frame: 2 }), null, 'two parts are not enough');
+  assert.equal(tradeParts(run, { wing: 2, tank: 1 }), null, 'the wing on the bench is not spare');
+  assert.deepEqual(run.inv, { frame: 3, 'frame+': 1, wing: 2, tank: 1 }, 'a refused trade takes nothing');
+  const got = tradeParts(run, { frame: 1, 'frame+': 1 });
+  assert.ok(got && (got.endsWith('+') || /^(joint|nose|banner)$/.test(got)), 'a rare part: ' + got);
+  assert.deepEqual(run.packs, [got], 'it waits as a pack to open');
+  assert.equal(run.inv.frame, 2);
+  assert.equal(run.inv['frame+'] || 0, 0);
+  assert.ok(tradeParts(run, { frame: 2, tank: 1 }), 'three plain parts');
+  assert.equal(run.inv.frame || 0, 0);
+  assert.equal(tradeParts(run, { cockpit: 3 }), null, 'never the cockpit');
 });

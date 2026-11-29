@@ -92,9 +92,9 @@ client/src/ui.js         UI entry: imports the ui/ modules, wires hooks and soun
 client/src/ui/core.js    shared by all screens: the save + cloud sync, `ui` screen state, formatting, part icons,
                          $/veil/sheet, telemetry, sfx/buzz, confetti, notice. Imports no other ui module.
 client/src/ui/title.js   title screen (run card, profile, stats, unlocks), ending a run
-client/src/ui/hangar.js  hangar: drawer docking and tabs, poster, route, tour map, build grid, drag, launch button
-client/src/ui/shop.js    the drawer's contents: shop (buy, reroll) and your mods (sell, log)
-client/src/ui/rewards.js starting pick of a new run, storm reward picker, the parts packs animation
+client/src/ui/hangar.js  hangar: drawer docking and tabs, poster, route (storms ahead), build grid, drag, launch button
+client/src/ui/shop.js    the drawer's contents: shop (buy, reroll, trade-in) and your mods (sell, log)
+client/src/ui/rewards.js starting pick of a new run, storm reward picker, the parts packs (bundle, one tap opens all)
 client/src/ui/library.js mods library drawer
 client/src/ui/flight.js  flight screen: input, frame loop (steps the sim), drawing, HUD, end of flight
 client/src/ui/results.js score tally after a flight, run won / run over sheets
@@ -106,7 +106,7 @@ client/src/world.js      flight backdrop: biomes, painted parallax layers, props
 client/src/decals.js     sponsor decal icon for every mod (drawDecal, decalURL)
 client/src/audio.js      procedural Web Audio: sound effects, engine, wind, ragtime band
 client/src/fiction.js    town names and newspaper headlines (pure)
-client/src/troupe.js     painted pictures: home cards, tour map and its town spots
+client/src/troupe.js     painted pictures: the home cards
 client/src/guide.js      "How to play" slides
 client/src/net.js        client side of the game server (leaderboard, rooms, cloud save)
 client/src/bots.js       Elimination bots (pure); client/src/pilot.js bot pilot settings (pure)

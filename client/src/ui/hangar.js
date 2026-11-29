@@ -1,4 +1,4 @@
-// The hangar: opening it, the shop/mods drawer (docked on wide screens), the show poster and route, the tour map,
+// The hangar: opening it, the shop/mods drawer (docked on wide screens), the show poster and route, the storms ahead,
 // the build grid (tap to place, hold to drag) and the launch button.
 import { drawPart } from '../art.js';
 import { townOf } from '../fiction.js';
@@ -7,7 +7,6 @@ import {
   COLS, CONTRACTS, DIRS, FLIGHTS, G0, GIMBAL, PALETTE, PARTS, RARE, ROWS, SOCK, WEATHER,
   balanceOf, baseOf, isOnline, isRare, linkage, rarePart, makeCraft, modSlots, partName, quotaFor, severity, waitingEngines, weatherOf,
 } from '../sim.js';
-import { MAP, MAP_TOWNS, MAP_TOWNS_WIDE, MAP_WIDE, wideMap } from '../troupe.js';
 import { preloadLayers } from '../world.js';
 import {
   $, ICON, R, bench, clientId, curStats, curWx, fmt, keyOf, kinIcon, mul, persist,
@@ -73,44 +72,16 @@ export function routeStrip(r){
     if(w)h+=`<g class="rcloud" transform="translate(${x(i)} ${y(i)-15})"><title>${WEATHER[w].name}: ${WEATHER[w].d(severity(r,i))}</title><path d="M-8 3a4 4 0 0 1 2-7a5 5 0 0 1 9-1a4 4 0 0 1 5 5a3 3 0 0 1-1 3z"/><path d="M-1 4l-2 5 3-1-1 4" class="rbolt"/></g>`;}
   // tap the route to see what the storms are (phones have no hover)
   const names=[];for(let i=r.stage;i<n;i++){const w=weatherOf(r,i);if(w)names.push(`<b>${i+1}</b> ${wxIcon(w)}${WEATHER[w].name}: ${WEATHER[w].d(severity(r,i))}`)}
-  return `<svg class="route" viewBox="0 0 ${W} 40" role="button" tabindex="0" aria-label="Route: contract ${r.stage+1} of ${n}. Tap for the map">${h}</svg>`;
+  return `<svg class="route" viewBox="0 0 ${W} 40" role="button" tabindex="0" aria-label="Route: contract ${r.stage+1} of ${n}. Tap for the storms ahead">${h}</svg>`;
 }
-// the season's tour map: a painted map with the eight towns (signposts with their names), storm clouds over the stormy
-// ones, ticks on the towns done, and the troupe's plane. After a contract is cleared (moving) the plane flies on from
-// the last town to the next along a dashed trail; from the route strip it just sits over the current town.
-export let PLANE='';
-export function planeURL(){if(PLANE)return PLANE;const c=document.createElement('canvas');c.width=192;c.height=144;const g=c.getContext('2d');
-  g.translate(96,88);g.scale(52,52);for(const [t,x,y] of [['wing',0,-1],['frame',-1,0],['cockpit',0,0],['prop',1,0]]){g.save();g.translate(x,y);drawPart(g,t,.4,{lw:.06,mood:'grin',on:true});g.restore()}
-  return PLANE=c.toDataURL()}
-export function showTour(r,moving){
-  if(r.endless||r.stage>=CONTRACTS){veil.hidden=true;show('hangar');setTab('build');return}
-  // landscape screens get the wide map, with the names alternating above and below the road (up)
-  const wide=wideMap(), at=r.stage, from=moving?Math.max(0,at-1):at, P=i=>(wide?MAP_TOWNS_WIDE:MAP_TOWNS)[i];
-  let pins='';
-  for(let i=0;i<CONTRACTS;i++){const [x,y]=P(i),w=weatherOf(r,i),done=i<at,cur=i===at;
-    pins+=`<div class="tpin${done?' done':''}${cur?' cur':''}${wide&&i%2?' up':''}${wide&&!i?' l':''}${wide&&i===CONTRACTS-1?' r':''}" style="left:${x}%;top:${y}%"><b>${done?'✓':i+1}</b><span>${townOf(r.seed,i).town}</span>${w?`<em title="${WEATHER[w].name}">${wxIcon(w)}</em>`:''}</div>`}
-  const [x0,y0]=P(from),[x1,y1]=P(at);
-  // the trail: from the start through every town done to the plane (SVG in the map's own space: 100 x 150 upright,
-  // 150 x 100 wide)
-  const sx=wide?1.5:1, sy=wide?1:1.5, pt=([x,y])=>`${x*sx} ${y*sy}`;
-  let trail='';for(let i=0;i<=from;i++)trail+=(i?'L':'M')+pt(P(i));
-  const leg=`M${pt(P(from))}L${pt(P(at))}`;
-  const storms=[];for(let i=at;i<CONTRACTS;i++){const w=weatherOf(r,i);if(w)storms.push(`<span><b>${i+1}</b>${wxIcon(w)}${WEATHER[w].name}: ${WEATHER[w].d(severity(r,i))}</span>`)}
-  sheet.className='sheet toursheet'+(wide?' wide':'');
-  sheet.innerHTML=`<div class="tmap${wide?' wide':''}" style="--map:url(${wide?MAP_WIDE:MAP})">
-      <svg viewBox="0 0 ${100*sx} ${100*sy}" preserveAspectRatio="none" aria-hidden="true"><path d="${trail}" class="ttrail"/>${moving&&from!==at?`<path d="${leg}" class="tleg" pathLength="1"/>`:''}</svg>
-      ${pins}
-      <img class="tplane" alt="" src="${planeURL()}" style="left:${x0}%;top:${y0}%">
-    </div>
-    <div class="tfoot">${storms.length?`<div class="tstorms">${storms.join('')}</div>`:''}
-    <button class="big" type="button" id="tourGo">${moving?`To ${townOf(r.seed,at).town}`:'Close'}</button></div>`;
-  veil.hidden=false;veil.classList.add('tour');
-  const pl=sheet.querySelector('.tplane');
-  if(moving&&from!==at){sfx('thermal');const k=reduceMotion()?0:1;
-    pl.animate([{left:x0+'%',top:y0+'%'},{left:x1+'%',top:y1+'%'}],{duration:1800*k,delay:500*k,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'})
-      .finished.then(()=>{if(sheet.contains(pl)){sfx('cheer',{intensity:.5});sheet.querySelector('.tpin.cur')?.classList.add('arrive')}})}
-  else{pl.style.left=x1+'%';pl.style.top=y1+'%'}
-  $('tourGo').onclick=()=>{veil.classList.remove('tour');sheet.className='sheet';veil.hidden=true;show('hangar');setTab('build')};
+// the storms ahead, from the route strip on the poster (0.18: the painted tour map was removed; Thomas found it looked
+// too obviously generated and it added little to the story). Sideways the poster shows only the storm's pictogram, so
+// this is where the details are.
+export function showStorms(r){
+  const storms=[];for(let i=r.stage;i<CONTRACTS;i++){const w=weatherOf(r,i);if(w)storms.push(`<span><b>${i+1}</b>${wxIcon(w)}${WEATHER[w].name}: ${WEATHER[w].d(severity(r,i))}</span>`)}
+  sheet.className='sheet';
+  sheet.innerHTML=`<span class="label">Storms ahead</span><div class="tstorms">${storms.join('')||'<span>None</span>'}</div><button class="big" type="button" id="stormsOk">OK</button>`;
+  veil.hidden=false;$('stormsOk').onclick=()=>{veil.hidden=true};
 }
 export function forecast(r){const out=[];for(let i=r.stage+1;i<CONTRACTS;i++){const w=weatherOf(r,i);if(w)out.push(`<span title="${WEATHER[w].d(severity(r,i))}"><b>${i+1}</b>${wxIcon(w)}${WEATHER[w].name}</span>`)}
   return out.length?`<div class="fcast">${out.join('')}</div>`:''}
@@ -126,7 +97,7 @@ export function renderStrip(){
   const p=r.phase==='shop'?0:Math.min(1,r.score/q);
   $('cstrip').innerHTML=`<div class="prow"><div class="ptown">${r.phase==='shop'?'<small>Next</small>':''}${t.town}</div>${r.phase==='shop'?'':stubs}</div>
     <div class="cbar"><i style="transform:scaleX(${p})"></i><span>Score ${r.phase==='shop'?'target '+fmt(q):fmt(r.score)+' / '+fmt(q)}</span></div>${storm}${routeStrip(r)}`;
-  {const rt=$('cstrip').querySelector('.route');if(rt){rt.onclick=()=>showTour(r,false);rt.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showTour(r,false)}}}}
+  {const rt=$('cstrip').querySelector('.route');if(rt){rt.onclick=()=>showStorms(r);rt.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showStorms(r)}}}}
 }
 export function renderHangar(){
   const r=R();if(!r)return;

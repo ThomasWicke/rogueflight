@@ -66,7 +66,7 @@ letter (`cellCodeOf` in `ui/core.js`, `cellsOf` in `bots.js`), and the bot. Ask 
 - All styles are in `client/src/style.css`; colours and sizes are tokens on `:root`. Follow `docs/circus-style.md`.
 - Check four sizes: phone portrait (390×844), sideways phones (844×390 and 667×375) and desktop (1280×800), with the
   biggest realistic content (see How to verify in CLAUDE.md). `npm run smoke` runs
-  all three and fails if the tour sheet runs off a sideways phone; for anything visual, also look at it with the dev
+  all three and fails if the storms sheet runs off a sideways phone; for anything visual, also look at it with the dev
   server and a phone-sized window.
 - Screen height: use `var(--app-h,100dvh)`, never plain `100dvh` or `100vh` (iOS keeps the portrait height after
   turning the phone). Respect the safe area (`--reserve`).
@@ -84,7 +84,7 @@ function in the ui module of the screen it belongs to. Keep text short: plain ga
 Always make two versions and let Thomas pick. Code-drawn art (parts, goat, decals, world) follows
 `docs/circus-style.md`.
 
-Painted art (backdrops, the tour map, icons) is generated with the Codex CLI on Thomas's ChatGPT plan. He is logged in
+Painted art (backdrops, icons) is generated with the Codex CLI on Thomas's ChatGPT plan. He is logged in
 already: never set `OPENAI_API_KEY` and never handle the login. One image per run, from an empty scratch folder:
 
 ```bash

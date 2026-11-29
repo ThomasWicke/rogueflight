@@ -424,11 +424,7 @@ function stormFx(ctx,v,st,wx){
     ctx.fillStyle='#fbf5e8';for(let i=0;i<24;i++){const [x,y]=wrap(i+120,.02,6,-8),k=Math.max(0,Math.sin(now/400+i*1.7));if(k<.2)continue;const r=1.5+k*3.5;
       ctx.globalAlpha=k*.85;ctx.beginPath();ctx.moveTo(x,y-r*2);ctx.lineTo(x+r*.5,y);ctx.lineTo(x,y+r*2);ctx.lineTo(x-r*.5,y);ctx.closePath();ctx.moveTo(x-r*2,y);ctx.lineTo(x,y-r*.5);ctx.lineTo(x+r*2,y);ctx.lineTo(x,y+r*.5);ctx.closePath();ctx.fill()}
     ctx.globalAlpha=1}
-  else if(wx==='cargo'){ // mail run: loose letters fluttering across the sky
-    for(let i=0;i<7;i++){const [x,y]=wrap(i+150,.4,40,12),a=Math.sin(now/500+i)*.6,fl=Math.abs(Math.cos(now/260+i*2)),w2=9,h2=6*(.4+.6*fl);
-      ctx.save();ctx.translate(x,y+Math.sin(now/800+i)*14);ctx.rotate(a);ctx.fillStyle=CANVAS;ctx.strokeStyle=INK;ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.rect(-w2,-h2,w2*2,h2*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-w2,-h2);ctx.lineTo(0,h2*.2);ctx.lineTo(w2,-h2);ctx.stroke();
-      ctx.fillStyle=RED;ctx.fillRect(w2*.35,-h2*.8,w2*.45,Math.max(1.5,h2*.6));ctx.restore()}}
+  // mail run (cargo): no sky effect since 0.18; letters slip out of the back of the plane instead (flight.js emit)
   else if(wx==='ration'){ // fuel rationing: a dry, hot day, heat haze rippling over the ground
     const g=ctx.createLinearGradient(0,vh*.4,0,vh);g.addColorStop(0,'rgba(240,170,90,0)');g.addColorStop(1,'rgba(240,170,90,.22)');ctx.fillStyle=g;ctx.fillRect(0,vh*.4,vw,vh*.6);
     ctx.strokeStyle='rgba(255,236,190,.5)';ctx.lineWidth=2.5;const gy=Math.min(vh,Y(0));
