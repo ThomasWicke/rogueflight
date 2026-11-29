@@ -6,7 +6,7 @@ import {
   quotaFor, openPack, PACKS, FIRST_PACKS, rollTunes, thermalSeg, G0, repeats, rerollShop, applyPurchase, offerPrice, rollMods,
   isStorm, grantPacks, flightStats, MODMAX, pickBoon, rollBoons, modSlots, dailySeed, clearContract, ONLINE_TIME, SIM_DT,
   craftCounts, flightCtx, dropRemovedMods, MODS, trickVal, coinAt, coinSalt, distBonus, distMilestones, altBonus, flightCoins, landingShare,
-  kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage, stagesOf, waitingEngines, stageFuel,
+  kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage, stagesOf, waitingEngines, stageFuel, dupMass, partMass,
 } from '../client/src/sim.js';
 import { makePilot } from '../client/src/pilot.js';
 import { botFlight, planBot, BUILDS, cellsOf } from '../client/src/bots.js';
@@ -616,10 +616,24 @@ test('parts branch: a nose cone cuts drag only with nothing in front; a banner p
   assert.equal(dropStage(newFlight(Kb, st), Kb, st).dropped.length, 1);
 });
 
-test('parts branch: breakaway joints, nose cones and banners never come as rare parts', () => {
-  for (let i = 0; i < 3000; i++) for (const t of rollPacks(false)) assert.ok(!/^(joint|nose|banner)\+$/.test(t), t);
+test('parts branch: breakaway joints, nose cones and banners are rare parts: only rare pulls and rare packs give them', () => {
+  const NEW = /^(joint|nose|banner)$/;
+  let rarePulls = 0, newPulls = 0;
+  for (let i = 0; i < 4000; i++) for (const t of rollPacks(false)) {
+    assert.ok(!/^(joint|nose|banner)\+$/.test(t), t);
+    if (t.endsWith('+') || NEW.test(t)) rarePulls++;
+    if (NEW.test(t)) newPulls++;
+  }
+  assert.ok(newPulls > 0 && newPulls < rarePulls, 'some rare pulls are the new parts');
+  for (let i = 0; i < 2000; i++) for (const t of rollPacks(false, false)) assert.ok(!NEW.test(t), 'never from a plain pull');
   const meta = { bestStage: 8 }, run = newRun(0, meta);
-  for (let i = 0; i < 400; i++) { const sh = genShop(run, meta); if (sh.pack) assert.ok(!/^(joint|nose|banner)/.test(sh.pack.t), sh.pack.t); }
+  let packs = 0;
+  for (let i = 0; i < 400; i++) {
+    const sh = genShop(run, meta);
+    for (const o of sh.parts) assert.ok(!NEW.test(o.t), 'the shop never sells them as plain parts');
+    if (sh.pack && NEW.test(sh.pack.t)) packs++;
+  }
+  assert.ok(packs > 0, 'the rare parts pack can hold one');
 });
 
 test('parts branch: an engine blocked by a stage starts once that stage is dropped (a booster uncovers the next engine)', () => {
@@ -655,4 +669,39 @@ test('parts branch: the fuel notches are what each DROP leaves, so a drop at the
   assert.equal(K.fuelMax, notches[0]);
   assert.equal(S.fuel, notches[0], 'dropped at the notch: nothing lost');
   assert.deepEqual(stageFuel(K.cells, st), [notches[1]]);
+});
+
+test('parts branch: equally far breakaway joints drop together in one press', () => {
+  const st = stats({}, []);
+  // a pod above and a pod below the cockpit, each on a joint one bolt away; then an outer joint behind
+  const cells = layout('c22 p32 j21 t20 j23 t24 f12 j02 t01');
+  const stages = stagesOf(cells);
+  assert.deepEqual(stages.map((s) => s.sort()), [['0,1', '0,2'], ['2,0', '2,1', '2,3', '2,4']]);
+  let K = makeCraft(cells, st);
+  const S = newFlight(K, st);
+  K = dropStage(S, K, st).K;
+  K = dropStage(S, K, st).K;
+  assert.equal(K.counts.joint, 0);
+  assert.equal(S.drops, 2, 'the two pods went in one press');
+});
+
+test('parts branch: every spare copy you own makes that rare part lighter, placed or not, and never weightless', () => {
+  const meta = { bestStage: 8 }, run = newRun(0, meta);
+  run.inv = { ...run.inv, nose: 3, banner: 1, joint: 2, 'wing+': 4, 'frame+': 2, 'prop+': 3, 'rocket+': 2, wing: 9, 'tank+': 5 };
+  const st = flightStats(run);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' vs ' + b);
+  near(partMass('nose', false, st), 0.25 * 0.5 ** 2);
+  near(partMass('banner', false, st), 0.2, 'one owned: full weight');
+  near(partMass('joint', false, st), 0.3 * 0.8);
+  near(partMass('wing', true, st), 0.4 * 0.7 * 0.8 ** 3);
+  near(partMass('frame', true, st), 0.45 * 0.5 * 0.8);
+  near(partMass('prop', true, st), 0.7 * 0.9 ** 2);
+  near(partMass('rocket', true, st), 0.9 * 0.9);
+  near(partMass('wing', false, st), 0.4, 'plain parts keep their weight');
+  near(partMass('tank', true, st), 0.6, 'Copper Tanks are not on the list');
+  // the craft uses it: one nose cone on the bench weighs a quarter with three owned
+  const K = makeCraft([{ type: 'cockpit', c: 2, r: 2 }, { type: 'nose', c: 3, r: 2 }], st);
+  near(K.parts.find((p) => p.type === 'nose').m, 0.0625);
+  assert.ok(dupMass({ nose: 60 }).nose > 0, 'never zero');
+  assert.equal(stats({}, []).dupMass, undefined, 'plain stats (bots, tests) have no spare-copy factor');
 });

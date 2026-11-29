@@ -94,6 +94,7 @@ export function drawPart(g, type, t, o) {
   o = o || {}; t = t || 0;
   // rare variants ('wing+' or o.rare): purple enamel trim, balsa crate or copper tank, plus a brass sparkle in the corner
   let rare = !!o.rare; if (type && type.endsWith('+')) { type = type.slice(0, -1); rare = true; }
+  if (type === 'joint' || type === 'nose' || type === 'banner') rare = true; // rare parts of their own (sim.js rareOnly), parts branch
   const lw = Math.min(o.lw || .05, .12), fine = lw < .075; // fine = enough pixels (>~33 px/cell) for grain, stitches, rivets
   g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; ink(g, lw);
   if (rare) { ACC = ENAMEL; CRATE = BALSA; TANKC = COPPER; }

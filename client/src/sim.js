@@ -47,10 +47,11 @@ const PARTS={
   tank:{name:'Fuel tank',mass:0.6,price:4,mount:'all four sides, and passes connections on like a frame',blurb:'Adds fuel and weight, and works as structure. Use tanks to move the center of mass.'},
   balloon:{name:'Balloon',mass:0.15,price:4,mount:'bottom edge only (the string), to a frame, tank or the cockpit',blurb:'Pulls upward where it is tied and weakens as the air thins. Bursts above 2 km.'},
   frame:{name:'Frame',mass:0.45,price:3,mount:'all four sides, and passes connections on',blurb:'Light structure. Frames, tanks and the cockpit carry connections onward; everything else must bolt to one of them.'},
-  // experimental parts (the parts branch): drop a stage, cut drag, earn coins. extra: the parts tray shows them only once owned
-  joint:{name:'Breakaway',extra:1,mass:0.3,price:4,mount:'all four sides, and passes connections on',blurb:'Structure that lets go: DROP sheds it and everything beyond it (away from the cockpit). One stage per press, the outermost first.'},
-  nose:{name:'Nose cone',extra:1,mass:0.25,price:4,mount:'left edge only, to a frame, tank or the cockpit, with nothing in front',blurb:'Drag ×0.85 for the whole craft while nothing is in front of it. One counts.'},
-  banner:{name:'Banner',extra:1,mass:0.2,price:4,mount:'right edge only (the rope), to a frame, tank or the cockpit',blurb:'A sponsor banner on a rope: +1 coin per 500 m flown, up to 6 a flight. Adds drag. One counts.'},
+  // experimental parts (the parts branch): drop a stage, cut drag, earn coins. rareOnly: rare parts of their own, pulled
+  // only where rare parts come from (RARE_W) and drawn with the rare look; the parts tray shows them once owned
+  joint:{name:'Breakaway',rareOnly:1,d:'DROP sheds it and what hangs on it',mass:0.3,price:4,mount:'all four sides, and passes connections on',blurb:'Structure that lets go: DROP sheds it and everything beyond it (away from the cockpit). Each press drops the outermost; equally far ones go together.'},
+  nose:{name:'Nose cone',rareOnly:1,d:'Drag ×0.85; one counts',mass:0.25,price:4,mount:'left edge only, to a frame, tank or the cockpit, with nothing in front',blurb:'Drag ×0.85 for the whole craft while nothing is in front of it. One counts.'},
+  banner:{name:'Banner',rareOnly:1,d:'+1 coin per 500 m; one counts',mass:0.2,price:4,mount:'right edge only (the rope), to a frame, tank or the cockpit',blurb:'A sponsor banner on a rope: +1 coin per 500 m flown, up to 6 a flight. Adds drag. One counts.'},
 };
 const PALETTE=['wing','prop','rocket','tank','balloon','frame','joint','nose','banner'];
 // one letter per part type for cell codes (telemetry, ghosts, bots): 's' for the banner, since 'b' is the balloon
@@ -67,6 +68,8 @@ const RARE={
 };
 const RARE_CHANCE=.15, RARE_PACK_PRICE=8, RARE_PACK_CHANCE=.25;
 const isRare=t=>typeof t==='string'&&t.endsWith('+'), baseOf=t=>isRare(t)?t.slice(0,-1):t;
+// a rare variant ('wing+') or a rare part of its own (rareOnly: Breakaway, Nose cone, Banner): rare pulls, rare look
+const rarePart=t=>isRare(t)||!!(PARTS[t]&&PARTS[t].rareOnly);
 const partName=t=>isRare(t)?RARE[baseOf(t)].name:PARTS[t].name;
 
 /* ---------- tuning (stackable shop upgrades) ---------- */
@@ -280,7 +283,7 @@ function stats(tune,mods,wx){
 const DIRS=[[1,0],[0,-1],[-1,0],[0,1]];
 const SOCK={cockpit:[1,1,1,1],frame:[1,1,1,1],tank:[1,1,1,1],wing:[1,0,1,1],prop:[0,0,1,0],rocket:[1,1,0,1],balloon:[0,0,0,1],joint:[1,1,1,1],nose:[0,0,1,0],banner:[1,0,0,0]};
 const STRUCT={cockpit:1,frame:1,tank:1,joint:1};
-// skip: a cell key the search must not pass through (a breakaway joint being dropped)
+// skip: a Set of cell keys the search must not pass through (breakaway joints being dropped)
 function linkage(cells,skip){
   const key=(c,r)=>c+','+r, map=new Map(cells.map(x=>[key(x.c,x.r),x]));
   // the cockpit can sit anywhere on the bench since the parts branch (it stood at COCKPIT, (2,2), until then)
@@ -291,20 +294,28 @@ function linkage(cells,skip){
   while(q.length){const p=q.pop();
     for(let e=0;e<4;e++){if(!SOCK[p.type][e])continue;const [dx,dy]=DIRS[e];const n=map.get(key(p.c+dx,p.r+dy));
       if(!n||!SOCK[n.type][(e+2)%4])continue;
-      if(skip&&key(n.c,n.r)===skip)continue;
+      if(skip&&skip.has(key(n.c,n.r)))continue;
       joints.push({c:p.c,r:p.r,e});
       const k=key(n.c,n.r);if(seen.has(k))continue;seen.add(k);if(STRUCT[n.type])q.push(n)}}
   return {list:cells.filter(x=>seen.has(key(x.c,x.r))),joints,seen};
 }
 const connected=cells=>linkage(cells).list;
 const balanceOf=off=>off<=-.3?clamp(1-(-.3-off)*.45,.15,1):clamp(1-(off+.3)*.15,.5,1);
+// spare copies make a rare part lighter (0.17.4-parts, Thomas: "if I already have 5 rare frames I don't want more"):
+// every copy owned beyond the first, on the bench or not, multiplies that part's weight by this, so it never reaches zero
+const DUP_MASS={nose:.5,banner:.5,joint:.8,'wing+':.8,'frame+':.8,'prop+':.9,'rocket+':.9};
+const dupMass=inv=>Object.fromEntries(Object.entries(DUP_MASS).map(([k,f])=>[k,Math.pow(f,Math.max(0,((inv&&inv[k])||0)-1))]));
+// one part's weight in flight: its base weight, Lighter tuning, Carpenter (frames), the rare traits (Silk Wing 30% lighter,
+// Balsa Frame half) and the spare-copy factor (st.dupMass, from flightStats; plain stats() have none)
+function partMass(type,rare,st){const rm=rare?(type==='wing'?.7:type==='frame'?.5:1):1;
+  return PARTS[type].mass*st.massMul*(type==='frame'&&st.frameMass!=null?st.frameMass:1)*rm*((st.dupMass&&st.dupMass[rare?type+'+':type])||1)}
 function makeCraft(cells,st){
   const list=connected(cells), parts=[], counts={};
   const occ=new Set(cells.map(x=>x.c+','+x.r));
   let m=0,cx=0,cy=0;
   let wingLift=0,balLift=0,propPow=0,fuelTanks=0,balRare=0;
-  for(const c of list){const rm=c.rare?(c.type==='wing'?.7:c.type==='frame'?.5:1):1;
-    const mass=PARTS[c.type].mass*st.massMul*(c.type==='frame'&&st.frameMass!=null?st.frameMass:1)*rm;const lx=c.c+.5,ly=-(c.r+.5);
+  for(const c of list){
+    const mass=partMass(c.type,c.rare,st);const lx=c.c+.5,ly=-(c.r+.5);
     const blocked=((c.type==='prop'||c.type==='nose')&&occ.has((c.c+1)+','+c.r))||(c.type==='rocket'&&occ.has((c.c-1)+','+c.r));
     parts.push({type:c.type,lx,ly,m:mass,blocked,gc:c.c,gr:c.r,rare:!!c.rare});m+=mass;cx+=mass*lx;cy+=mass*ly;if(!blocked)counts[c.type]=(counts[c.type]||0)+1;
     if(c.type==='wing')wingLift+=c.rare?1.3:1;else if(c.type==='balloon'){balLift+=c.rare?1.6:1;if(c.rare)balRare++}
@@ -519,7 +530,7 @@ function popBalloons(S,K,st){
   x/=m;y/=m;const c=Math.cos(S.th),s=Math.sin(S.th);S.x+=x*c-y*s;S.y+=x*s+y*c;
   const K2=makeCraft(K.cells.filter(c=>c.type!=='balloon'),st);K2.fuelMax=K.fuelMax;S.popped=true;return K2;
 }
-// a breakaway joint lets go (DROP): the joint farthest from the cockpit (by bolts) goes, with everything that only hangs
+// a breakaway joint lets go (DROP): the joint farthest from the cockpit (by bolts) goes (equally far ones together), with everything that only hangs
 // on through it. The rest keeps its speed and spin and is rebuilt like after a balloon pop (the craft's position follows
 // the new centre of mass); fuel stays up to what the remaining tanks hold, so a stage is best dropped once its share is
 // burned. Returns {K, dropped} (dropped: the parts that fell, in the old craft's frame, for the debris) or null.
@@ -534,8 +545,10 @@ function jointDepth(cells){
 // the next DROP on these (connected) cells: {keep, gone} as cell lists, or null without joints
 function nextStage(cells){
   const d=jointDepth(cells), joints=cells.filter(c=>c.type==='joint');if(!joints.length)return null;
-  const j=joints.reduce((a,b)=>(d.get(b.c+','+b.r)||0)>(d.get(a.c+','+a.r)||0)?b:a);
-  const keep=new Set(linkage(cells,j.c+','+j.r).list.map(c=>c.c+','+c.r));
+  // the outermost joints let go; equally far ones together (0.17.3-parts: one at a time, in placing order, which tipped a
+  // plane with a matching pair of side pods)
+  const dj=j=>d.get(j.c+','+j.r)||0, far=Math.max(...joints.map(dj));
+  const keep=new Set(linkage(cells,new Set(joints.filter(j=>dj(j)===far).map(j=>j.c+','+j.r))).list.map(c=>c.c+','+c.r));
   return {keep:cells.filter(c=>keep.has(c.c+','+c.r)),gone:cells.filter(c=>!keep.has(c.c+','+c.r))};
 }
 // every DROP of a bench layout in order: [[cell keys that fall at DROP 1], [... DROP 2], ...]
@@ -643,9 +656,9 @@ function scoreFlight(f,ctx){
 /* ---------- run ---------- */
 function wpick(obj){let s=0;for(const k in obj)s+=obj[k];let r=rnd()*s;for(const k in obj){r-=obj[k];if(r<=0)return k}return Object.keys(obj)[0]}
 // frames are the weakest part: since 0.16.2 they are a less likely pack pull (weight 2, was 3: 22% of packs)
-const PART_W={frame:2,wing:3,tank:2.5,prop:2,rocket:1.5,balloon:1.5,joint:1.2,nose:1,banner:1};
-// only these have rare variants (RARE); a rare pull of another type is the plain part
-const PART_W_RARE=Object.fromEntries(Object.entries(PART_W).filter(([k])=>RARE[k]));
+const PART_W={frame:2,wing:3,tank:2.5,prop:2,rocket:1.5,balloon:1.5};
+// what a rare pull gives: the rare variants as often as their base parts come, plus the rare parts of their own (parts branch)
+const RARE_W={...Object.fromEntries(Object.keys(RARE).map(k=>[k+'+',PART_W[k]])),joint:1.2,nose:1,banner:1};
 // owned mods below MODMAX come back as upgrades, a bit less often than new mods
 function rollMods(run,meta,n,exclude){return seeded(run,()=>_rollMods(run,meta,n,exclude))}
 function _rollMods(run,meta,n,exclude){
@@ -666,7 +679,7 @@ function _rollTunes(run,n,exclude){
 function genShop(run,meta){const S=seeded(run,()=>_genShop(run,meta));note(run,'offer',...S.mods.map(o=>o.id));return S}
 function _genShop(run,meta){return {parts:[0,1,2].map(()=>({t:wpick(PART_W)})),tunes:rollTunes(run,2,[]).map(k=>({k})),mods:rollMods(run,meta,3,[]).map(id=>({id})),rerolls:0,pack:rollRarePack(run)}}
 // sometimes the shop has a rare parts pack: a guaranteed rare part of a random type (rolled now, revealed when opened)
-const rollRarePack=run=>rnd()<RARE_PACK_CHANCE?{t:wpick(PART_W_RARE)+'+'}:null;
+const rollRarePack=run=>rnd()<RARE_PACK_CHANCE?{t:wpick(RARE_W)}:null;
 // a reroll is a whole new shop, sold slots included; only the mods on offer right now are kept out of the new picks
 function rerollShop(run,meta){note(run,'reroll',run.shop.rerolls);return seeded(run,()=>_rerollShop(run,meta))}
 function _rerollShop(run,meta){
@@ -711,7 +724,7 @@ function flightStats(run){const w=weatherOf(run,run.stage),fx=weatherFx(w,severi
   // live rooms fly together, so their flights are short: 2 minutes, +20 s per Flight permit
   if(isOnline(run))st.flightTime=ONLINE_TIME+20*Math.min(run.tune.time||0,TUNES.time.max);
   st.drag*=Math.pow(.92,b('drag'));st.grav*=Math.pow(.92,b('grav'));const fm=Math.pow(1.12,b('fuel'));st.tankFuel*=fm;st.reserve*=fm;
-  st.coinSalt=coinSalt(run.seed||0);
+  st.coinSalt=coinSalt(run.seed||0);st.dupMass=dupMass(run.inv);
   return st}
 // opts.seed fixes everything random in the run; opts.mode: 'run' (default), 'daily' (one contract, 100 coins, no storms),
 // 'team' (a live room: the team's flights add up toward the target, the room decides clears) or 'elim' (a live room: one
@@ -747,7 +760,7 @@ const DAILY_EPOCH=Date.UTC(2026,9,11);
 const dailyNumber=(ms=Date.now())=>Math.floor((ms-DAILY_EPOCH)/86400000)+1;
 function dailySeed(n){let h=(n*2654435761)>>>0;h^=h>>>16;h=Math.imul(h,0x45d9f3b)>>>0;h^=h>>>16;return h>>>0}
 function rollPacks(first,rareOk=true){
-  if(!first){const t=wpick(PART_W);return [rareOk&&RARE[t]&&rnd()<RARE_CHANCE?t+'+':t]}
+  if(!first){const t=wpick(PART_W);return [rareOk&&rnd()<RARE_CHANCE?wpick(RARE_W):t]}
   const out=first?['tank','wing',wpick({prop:PART_W.prop,rocket:PART_W.rocket}),wpick(PART_W)]:Array.from({length:PACKS},()=>wpick(PART_W));
   for(let i=out.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
   return out}
@@ -818,10 +831,10 @@ export {
   TUNES, tuneCost, RARITY, MODS, WEATHER, weatherFx, START, UNLOCKS,
   modUnlocked, QUOTA, quotaFor, isStorm, weatherOf, stats, DIRS,
   SOCK, STRUCT, linkage, connected, balanceOf, makeCraft, hs, groundY,
-  COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, stagesOf, stageFuel, waitingEngines, bannerCoins,
+  COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, stagesOf, stageFuel, DUP_MASS, dupMass, partMass, waitingEngines, bannerCoins,
   popBalloons, kick, summaryOf, scoreFlight, trickVal, speedSteps, wpick, PART_W, rollMods, rollTunes, genShop,
   rerollShop, priceOf, offerPrice, rerollCost, sellValue, newRun, craftCounts, flightCtx, dropRemovedMods, settleFlight,
-  PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, baseOf, partName,
+  PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, rarePart, RARE_W, baseOf, partName,
   MODMAX, modLevels, modVal, modDesc, modPrice, canBuy, applyPurchase, sellMod, flightStats, repeats, severity,
   CEILING_RULES, ceilingRules, targetBoost, levelW, REDLINE, CLOUD9, RAM_V, HOT_V, ALT_STEP, altBonus, altMilestones, altReached,
   distBonus, distMilestones, distReached, landingShare, crashMult, flightCoins,

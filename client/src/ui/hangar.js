@@ -5,7 +5,7 @@ import { townOf } from '../fiction.js';
 import { initGuide, openGuide } from '../guide.js';
 import {
   COLS, CONTRACTS, DIRS, FLIGHTS, G0, GIMBAL, PALETTE, PARTS, RARE, ROWS, SOCK, WEATHER,
-  balanceOf, baseOf, isOnline, isRare, linkage, makeCraft, modSlots, partName, quotaFor, severity, waitingEngines, weatherOf,
+  balanceOf, baseOf, isOnline, isRare, linkage, partMass, rarePart, makeCraft, modSlots, partName, quotaFor, severity, waitingEngines, weatherOf,
 } from '../sim.js';
 import { MAP, MAP_TOWNS, MAP_TOWNS_WIDE, MAP_WIDE, wideMap } from '../troupe.js';
 import { preloadLayers } from '../world.js';
@@ -26,7 +26,8 @@ export const cellIcon=p=>p.type==='cockpit'&&ui.slot==='online'&&ROOM?kinIcon(ki
 export let armClear=false, clearTimer=0;
 export const owned=t=>R().inv[t]||0, usedN=t=>R().cells.filter(x=>keyOf(x)===t).length, left=t=>Math.max(0,owned(t)-usedN(t));
 // the palette: the six parts, then any rare variants you own
-export const palette=()=>[...PALETTE.filter(t=>!PARTS[t].extra||owned(t)||usedN(t)),...Object.keys(RARE).map(k=>k+'+').filter(k=>owned(k)||usedN(k))];
+// the base parts, then the rare ones you have: rare variants, then the rare parts of their own (parts branch)
+export const palette=()=>[...PALETTE.filter(t=>!PARTS[t].rareOnly),...[...Object.keys(RARE).map(k=>k+'+'),...PALETTE.filter(t=>PARTS[t].rareOnly)].filter(k=>owned(k)||usedN(k))];
 export function openHangar(){
   const r=R();if(!r){show('title');renderTitle();return}
   show('hangar');
@@ -197,7 +198,7 @@ export function renderBuild(){
     <div class="row"><span class="label">Build</span><button class="ghost${armClear?' armed':''}" id="clear" type="button" ${r.cells.length<=1?'disabled':''}>${armClear?'Tap again':'Clear'}</button></div>
     <div class="grid" id="grid">${cells}<svg class="ov" viewBox="0 0 7 5" preserveAspectRatio="none" aria-hidden="true">${ov}</svg></div>
     <div class="legend"><span><i class="lg-com"></i>Mass</span><span><i class="lg-col"></i>Lift</span><span style="margin-left:auto">Nose \u2192</span></div>
-    <div class="pal" id="pal">${palette().map(t=>`<button type="button" data-t="${t}" title="${partName(t)}" aria-pressed="${t===ui.sel}"${isRare(t)?' class="rare"':''}><img alt="" src="${ICON[t]}"><span>${partName(t)}</span><small class="${left(t)?'':'none'}">${left(t)}/${owned(t)}</small></button>`).join('')}</div>
+    <div class="pal" id="pal">${palette().map(t=>`<button type="button" data-t="${t}" title="${partName(t)}" aria-pressed="${t===ui.sel}"${rarePart(t)?' class="rare"':''}><img alt="" src="${ICON[t]}"><span>${partName(t)}</span><small class="${left(t)?'':'none'}">${left(t)}/${owned(t)}</small></button>`).join('')}</div>
     <div class="blurb" id="blurb">${warns.length?`<span class="warn">${warns.join(' \u00b7 ')}</span>`:''}</div>
   </div>
   <div class="card">
@@ -207,7 +208,9 @@ export function renderBuild(){
   $('grid').onclick=e=>{if(skipClick){skipClick=false;return}const b=e.target.closest('.cell');if(b)placeAt(+b.dataset.c,+b.dataset.r)};
   bindDrag($('grid'));
   $('pal').onclick=e=>{const b=e.target.closest('button');if(b){ui.sel=b.dataset.t;armClear=false;renderBuild()}};
-  if(isRare(ui.sel)&&!warns.length)$('blurb').innerHTML=`<span class="rarenote">${partName(ui.sel)}: ${RARE[baseOf(ui.sel)].d}</span>`;
+  // a rare part's note shows its weight now: spare copies make it lighter (DUP_MASS)
+  if(rarePart(ui.sel)&&!warns.length){const b=baseOf(ui.sel);
+    $('blurb').innerHTML=`<span class="rarenote">${partName(ui.sel)}: ${isRare(ui.sel)?RARE[b].d:PARTS[b].d} · ${partMass(b,isRare(ui.sel),st).toFixed(2)} t</span>`}
   $('clear').onclick=()=>{if(!armClear){armClear=true;renderBuild();clearTimeout(clearTimer);clearTimer=setTimeout(()=>{armClear=false;if(R())renderBuild()},3000);return}
     armClear=false;r.cells=r.cells.filter(x=>x.type==='cockpit');persist();renderBuild()};
 }
