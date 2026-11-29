@@ -24,7 +24,7 @@ The owner is Thomas. He plays the game himself, gives feedback with screenshots,
 ```bash
 npm install
 npm run dev              # Vite dev server on http://localhost:5173 (host:true, so a phone on the same Wi-Fi can open it)
-npm test                 # node:test checks of the simulation (tests/sim.test.js), about 2 s
+npm test                 # node:test checks of the simulation and the room server (tests/*.test.js), about 2 s
 npm run smoke            # browser smoke test: clicks through the game in headless Chrome on 3 screen sizes (~40 s)
 npm run build            # -> dist/
 npm run smoke -- --dist  # the same smoke test against the production build in dist/
@@ -113,7 +113,7 @@ client/src/bots.js       Elimination bots (pure); client/src/pilot.js bot pilot 
 client/src/style.css     all styles; tokens on :root; landscape layouts at the end
 client/dev/*.html        dev-only preview pages (art, decals, audio, cover, promo) at /dev/… on the dev server
 client/public/           manifest, service worker (sw.js), _headers, icons, imprint and privacy page
-tests/sim.test.js        simulation tests (node:test)
+tests/sim.test.js        simulation tests (node:test); tests/rooms.test.js the game server's rooms with fake sockets
 tests/smoke.mjs          browser smoke test (playwright-core with the installed Chrome)
 tools/bot.js             balance harness; tools/art/ scripts for painted layers and sprites
 functions/api/run.js     Pages Function storing run telemetry in D1 (schema.sql)

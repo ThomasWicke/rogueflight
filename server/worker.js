@@ -69,9 +69,11 @@ async function board(env, day, client) {
    streams its position, the room relays positions and runs the shared clock:
      lobby -> build (everyone taps Ready) -> countdown -> flight (all launch together) -> round result -> build ...
    Team mode: the team's flight scores add up toward each contract's target (quota x players); 3 flights per contract.
-   Elimination mode: one flight per round, the lowest scorers drop out each round until one pilot is left. */
+   Elimination mode: one flight per round, the lowest scorers lose a life each round (the host picks 1 to 3 lives in the
+   lobby, 3 by default); a pilot with no lives left is out, until one pilot is left. */
 // a flight is 2 min (+20 s per Flight permit, at most 3); the room waits a little longer before it calls time
 const MAX_PLAYERS = 8, COUNTDOWN_MS = 3500, FLIGHT_LIMIT_MS = 200000;
+const livesOf = (n) => Math.max(1, Math.min(3, Math.floor(+n) || 3));
 
 export class Room {
   constructor(state, env) {
@@ -80,7 +82,7 @@ export class Room {
     this.room = null;
   }
   init(code) {
-    this.room = { code, phase: 'lobby', mode: 'team', seed: 0, host: null, players: {}, stage: 0, flight: 0, teamScore: 0, target: 0,
+    this.room = { code, phase: 'lobby', mode: 'team', lives: 3, seed: 0, host: null, players: {}, stage: 0, flight: 0, teamScore: 0, target: 0,
       round: 0, launchAt: 0, results: null, over: null, created: Date.now() };
   }
   async fetch(req) {
@@ -100,9 +102,9 @@ export class Room {
   active() { return this.connected().filter((p) => p.alive); }
   snapshot() {
     const r = this.room;
-    return { t: 'state', room: { code: r.code, phase: r.phase, mode: r.mode, seed: r.seed, host: r.host, stage: r.stage, flight: r.flight, round: r.round,
+    return { t: 'state', room: { code: r.code, phase: r.phase, mode: r.mode, lives: r.lives, seed: r.seed, host: r.host, stage: r.stage, flight: r.flight, round: r.round,
       teamScore: r.teamScore, target: r.target, launchAt: r.launchAt, results: r.results, over: r.over, now: Date.now(),
-      players: Object.values(r.players).map((p) => ({ id: p.id, name: p.name, ready: p.ready, connected: p.connected, alive: p.alive, bot: this.isBot(p) ? p.bot : -1,
+      players: Object.values(r.players).map((p) => ({ id: p.id, name: p.name, ready: p.ready, connected: p.connected, alive: p.alive, lives: p.lives ?? r.lives, bot: this.isBot(p) ? p.bot : -1,
         cells: p.cells, done: p.done, total: p.total, last: p.last })) } };
   }
   sync() { this.broadcast(this.snapshot()); }
@@ -134,25 +136,27 @@ export class Room {
       return this.sync();
     }
     if (m.t === 'mode' && id === r.host && r.phase === 'lobby') { r.mode = m.mode === 'elim' ? 'elim' : 'team'; return this.sync(); }
+    if (m.t === 'lives' && id === r.host && r.phase === 'lobby') { r.lives = livesOf(m.n); return this.sync(); }
     if (m.t === 'again' && id === r.host && r.phase === 'over') {
       for (const [pid, q] of Object.entries(r.players)) if (!q.connected) delete r.players[pid];
       Object.assign(r, { phase: 'lobby', stage: 0, flight: 0, teamScore: 0, target: 0, round: 0, results: null, over: null });
-      for (const q of Object.values(r.players)) Object.assign(q, { alive: true, total: 0, last: null, ready: !!q.bot, done: false });
+      for (const q of Object.values(r.players)) Object.assign(q, { alive: true, lives: r.lives, total: 0, last: null, ready: !!q.bot, done: false });
       return this.sync();
     }
     // bots fly on every phone (deterministically); the first phone to finish a bot's flight reports its score
     if (m.t === 'bot' && r.phase === 'flight' && +m.round === r.round) {
       const b = r.players[m.id]; if (!b || !this.isBot(b) || b.done) return;
-      b.done = true; b.last = { score: Math.max(0, Math.floor(+m.score || 0)), dist: Math.floor(+m.dist || 0), crashed: !!m.crashed, landed: !!m.landed };
+      b.done = true; b.last = { round: r.round, score: Math.max(0, Math.floor(+m.score || 0)), dist: Math.floor(+m.dist || 0), crashed: !!m.crashed, landed: !!m.landed };
       this.broadcast({ t: 'done', id: b.id, last: b.last }); this.sync();
       if (this.active().every((q) => q.done)) this.endRound();
       return;
     }
     if (m.t === 'start' && id === r.host && r.phase === 'lobby') {
       r.mode = m.mode === 'elim' ? 'elim' : r.mode;
+      if (m.lives != null) r.lives = livesOf(m.lives);
       if (r.mode === 'team') for (const [pid, q] of Object.entries(r.players)) if (this.isBot(q)) delete r.players[pid];
       r.seed = Math.floor(Math.random() * 4294967296);
-      for (const q of Object.values(r.players)) { q.alive = true; q.total = 0; q.last = null; }
+      for (const q of Object.values(r.players)) { q.alive = true; q.lives = r.lives; q.total = 0; q.last = null; }
       return this.toBuild();
     }
     if (m.t === 'ready' && r.phase === 'build' && p.alive) {
@@ -166,7 +170,7 @@ export class Room {
       return this.broadcast({ t: 'pos', id, x: +m.x, y: +m.y, th: +m.th, vx: +m.vx || 0, vy: +m.vy || 0, s: Math.floor(+m.s || 0), mood: m.mood, on: !!m.on, k: m.k }, ws);
     }
     if (m.t === 'done' && r.phase === 'flight' && !p.done) {
-      p.done = true; p.last = { score: Math.max(0, Math.floor(+m.score || 0)), dist: Math.floor(+m.dist || 0), crashed: !!m.crashed, landed: !!m.landed };
+      p.done = true; p.last = { round: r.round, score: Math.max(0, Math.floor(+m.score || 0)), dist: Math.floor(+m.dist || 0), crashed: !!m.crashed, landed: !!m.landed };
       this.broadcast({ t: 'done', id, last: p.last });
       this.sync();
       if (this.active().every((q) => q.done)) this.endRound();
@@ -208,15 +212,17 @@ export class Room {
     setTimeout(() => {
       if (this.room.phase !== 'flight' || this.room.round !== round) return;
       // time: a pilot who never reported scores nothing; an unreported bot gets a typical score for the round
-      for (const q of this.active()) if (!q.done) { q.done = true; q.last = { score: this.isBot(q) ? Math.round(quotaFor(r.stage, 0) / 3 * (0.6 + Math.random() * 0.6)) : 0, dist: 0, timeout: true }; }
+      for (const q of this.active()) if (!q.done) { q.done = true; q.last = { round, score: this.isBot(q) ? Math.round(quotaFor(r.stage, 0) / 3 * (0.6 + Math.random() * 0.6)) : 0, dist: 0, timeout: true }; }
       this.endRound();
     }, COUNTDOWN_MS + FLIGHT_LIMIT_MS);
   }
   endRound() {
     const r = this.room; if (r.phase !== 'flight') return;
     const flyers = Object.values(r.players).filter((q) => q.alive);
-    const scores = flyers.map((q) => ({ id: q.id, name: q.name, score: q.last ? q.last.score : 0 }));
-    for (const q of flyers) q.total += q.last ? q.last.score : 0;
+    // only this round's flight counts: a pilot who dropped out mid-game would otherwise score last round's flight again
+    const now = (q) => (q.last && q.last.round === r.round ? q.last.score : 0);
+    const scores = flyers.map((q) => ({ id: q.id, name: q.name, score: now(q) }));
+    for (const q of flyers) q.total += now(q);
     let res = { round: r.round, scores };
     if (r.mode === 'team') {
       r.teamScore += scores.reduce((t, s) => t + s.score, 0); r.flight++;
@@ -230,13 +236,15 @@ export class Room {
         r.results = res; r.over = { won: false, stage: r.stage }; r.phase = 'over'; return this.sync();
       } else res = { ...res, teamScore: r.teamScore, target: r.target, flight: r.flight };
     } else {
-      // elimination: the bottom third (at least one) is out; ties at the cut all survive
+      // elimination: the bottom third (at least one) loses a life, and with none left is out; ties at the cut all
+      // keep theirs. hit = lost a life, out = lost the last one (0.18.3; old clients only read out)
       const alive = scores.slice().sort((a, b) => a.score - b.score);
       const cut = alive.length > 1 ? Math.max(1, Math.floor(alive.length / 3)) : 0;
       const line = cut ? alive[cut - 1].score : -1, nextUp = alive[cut] ? alive[cut].score : Infinity;
-      const out = cut && line < nextUp ? alive.filter((s) => s.score <= line).map((s) => s.id) : [];
-      for (const oid of out) r.players[oid].alive = false;
-      res = { ...res, out };
+      const hit = cut && line < nextUp ? alive.filter((s) => s.score <= line).map((s) => s.id) : [];
+      for (const hid of hit) { const q = r.players[hid]; q.lives = Math.max(0, (q.lives ?? 1) - 1); if (!q.lives) q.alive = false; }
+      const out = hit.filter((hid) => !r.players[hid].alive);
+      res = { ...res, hit, out };
       const left = Object.values(r.players).filter((q) => q.alive);
       // with every human out, the bots would only race each other: the best of them takes it
       if (left.length > 1 && !left.some((q) => !this.isBot(q))) { left.sort((x, y) => y.total - x.total); for (const q of left.slice(1)) q.alive = false; left.length = 1; }

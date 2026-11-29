@@ -323,13 +323,17 @@ function makeCraft(cells,st){
   const cargoPos={x:cg.x-cx,y:cg.y-cy};if(st.cargo)I+=st.cargo*(cargoPos.x**2+cargoPos.y**2+1/6);
   const n=k=>counts[k]||0;
   const wings=parts.filter(p=>p.type==='wing'), props=parts.filter(p=>p.type==='prop'&&!p.blocked), rockets=parts.filter(p=>p.type==='rocket'&&!p.blocked);
-  const avg=(a,f)=>a.length?a.reduce((t,p)=>t+f(p),0)/a.length:null;
+  const balloons=parts.filter(p=>p.type==='balloon');
+  // centres where a kind of force acts, relative to the centre of mass, weighted as step() pushes: a Brass Propeller 1.4,
+  // a Zeppelin Cell 1.6, wings and rockets alike (0.18.3: propLine was a plain average, so a mix of props misjudged it)
+  const avg=(a,f,w=()=>1)=>{if(!a.length)return null;let t=0,W=0;for(const p of a){t+=w(p)*f(p);W+=w(p)}return t/W};
   return {parts,m,I,cells:list,cargoPos,counts:{prop:n('prop'),rocket:n('rocket'),wing:n('wing'),tank:n('tank'),balloon:n('balloon'),joint:n('joint'),nose:n('nose'),banner:n('banner')},
     noseDrag:n('nose')?.85:1,
     fuelMax:st.reserve+fuelTanks*st.tankFuel,loose:cells.length-list.length,
     // rare parts count for more: wing lift, balloon lift and prop power in base-part units; Zeppelin Cells burst higher
     wingLift,balLift,propPow,burstBonus:balRare&&balRare===n('balloon')?1000:0,
-    com:{x:cx,y:-cy},lift:avg(wings,p=>p.lx),propLine:avg(props,p=>p.ly),rocketLine:avg(rockets,p=>p.ly),
+    com:{x:cx,y:-cy},lift:avg(wings,p=>p.lx),propLine:avg(props,p=>p.ly,p=>p.rare?1.4:1),rocketLine:avg(rockets,p=>p.ly),
+    balLine:avg(balloons,p=>p.lx,p=>p.rare?1.6:1),
     blocked:parts.filter(p=>p.blocked).length};
 }
 

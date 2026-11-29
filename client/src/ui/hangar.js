@@ -143,10 +143,16 @@ export function renderBuild(){
   for(const p of r.cells){const live=conn.has(p.c+','+p.r);for(let e=0;e<4;e++){if(!SOCK[p.type][e])continue;const [ex,ey]=EM[e];const x=p.c+ex,y=p.r+ey;
     if(jointKey.has(p.c+','+p.r+','+e)&&live)ov+=`<ellipse cx="${x}" cy="${y}" rx=".09" ry=".09" class="bolt"/>`;
     else{const hz=e%2===0;ov+=`<rect x="${hz?x-(e===0?.07:0):x-.16}" y="${hz?y-.16:y-(e===3?.07:0)}" width="${hz?.07:.32}" height="${hz?.32:.07}" class="sock"/>`}}}
-  // thrust lines: each engine's push runs along its row; it should pass through the mass marker
-  for(const p of K.parts){if((p.type!=='prop'&&p.type!=='rocket')||p.blocked)continue;const y=p.gr+.5,bad=offLine(p.type==='prop'?K.propLine:K.rocketLine);
-    ov+=`<line x1="0" y1="${y}" x2="7" y2="${y}" stroke="${bad?'#ff6b5b':'rgba(233,241,247,.28)'}" stroke-width=".05" stroke-dasharray=".14 .12"/>`}
+  // where the pushes act (0.18.3, a player's wish): a right arrow at the thrust centre of the propellers and one of the
+  // rockets (they fire apart), an up arrow at the balloons' lift centre. Through the mass marker they turn nothing; a
+  // thrust arrow above it pitches the nose down, balloons behind it lift the tail. Red: too far off for the gimbal.
   if(K.parts.length){const cx=K.com.x,cy=K.com.y;
+    // short arrows like the lift one (Thomas: full-width lines were too noisy): the propellers' just right of the mass
+    // marker, the rockets' just left of it (both push forward), the balloons' above the marker's height
+    const thrA=(y,x0,cls)=>`<g class="${cls}"><line x1="${x0}" y1="${y}" x2="${x0+.55}" y2="${y}"/><path d="M${x0+.5} ${y-.14}L${x0+.72} ${y}L${x0+.5} ${y+.14}Z"/></g>`;
+    if(K.propLine!=null)ov+=thrA(cy-K.propLine,cx+.24,'thr'+(offLine(K.propLine)?' bad':''));
+    if(K.rocketLine!=null)ov+=thrA(cy-K.rocketLine,cx-.96,'thr rk'+(offLine(K.rocketLine)?' bad':''));
+    if(K.balLine!=null){const x=cx+K.balLine;ov+=`<g class="bln"><line x1="${x}" y1="${cy-.25}" x2="${x}" y2="${cy-.9}"/><path d="M${x-.14} ${cy-.75}L${x} ${cy-.97}L${x+.14} ${cy-.75}Z"/></g>`}
     if(off!=null)ov+=`<g class="col"><line x1="${cx+off}" y1="${cy-.55}" x2="${cx+off}" y2="${cy+.1}"/><path d="M${cx+off-.14} ${cy-.4}L${cx+off} ${cy-.62}L${cx+off+.14} ${cy-.4}Z"/></g>`;
     ov+=`<g class="com"><ellipse cx="${cx}" cy="${cy}" rx=".17" ry=".17" class="c0"/><path d="M${cx} ${cy}L${cx+.17} ${cy}A.17 .17 0 0 1 ${cx} ${cy+.17}Z M${cx} ${cy}L${cx-.17} ${cy}A.17 .17 0 0 1 ${cx} ${cy-.17}Z" class="c1"/></g>`}
   const w=curWx();
@@ -168,7 +174,7 @@ export function renderBuild(){
   <div class="card">
     <div class="row"><span class="label">Build</span><button class="ghost${armClear?' armed':''}" id="clear" type="button" ${r.cells.length<=1?'disabled':''}>${armClear?'Tap again':'Clear'}</button></div>
     <div class="grid" id="grid">${cells}<svg class="ov" viewBox="0 0 7 5" preserveAspectRatio="none" aria-hidden="true">${ov}</svg></div>
-    <div class="legend"><span><i class="lg-com"></i>Mass</span><span><i class="lg-col"></i>Lift</span><span style="margin-left:auto">Nose \u2192</span></div>
+    <div class="legend"><span><i class="lg-com"></i>Mass</span><span><i class="lg-col"></i>Lift</span>${K.propLine!=null||K.rocketLine!=null?'<span><i class="lg-thr"></i>Thrust</span>':''}${K.balLine!=null?'<span><i class="lg-bln"></i>Balloons</span>':''}<span style="margin-left:auto">Nose \u2192</span></div>
     <div class="pal" id="pal">${palette().map(t=>`<button type="button" data-t="${t}" title="${partName(t)}" aria-pressed="${t===ui.sel}"${rarePart(t)?' class="rare"':''}><img alt="" src="${ICON[t]}"><span>${partName(t)}</span><small class="${left(t)?'':'none'}">${left(t)}/${owned(t)}</small></button>`).join('')}</div>
     <div class="blurb" id="blurb">${warns.length?`<span class="warn">${warns.join(' \u00b7 ')}</span>`:''}</div>
   </div>

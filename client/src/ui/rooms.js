@@ -97,7 +97,8 @@ export function showLobby(){
   sheet.innerHTML=`<span class="label">Room</span><h2 class="rcode">${esc(R0.code)}</h2>
     <button class="ghost" id="rShare" type="button">Invite friends</button>
     <div class="seg" id="rMode">${[['team','Team'],['elim','Elimination']].map(([k,n])=>`<button type="button" data-m="${k}" aria-pressed="${R0.mode===k}" ${host?'':'disabled'}>${n}</button>`).join('')}</div>
-    <p class="hint">${elim?'One flight per round. The lowest scores drop out until one pilot is left.':'A full run together: all your scores add up toward each target.'}</p>
+    ${elim&&R0.lives?`<div class="seg" id="rLives" aria-label="Lives">${[1,2,3].map(n=>`<button type="button" data-n="${n}" aria-pressed="${R0.lives===n}" aria-label="${n} ${n>1?'lives':'life'}" ${host?'':'disabled'}>${'\u2665'.repeat(n)}</button>`).join('')}</div>`:''}
+    <p class="hint">${elim?`One flight per round. The lowest scores ${R0.lives>1?'lose a life':'drop out'} until one pilot is left.`:'A full run together: all your scores add up toward each target.'}</p>
     <ul class="plist">${R0.players.map((p,i)=>`<li class="${p.connected?'':'off'}"><img class="kin" alt="" src="${kinFace(i%KINS.length)}"><span>${esc(roomName(p))}</span>${p.id===R0.host?'<b>host</b>':''}${p.id===clientId()?'<i>you</i>':''}</li>`).join('')}</ul>
     ${host&&elim?`<div class="row2"><button class="ghost" id="rBot" type="button" ${R0.players.length>=8?'disabled':''}>+ Bot</button><button class="ghost" id="rKick" type="button" ${R0.players.some(isBotP)?'':'disabled'}>− Bot</button></div>`:''}
     <div class="namerow"><input id="rName" maxlength="16" placeholder="Your name" autocomplete="nickname" value="${esc(mine?mine.name:save.meta.name||'')}"></div>
@@ -107,16 +108,19 @@ export function showLobby(){
   $('rShare').onclick=()=>{const b=$('rShare');const done=()=>{b.textContent='Link copied'};
     try{if(navigator.share)navigator.share({title:'Wingnut Circus',text:'Fly with me! Room '+R0.code,url:link}).catch(()=>{});else navigator.clipboard.writeText(link).then(done,()=>{b.textContent=link})}catch(_){b.textContent=link}};
   $('rMode').onclick=e=>{const b=e.target.closest('button');if(b&&host)NET.send({t:'mode',mode:b.dataset.m})};
+  if($('rLives'))$('rLives').onclick=e=>{const b=e.target.closest('button');if(b&&host)NET.send({t:'lives',n:+b.dataset.n})};
   const nm=$('rName');nm.onchange=()=>{const n=nm.value.trim().slice(0,16);if(!n)return;save.meta.name=n;persist();NET.send({t:'hello',id:clientId(),name:n})};
   if($('rBot'))$('rBot').onclick=()=>NET.send({t:'addbot'});
   if($('rKick'))$('rKick').onclick=()=>NET.send({t:'kickbot'});
   if($('rGo'))$('rGo').onclick=()=>NET.send({t:'start',mode:R0.mode});
   $('rLeave').onclick=leaveRoom;
 }
+// an elimination pilot's lives as hearts, the lost ones faded (nothing with 1 life, or from a server without lives)
+const hearts=p=>ROOM&&ROOM.mode==='elim'&&ROOM.lives>1&&p.lives!=null?`<span class="hearts" aria-label="${p.lives} ${p.lives===1?'life':'lives'} left">${'\u2665'.repeat(p.lives)}<s>${'\u2665'.repeat(Math.max(0,ROOM.lives-p.lives))}</s></span>`:'';
 // the poster in a room: team target or elimination round, plus who is ready
 export function roomStrip(r){
   const R0=ROOM;if(!R0)return '';
-  const chips=R0.players.filter(p=>R0.mode==='team'||p.alive).map(p=>`<span class="rchip${p.ready?' ready':''}${p.connected?'':' off'}${p.id===clientId()?' me':''}"><img class="kin" alt="" src="${kinFace(kinOf(p.id))}">${p.ready?'✓ ':''}${esc(roomName(p))}</span>`).join('');
+  const chips=R0.players.filter(p=>R0.mode==='team'||p.alive).map(p=>`<span class="rchip${p.ready?' ready':''}${p.connected?'':' off'}${p.id===clientId()?' me':''}"><img class="kin" alt="" src="${kinFace(kinOf(p.id))}">${p.ready?'✓ ':''}${esc(roomName(p))}${hearts(p)}</span>`).join('');
   const t=townOf(r.seed,r.stage);
   if(R0.mode==='team'){const q=R0.target||1,p=Math.min(1,R0.teamScore/q);
     const stubs=`<span class="fpips" aria-label="${FLIGHTS-R0.flight} flights left">${Array.from({length:FLIGHTS},(_,i)=>`<i class="${i<R0.flight?'used':''}"></i>`).join('')}</span>`;
@@ -209,8 +213,8 @@ export function showRound(keep){
   const r=R(),res=ROOM&&ROOM.results;if(!r||!res){renderHangar();return}
   r.shown=res.round;persist();
   const list=res.scores.slice().sort((a,b)=>b.score-a.score);
-  const outIds=res.out||[];
-  const rows=list.map((s,i)=>{const p=ROOM.players.find(q=>q.id===s.id);return `<li class="${s.id===clientId()?'me':''}${outIds.includes(s.id)?' out':''}"><i>${i+1}</i><span>${esc(p?roomName(p):s.name)}</span><b>${fmt(s.score)}</b>${outIds.includes(s.id)?'<em>out</em>':''}</li>`}).join('');
+  const outIds=res.out||[],hitIds=res.hit||[];
+  const rows=list.map((s,i)=>{const p=ROOM.players.find(q=>q.id===s.id),out=outIds.includes(s.id);return `<li class="${s.id===clientId()?'me':''}${out?' out':''}"><i>${i+1}</i><span>${esc(p?roomName(p):s.name)}</span>${p&&!out?hearts(p):''}<b>${fmt(s.score)}</b>${out?'<em>out</em>':hitIds.includes(s.id)?'<em class="hit">\u2212\u2665</em>':''}</li>`}).join('');
   const team=r.mode==='team';
   let verdict='',btn='Continue',next='hangar';
   if(team){
@@ -219,8 +223,9 @@ export function showRound(keep){
       (res.cleared?`<div class="soldout">Contract cleared!${r.lastClear?` <small>+${r.lastClear.reward} coins</small>`:''}</div>`:res.failed?'<p class="tres warn">No flights left</p>':`<p class="tres">${fmt(q-res.teamScore)} to target · ${plural(FLIGHTS-res.flight,'flight')} left</p>`);
     if(ROOM.phase==='over'){btn='Run summary';next='over'}
   }else{
-    const iOut=outIds.includes(clientId()),win=ROOM.phase==='over'&&ROOM.over&&ROOM.over.winner===clientId();
-    verdict=win?'<div class="soldout">You win!</div>':iOut?'<p class="tres warn">You are out</p>':r.out?'':`<p class="tres">You made the cut${r.lastClear?` · +${r.lastClear.reward} coins`:''}</p>`;
+    const iOut=outIds.includes(clientId()),iHit=hitIds.includes(clientId()),win=ROOM.phase==='over'&&ROOM.over&&ROOM.over.winner===clientId();
+    const left=(me()||{}).lives,coins=r.lastClear?` · +${r.lastClear.reward} coins`:'';
+    verdict=win?'<div class="soldout">You win!</div>':iOut?'<p class="tres warn">You are out</p>':r.out?'':iHit?`<p class="tres warn">Lost a life${left!=null?` · ${left} left`:''}${coins}</p>`:`<p class="tres">You made the cut${coins}</p>`;
     if(ROOM.phase==='over'){btn='Final results';next='over'}else if(r.out){btn='Keep watching'}
   }
   sheet.className='sheet roundsheet';

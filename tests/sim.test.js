@@ -716,3 +716,17 @@ test('room bots: every build has each square once, nothing loose or blocked, and
     if (i >= 3 && !(style === 'balloon' && i === 5)) assert.equal(K.counts.nose, 1, style + ' ' + i + ' has its nose cone');
   });
 });
+
+test('build grid arrows: the thrust and balloon centres are weighted as the flight pushes (Brass Propeller 1.4, Zeppelin Cell 1.6)', () => {
+  const st = stats({}, {}, weatherFx(null, 0));
+  const K = makeCraft([
+    { type: 'cockpit', c: 2, r: 2 }, { type: 'frame', c: 3, r: 2 }, { type: 'frame', c: 3, r: 1 }, { type: 'frame', c: 3, r: 3 },
+    { type: 'prop', c: 4, r: 1, rare: 1 }, { type: 'prop', c: 4, r: 3 },
+    { type: 'balloon', c: 2, r: 1, rare: 1 }, { type: 'balloon', c: 3, r: 0 },
+  ], st);
+  const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, m + ': ' + a + ' vs ' + b);
+  // on the grid (rows count down from the top): the line runs where the forces balance out
+  near(K.com.y - K.propLine, (1.4 * 1.5 + 3.5) / 2.4, 'prop thrust centre, closer to the brass one');
+  near(K.com.x + K.balLine, (1.6 * 2.5 + 3.5) / 2.6, 'balloon lift centre, closer to the Zeppelin Cell');
+  assert.equal(K.rocketLine, null); assert.equal(makeCraft([{ type: 'cockpit', c: 2, r: 2 }], st).balLine, null);
+});

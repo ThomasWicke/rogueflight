@@ -111,6 +111,15 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%}
 .lg-com{background:conic-gradient(var(--ink) 0 25%,var(--canvas) 0 50%,var(--ink) 0 75%,var(--canvas) 0);border:1.5px solid var(--ink)}
 .lg-col{background:#5aa83e;border-radius:2px!important;clip-path:polygon(50% 0,100% 100%,0 100%)}
+/* thrust and balloon arrows on the build grid (0.18.3) */
+.ov .thr line{stroke:#d8d2c4;stroke-width:.06}
+.ov .thr path{fill:#d8d2c4}
+.ov .thr.rk line{stroke:#ffb15a}.ov .thr.rk path{fill:#ffb15a}
+.ov .thr.bad line{stroke:#ff6b5b}.ov .thr.bad path{fill:#ff6b5b}
+.ov .bln line{stroke:#8fd0ff;stroke-width:.06}
+.ov .bln path{fill:#8fd0ff}
+.lg-thr{background:var(--muted);border-radius:2px!important;clip-path:polygon(0 0,100% 50%,0 100%)}
+.lg-bln{background:#4a9fd8;border-radius:2px!important;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .lg-bolt{background:var(--brass)}
 .mount{color:var(--teal2)}
 .pal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -599,6 +608,12 @@ html,body{height:100%;min-height:var(--app-h,100dvh)}
 .board li.out{opacity:.6}
 .board li.out span{text-decoration:line-through}
 .board li em{font-style:normal;font-size:11px;font-weight:900;color:var(--paper);background:var(--red);border-radius:999px;padding:1px 7px}
+.board li em.hit{background:none;color:var(--red);font-size:14px;padding:0}
+/* elimination lives (0.18.3): hearts after a pilot's name, the lost ones faded */
+.hearts{color:var(--red);margin-left:4px;letter-spacing:-1px;white-space:nowrap}
+.hearts s{text-decoration:none;opacity:.3}
+.rchip.ready .hearts{color:var(--paper)}
+#rLives button{color:var(--red);letter-spacing:-1px}
 .lobby{display:grid;gap:10px;text-align:center;justify-items:center}
 .lobby>*{width:100%}
 .lobby .seg{width:auto;justify-content:center}
