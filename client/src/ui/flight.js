@@ -5,7 +5,7 @@ import { audio } from '../audio.js';
 import { townOf } from '../fiction.js';
 import {
   COINR, COINSEG, SIM_DT, WEATHER, altBonus, altReached, clamp, coinAt, distBonus, distReached, flightCtx, kick,
-  landingShare, makeCraft, modVal, newFlight, popBalloons, quotaFor, repeats, scoreFlight, settleFlight, step, summaryOf, trickVal,
+  crashMult, landingShare, makeCraft, modVal, newFlight, popBalloons, quotaFor, repeats, scoreFlight, settleFlight, step, summaryOf, trickVal,
 } from '../sim.js';
 import { drawGrain, drawWorld } from '../world.js';
 import {
@@ -135,7 +135,7 @@ export function frame(now){
     emit(dt);
   }else if(!F.ended){
     F.ended=true;audio.stopEngine();F.endT=now;F.toasts.length=0;F.toastT=0;
-    if(S.crashed){breakApart();sfx('crash');sfx('ooh');buzz([60,40,80]);toast('Crashed',has('crashtest')?`+${num(mv('crashtest'))} mult`:'');dust(S.x,S.y,30,true)}
+    if(S.crashed){breakApart();sfx('crash');sfx('ooh');buzz([60,40,80]);toast('Crashed',has('crashtest')?`+${num(crashMult(lv,S.impactV))} mult · landing bonus kept`:'');dust(S.x,S.y,30,true)}
     else if(S.landed)sfx('touchdown'),sfx('cheer',{intensity:.6}),buzz(25),toast('Touchdown',(has('greaser')?`×${num(mv('greaser'))} score`:'+0.5 mult')+(F.ctx.boons&&F.ctx.boons.land?` · +${num(.25*F.ctx.boons.land)} mult`:''));
   }
   updParts(dt);draw(now);hud(dt);
@@ -211,6 +211,9 @@ export function draw(now){
   const wv={vw,vh,sc,X,Y,camX:cam.x,camY:cam.y,left,right,now,RES,stage:R()?R().stage:0,town:R()?townOf(R().seed,R().stage).town:'',wx:F.wx,st,best:F.bestDist,hype:F.hype||0,cheer:F.cheer,pull:pre?Math.pow(clamp((1-F.pre/1.1)*1.3,0,1),2):0,launchT:pre?-1:S.t};drawWorld(ctx,wv);
   // the strip behind the phone's status bar shows the flight screen's background and theme-color: match the sky
   if(wv.skyTop!==F.skyTop){F.skyTop=wv.skyTop;$('flight').style.backgroundColor=wv.skyTop;themeTint(wv.skyTop)}
+  // height lines for the mods that ask you to stay low: Hedgehopper's 30 m (grey once you've been above it this flight,
+  // so you can see the bonus is gone) and Ground Effect's 10 m, where the drag cut starts
+  heightLine(30,F.ctx.lv.hedgehop,S.maxY>30,Y,sc);heightLine(10,F.ctx.lv.groundeffect,false,Y,sc);
   const mag=st.magnetR>1;
   if(mag&&!S.done){const R0=COINR*st.magnetR*sc;ctx.save();ctx.strokeStyle='rgba(255,196,60,.45)';ctx.lineWidth=1.5;ctx.setLineDash([5,6]);ctx.lineDashOffset=-now/40;
     ctx.beginPath();ctx.arc(X(S.x),Y(S.y),R0,0,7);ctx.stroke();ctx.restore()}
@@ -253,6 +256,18 @@ export function draw(now){
   }
   drawGrain(ctx,vw,vh);
 }
+function heightLine(h,owned,broken,Y,sc){
+  if(!owned||sc<1.2)return;const y=Y(h);if(y<RES||y>vh)return;
+  ctx.save();ctx.lineCap='round';
+  // a cream dash over an ink one, so it reads on every sky; grey once the flight has been above it
+  for(const [w,c] of [[4.5,broken?'rgba(34,40,58,.18)':'rgba(34,40,58,.55)'],[2.2,broken?'rgba(185,195,201,.55)':'#fbf5e8']]){
+    ctx.setLineDash([12,9]);ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(vw,y);ctx.stroke()}
+  ctx.setLineDash([]);
+  // its label as a small tag in the open sky, clear of the thumb buttons and the throttle
+  const t=h+' m';ctx.font='900 12px Nunito, system-ui, sans-serif';const tw=ctx.measureText(t).width+12,tx=vw*.62,ty=y-11;
+  ctx.globalAlpha=broken?.45:1;ctx.fillStyle='#fbf5e8';ctx.strokeStyle='#22283a';ctx.lineWidth=2;ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(tx-tw/2,ty-9,tw,18,9);else ctx.rect(tx-tw/2,ty-9,tw,18);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#22283a';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,tx,ty+.5);ctx.restore()}
 // a coin, spinning (sq = 1 face on, 0 edge on): a soft cream halo so it reads on golden fields and busy painted towns,
 // an ink outline like everything else, a gold face with a darker rim and a white glint (until 0.12.3: amber on amber,
 // which vanished over the meadow's wheat)

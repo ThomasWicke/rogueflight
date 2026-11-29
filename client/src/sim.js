@@ -112,7 +112,7 @@ const MODS={
   sonic:{name:'Overdrive',r:'U',tag:'Score',d:'Redline ×{v} instead of +1.',v:[1.5,2,2.5],how:'Reach Redline (500 km/h) and the whole flight’s score is multiplied.'},
   escape:{name:'Escape Plan',r:'R',tag:'Score',d:'Cloud nine ×{v} instead of +2.',v:[2,2.5,3],lock:8,how:'Reach Cloud nine: climb to 5 km in one flight. Then the whole flight’s score is multiplied. Hard: think balloons with Weather Envelope, or Antigravity with lots of thrust.'},
   greaser:{name:'Greaser',r:'U',tag:'Score',d:'Touchdown also ×{v}.',v:[1.15,1.3,1.5],how:'Land without crashing: roll to a stop on the ground. The touchdown mult still counts, and the whole flight’s score is multiplied on top.'},
-  crashtest:{name:'Crash Test',r:'U',tag:'Score',d:'Crash: +{v} mult per 100 km/h of impact.',v:[.5,.75,1],how:'Crash, and the faster you hit the ground the more it pays. When a flight is ending anyway, climb, point the nose down and dive in.'},
+  crashtest:{name:'Crash Test',r:'U',tag:'Score',d:'A crash keeps the landing bonus and pays +{v} mult per 100 km/h of impact, up to {w}.',v:[.5,.75,1],w:[3,5,8],how:'Crash instead of flying all the way back down: you keep the altitude and distance bonus, and the faster you hit the ground the more mult it pays. Climb, point the nose down and dive in.'},
   logbook:{name:'Logbook',r:'R',tag:'Score',d:'×{v} more per contract cleared.',v:[.15,.25,.35],lock:8,how:'Grows with every contract cleared this run. Does nothing on contract 1, so daily puzzles never offer it.',noDaily:1},
   compound:{name:'Compound Interest',r:'R',tag:'Score',d:'×0.05 per coin held, up to ×{v}.',v:[2,3,4],lock:8,how:'Counts the coins you hold when the flight ends: 20 coins = ×2. Spend less, score more.'},
   piggy:{name:'Piggy Bank',r:'C',tag:'Coins',d:'+1 coin per 5 held after each flight, up to {v}.',v:[6,10,14],how:'After every flight you earn interest on the coins you hold.'},
@@ -522,9 +522,11 @@ const repeats=n=>{let t=0;for(let k=0;k<n;k++)t+=1/(1+.5*k);return t};
 function trickVal(ctx,k){const lv=ctx.lv||modLevels(ctx.mods||[]),has=m=>!!lv[m],mv=(m,key)=>modVal(lv,m,key),bn=b=>(ctx.boons&&ctx.boons[b])||0;
   return k==='loop'?(has('stunt')?mv('stunt'):.5)+.1*bn('loop'):k==='pass'?(has('duster')?mv('duster'):.25)+.1*bn('pass')
     :k==='thermal'?(has('thermal')?mv('thermal','w'):.1)+.1*bn('thermal'):k==='coin'?(has('collector')?mv('collector'):.05)+.03*bn('coin'):0}
-// how much of the altitude and distance landing bonus a flight keeps: all on a landing, none on a crash, and in the air
-// none, or Golden Parachute's share
-function landingShare(f,ctx){const lv=ctx.lv||modLevels(ctx.mods||[]);return f.landed?1:f.crashed?ALT_CRASH:lv.parachute?modVal(lv,'parachute'):ALT_AIR}
+// how much of the altitude and distance landing bonus a flight keeps: all on a landing, none on a crash (all with Crash
+// Test, 0.16.2), and in the air none, or Golden Parachute's share
+function landingShare(f,ctx){const lv=ctx.lv||modLevels(ctx.mods||[]);return f.landed?1:f.crashed?(lv.crashtest?1:ALT_CRASH):lv.parachute?modVal(lv,'parachute'):ALT_AIR}
+// Crash Test's mult for an impact at v m/s: per full 100 km/h, capped by level
+const crashMult=(lv,v)=>Math.min(modVal(lv,'crashtest','w'),modVal(lv,'crashtest')*Math.floor((v||0)*3.6/100));
 // Speed Trap and Speed Bounty count full 50 km/h steps of top speed above 150 km/h
 const speedSteps=f=>Math.max(0,Math.floor((f.maxV*3.6-150)/50));
 function scoreFlight(f,ctx){
@@ -539,7 +541,7 @@ function scoreFlight(f,ctx){
   const addX=(label,v)=>{if(v>1){xm*=v;lines.push({t:'x',label,v})}};
   const pl=(n,w)=>n+' '+w+(n===1?'':/s$/.test(w)?'es':'s');
   if(f.landed){addM('Clean touchdown',.5);if(bn('land'))addM('Soft Landing',.25*bn('land'));if(has('greaser'))addX('Greaser touchdown',mv('greaser'))}
-  if(f.crashed&&has('crashtest'))addM('Crash Test',mv('crashtest')*Math.floor((f.impactV||0)*3.6/100));
+  if(f.crashed&&has('crashtest'))addM('Crash Test',crashMult(lv,f.impactV));
   if(f.loops)addM(pl(f.loops,'loop'),repeats(f.loops)*trickVal(ctx,'loop'));
   if(f.passes)addM(pl(f.passes,'low pass'),repeats(f.passes)*trickVal(ctx,'pass'));
   // thermals pay less on repeats too (0.15): until then each paid the full value, and a long, low, fast flight rode one
@@ -582,7 +584,8 @@ function scoreFlight(f,ctx){
 
 /* ---------- run ---------- */
 function wpick(obj){let s=0;for(const k in obj)s+=obj[k];let r=rnd()*s;for(const k in obj){r-=obj[k];if(r<=0)return k}return Object.keys(obj)[0]}
-const PART_W={frame:3,wing:3,tank:2.5,prop:2,rocket:1.5,balloon:1.5};
+// frames are the weakest part: since 0.16.2 they are a less likely pack pull (weight 2, was 3: 22% of packs)
+const PART_W={frame:2,wing:3,tank:2.5,prop:2,rocket:1.5,balloon:1.5};
 // owned mods below MODMAX come back as upgrades, a bit less often than new mods
 function rollMods(run,meta,n,exclude){return seeded(run,()=>_rollMods(run,meta,n,exclude))}
 function _rollMods(run,meta,n,exclude){
@@ -759,7 +762,7 @@ export {
   PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, baseOf, partName,
   MODMAX, modLevels, modVal, modDesc, modPrice, canBuy, applyPurchase, sellMod, flightStats, repeats, severity,
   CEILING_RULES, ceilingRules, targetBoost, levelW, REDLINE, CLOUD9, RAM_V, HOT_V, ALT_STEP, altBonus, altMilestones, altReached,
-  distBonus, distMilestones, distReached, landingShare, flightCoins,
+  distBonus, distMilestones, distReached, landingShare, crashMult, flightCoins,
   BOONS, rollBoons, boonDesc, pickBoon, modSlots, rollStart, pickStart,
   DAILY_COINS, dailyNumber, dailySeed, SIM_DT, isOnline, ONLINE_TIME, clearContract,
 };

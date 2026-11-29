@@ -525,3 +525,17 @@ test('a tuning for a part type is offered when only its rare variant is owned', 
   for (const k of ['rocket', 'prop', 'wing', 'balloon']) assert.ok(!none.has(k), k);
 });
 
+test('Crash Test keeps the landing bonus on a crash, its mult is capped by level; frames are a rarer pack pull', () => {
+  const f = { dist: 3000, maxY: 1200, maxV: 200, coins: 0, loops: 0, passes: 0, thermals: 0, landed: false, crashed: true, impactV: 2000 / 3.6 };
+  const lines = (lv) => Object.fromEntries(scoreFlight(f, { lv }).lines.map((l) => [l.label, l.v]));
+  const without = lines({}), with1 = lines({ crashtest: 1 }), with3 = lines({ crashtest: 3 });
+  assert.equal(without['Altitude 1000 m'], undefined); // a crash without the mod keeps nothing
+  assert.equal(with1['Altitude 1000 m'], altBonus(1200)); assert.equal(with1['Distance 2500 m'], distBonus(3000));
+  assert.equal(with1['Crash Test'], 3); assert.equal(with3['Crash Test'], 8); // 2000 km/h: 20 steps, capped at 3 / 8
+  assert.equal(lines({ crashtest: 2 })['Crash Test'], 5);
+  assert.equal(lines({ crashtest: 1, parachute: 3 })['Altitude 1000 m'], altBonus(1200)); // Golden Parachute is for flights that end in the air
+  const run = newRun(0, { bestStage: 8 }, { seed: 21 }); let frames = 0, n = 0;
+  for (let i = 0; i < 3000; i++) { run.packs = []; run.stage = 1; grantPacks(run); for (const t of run.packs) { n++; if (t.startsWith('frame')) frames++; } }
+  assert.ok(frames / n > 0.12 && frames / n < 0.19, `${frames} frames of ${n}`); // weight 2 of 12.5: 16%
+});
+
