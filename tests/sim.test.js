@@ -343,11 +343,11 @@ test('0.5 mods: Long Haul counts landed minutes, Magpie the coins of the run, In
   assert.equal(run.coinsRun, 4);
 });
 
-test('rare parts: about 15% of later packs, rare packs in some shops, and each rare trait shows in the craft', () => {
+test('rare parts: about 18% of later packs, rare packs in some shops, and each rare trait shows in the craft', () => {
   const meta = { bestStage: 8 };
   let rare = 0, n = 0, shops = 0;
-  for (let i = 0; i < 400; i++) { const r = newRun(0, meta, { seed: 1000 + i }); r.packs = []; r.stage = 1; grantPacks(r); n += r.packs.length; rare += r.packs.filter((t) => t.endsWith('+')).length; if (r.shop.pack) shops++; }
-  assert.ok(n === 400 && rare > 30 && rare < 95, `${rare} rare of ${n}`); assert.ok(shops > 60 && shops < 150, `${shops} rare packs in 400 shops`);
+  for (let i = 0; i < 400; i++) { const r = newRun(0, meta, { seed: 1000 + i }); r.packs = []; r.stage = 1; grantPacks(r); n += r.packs.length; rare += r.packs.filter((t) => /\+$|^(joint|nose|banner)$/.test(t)).length; if (r.shop.pack) shops++; }
+  assert.ok(n === 400 && rare > 62 && rare < 90, `${rare} rare of ${n}`); // 72 expected; these seeds give 67 (57 at the old 15%) assert.ok(shops > 60 && shops < 150, `${shops} rare packs in 400 shops`);
   const run = newRun(0, meta, { seed: 3 }); run.coins = 50; run.shop.pack = { t: 'wing+' };
   assert.ok(applyPurchase(run, 'pack', run.shop.pack)); assert.equal(run.packs[run.packs.length - 1], 'wing+');
   const st = stats({}, {}, weatherFx(null, 0)), cell = (code, rare) => layout(code).map((c) => (rare.includes(c.type) ? { ...c, rare: 1 } : c));

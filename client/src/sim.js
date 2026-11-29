@@ -66,7 +66,9 @@ const RARE={
   balloon:{name:'Zeppelin Cell',d:'+60% lift; all Zeppelin Cells burst 1 km higher'},
   frame:{name:'Balsa Frame',d:'Half the weight'},
 };
-const RARE_CHANCE=.15, RARE_PACK_PRICE=8, RARE_PACK_CHANCE=.25;
+// RARE_CHANCE: 18% of later packs are a rare pull (15% until 0.18: with the new rare parts taking their share, rare
+// variants came about a quarter less often; Thomas wanted the old pace back)
+const RARE_CHANCE=.18, RARE_PACK_PRICE=8, RARE_PACK_CHANCE=.25;
 const isRare=t=>typeof t==='string'&&t.endsWith('+'), baseOf=t=>isRare(t)?t.slice(0,-1):t;
 // a rare variant ('wing+') or a rare part of its own (rareOnly: Breakaway, Nose cone, Banner): rare pulls, rare look
 const rarePart=t=>isRare(t)||!!(PARTS[t]&&PARTS[t].rareOnly);
