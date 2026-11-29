@@ -118,7 +118,8 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .ov .thr.bad line{stroke:#ff6b5b}.ov .thr.bad path{fill:#ff6b5b}
 .ov .bln line{stroke:#8fd0ff;stroke-width:.06}
 .ov .bln path{fill:#8fd0ff}
-.lg-thr{background:var(--muted);border-radius:2px!important;clip-path:polygon(0 0,100% 50%,0 100%)}
+.lg-thr{background:#9a9486;border-radius:2px!important;clip-path:polygon(0 0,100% 50%,0 100%)}
+.lg-thr.rk{background:#f0952e}
 .lg-bln{background:#4a9fd8;border-radius:2px!important;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .lg-bolt{background:var(--brass)}
 .mount{color:var(--teal2)}
