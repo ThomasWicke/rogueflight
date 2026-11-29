@@ -72,7 +72,7 @@ export function startFlight(o={}){
     ctx:flightCtx(r),quota:r.mode==='daily'||o.online?null:quotaFor(r.stage,r.level),already:r.score,bestDist:r.bestDist||0};
   $('flight').classList.remove('watching');$('fSpec').hidden=true;
   ctl.pitch=0;ctl.boost=false;
-  show('flight');setThr(1);$('thr').style.visibility=(K.counts.rocket||K.counts.prop)?'visible':'hidden';$('bPop').dataset.m='-';syncAct();$('fMark').hidden=!F.ctx.lv.frugal;
+  show('flight');setThr(1);$('thr').style.visibility=K.parts.some(p=>p.type==='rocket'||p.type==='prop')?'visible':'hidden'; // an engine a DROP will start counts too$('bPop').dataset.m='-';syncAct();$('fMark').hidden=!F.ctx.lv.frugal;
   $('toast').innerHTML='';$('toast').style.opacity=0;syncFF();
   const fw=$('fWx');fw.hidden=!w;if(w)fw.innerHTML=wxIcon(w)+'Storm · '+WEATHER[w].name;
   resize();F.cam.sc=vh/40;
@@ -111,7 +111,10 @@ export function frame(now){
     for(let i=0;i<n&&!S.done;i++){F.ticks=(F.ticks||0)+1;
       if(F.dropReq){F.dropReq=false;const c=Math.cos(S.th),s=Math.sin(S.th),o=dropStage(S,F.K,st);
         // the dropped stage falls away as loose parts: it keeps the craft's speed, then air and gravity take it
-        if(o){for(const p of o.dropped)F.shed.push({type:p.type,rare:p.rare,x:S.x+p.lx*c-p.ly*s,y:S.y+p.lx*s+p.ly*c,vx:S.vx-1,vy:S.vy-1.5,th:S.th,w:(Math.random()-.5)*3,drag:1});F.K=o.K}}
+        if(o){for(const p of o.dropped)F.shed.push({type:p.type,rare:p.rare,x:S.x+p.lx*c-p.ly*s,y:S.y+p.lx*s+p.ly*c,vx:S.vx-1,vy:S.vy-1.5,th:S.th,w:(Math.random()-.5)*3,drag:1});
+          // engines the dropped stage was blocking start now
+          const was=new Set(F.K.parts.filter(p=>p.blocked).map(p=>p.gc+','+p.gr)),lit=o.K.parts.filter(p=>!p.blocked&&was.has(p.gc+','+p.gr)&&(p.type==='rocket'||p.type==='prop'));
+          if(lit.length)F.lit=lit.some(p=>p.type==='rocket')?'Rocket lit':'Propeller on';F.K=o.K}}
       step(S,F.K,st,SIM_DT,c);
       if(S.burst&&!S.popped){const c=Math.cos(S.th),s=Math.sin(S.th);
         for(const p of F.K.parts)if(p.type==='balloon')for(let j=0;j<10;j++)F.parts.push({x:S.x+p.lx*c-p.ly*s,y:S.y+p.lx*s+p.ly*c,vx:S.vx*.5+(Math.random()-.5)*16,vy:S.vy*.5+(Math.random()-.5)*16,life:.8,r:.18,k:'pop'});
@@ -124,7 +127,7 @@ export function frame(now){
       else if(e==='pass')F.cheer=1,sfx('pass'),toast('Low pass',nth(S.passes,trickVal(F.ctx,'pass')));
       else if(e==='thermal')F.cheer=.6,sfx('thermal'),toast('Thermal',nth(S.thermals,trickVal(F.ctx,'thermal')));
       else if(e==='burst')sfx('pop'),toast('Balloons burst','');
-      else if(e==='drop'){sfx('tap');buzz(20);toast('Stage dropped','');for(let j=0;j<8;j++)F.parts.push({x:S.x,y:S.y,vx:S.vx*.6+(Math.random()-.5)*6,vy:S.vy*.6+(Math.random()-.5)*6,life:.6,r:.25,k:'smoke'})}
+      else if(e==='drop'){sfx('tap');buzz(20);toast(F.lit||'Stage dropped',F.lit?'Stage dropped':'');if(F.lit){sfx('launch');F.lit=null}for(let j=0;j<8;j++)F.parts.push({x:S.x,y:S.y,vx:S.vx*.6+(Math.random()-.5)*6,vy:S.vy*.6+(Math.random()-.5)*6,life:.6,r:.25,k:'smoke'})}
       else if(e==='kick'){F.cheer=.6;sfx('launch');buzz(20);toast('Kick','');for(let j=0;j<10;j++)F.parts.push({x:S.x,y:S.y,vx:-S.vx*.2+(Math.random()-.5)*8,vy:-S.vy*.2+(Math.random()-.5)*8,life:.7,r:.3,k:'smoke'})}
       else if(e==='Redline'){F.boom=0;F.cheer=1;sfx('redline');sfx('cheer',{intensity:.9});buzz(40);toast('Redline',has('sonic')?`×${num(mv('sonic'))} score`:'+1 mult')}
       else if(e==='Cloud nine')F.cheer=1,sfx('cheer',{intensity:.9}),toast('Cloud nine',has('escape')?`×${num(mv('escape'))} score`:'+2 mult');

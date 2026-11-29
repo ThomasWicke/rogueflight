@@ -6,7 +6,7 @@ import {
   quotaFor, openPack, PACKS, FIRST_PACKS, rollTunes, thermalSeg, G0, repeats, rerollShop, applyPurchase, offerPrice, rollMods,
   isStorm, grantPacks, flightStats, MODMAX, pickBoon, rollBoons, modSlots, dailySeed, clearContract, ONLINE_TIME, SIM_DT,
   craftCounts, flightCtx, dropRemovedMods, MODS, trickVal, coinAt, coinSalt, distBonus, distMilestones, altBonus, flightCoins, landingShare,
-  kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage,
+  kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage, stagesOf, waitingEngines,
 } from '../client/src/sim.js';
 import { makePilot } from '../client/src/pilot.js';
 import { botFlight, planBot, BUILDS, cellsOf } from '../client/src/bots.js';
@@ -620,4 +620,24 @@ test('parts branch: breakaway joints, nose cones and banners never come as rare 
   for (let i = 0; i < 3000; i++) for (const t of rollPacks(false)) assert.ok(!/^(joint|nose|banner)\+$/.test(t), t);
   const meta = { bestStage: 8 }, run = newRun(0, meta);
   for (let i = 0; i < 400; i++) { const sh = genShop(run, meta); if (sh.pack) assert.ok(!/^(joint|nose|banner)/.test(sh.pack.t), sh.pack.t); }
+});
+
+test('parts branch: an engine blocked by a stage starts once that stage is dropped (a booster uncovers the next engine)', () => {
+  const st = stats({}, []);
+  // a rocket behind the cockpit; its exhaust square holds a tank that hangs on a joint (above it, through two frames)
+  const code = 'c32 r22 f31 f21 j11 t12 w41 t33';
+  let K = makeCraft(layout(code), st);
+  assert.equal(K.loose, 0);
+  assert.equal(K.counts.rocket, 0, 'blocked at launch');
+  assert.deepEqual(stagesOf(layout(code)).map((s) => s.sort()), [['1,1', '1,2']]);
+  assert.deepEqual([...waitingEngines(layout(code))], [['2,2', 1]], 'the bench knows it starts at DROP 1');
+  const S = newFlight(K, st);
+  const o = dropStage(S, K, st);
+  assert.equal(o.K.counts.rocket, 1, 'fires after the drop');
+  // an engine that falls with the stage that blocks it never starts; a blocker that never falls keeps it blocked
+  const same = layout('c32 f22 j12 r11 t02 t01'); // the rocket and the tank behind it are both on the stage
+  assert.equal(makeCraft(same, st).blocked, 1);
+  assert.equal(waitingEngines(same).size, 0);
+  assert.equal(makeCraft(layout('c22 f32 p42 f52'), st).blocked, 1);
+  assert.equal(waitingEngines(layout('c22 f32 p42 f52')).size, 0, 'nothing drops: stays blocked');
 });

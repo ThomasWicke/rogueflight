@@ -531,11 +531,29 @@ function jointDepth(cells){
       if(!n||!SOCK[n.type][(e+2)%4]||d.has(key(n.c,n.r)))continue;d.set(key(n.c,n.r),dp+1);q.push(n)}}
   return d;
 }
-function dropStage(S,K,st){
-  const d=jointDepth(K.cells), joints=K.cells.filter(c=>c.type==='joint');if(!joints.length)return null;
+// the next DROP on these (connected) cells: {keep, gone} as cell lists, or null without joints
+function nextStage(cells){
+  const d=jointDepth(cells), joints=cells.filter(c=>c.type==='joint');if(!joints.length)return null;
   const j=joints.reduce((a,b)=>(d.get(b.c+','+b.r)||0)>(d.get(a.c+','+a.r)||0)?b:a);
-  const keep=new Set(linkage(K.cells,j.c+','+j.r).list.map(c=>c.c+','+c.r));
-  const gone=new Set(K.cells.filter(c=>!keep.has(c.c+','+c.r)).map(c=>c.c+','+c.r));
+  const keep=new Set(linkage(cells,j.c+','+j.r).list.map(c=>c.c+','+c.r));
+  return {keep:cells.filter(c=>keep.has(c.c+','+c.r)),gone:cells.filter(c=>!keep.has(c.c+','+c.r))};
+}
+// every DROP of a bench layout in order: [[cell keys that fall at DROP 1], [... DROP 2], ...]
+function stagesOf(cells){const out=[];let cur=connected(cells),n;while((n=nextStage(cur))){out.push(n.gone.map(c=>c.c+','+c.r));cur=n.keep}return out}
+// engines (and nose cones) blocked on the bench that a DROP clears: cell key -> the DROP (1, 2 ...) that starts them.
+// After a drop the craft is rebuilt without the dropped parts, so a rocket whose exhaust square they filled fires from
+// then on (a propeller or nose cone likewise when the square in front empties); this is how a booster stage works.
+function waitingEngines(cells){
+  const st=stagesOf(cells), out=new Map();
+  for(const c of connected(cells)){const k=c.c+','+c.r;
+    const front=(c.type==='prop'||c.type==='nose')?(c.c+1)+','+c.r:c.type==='rocket'?(c.c-1)+','+c.r:null;
+    if(!front||!cells.some(x=>x.c+','+x.r===front))continue;
+    for(let i=0;i<st.length;i++){if(st[i].includes(k))break;if(st[i].includes(front)){out.set(k,i+1);break}}}
+  return out;
+}
+function dropStage(S,K,st){
+  const n=nextStage(K.cells);if(!n)return null;
+  const gone=new Set(n.gone.map(c=>c.c+','+c.r)), keep=new Set(n.keep.map(c=>c.c+','+c.r));
   const dropped=K.parts.filter(p=>gone.has(p.gc+','+p.gr));
   let m=0,x=0,y=0;for(const p of K.parts){if(gone.has(p.gc+','+p.gr))continue;m+=p.m;x+=p.m*p.lx;y+=p.m*p.ly}
   if(st.cargo){m+=st.cargo;x+=st.cargo*K.cargoPos.x;y+=st.cargo*K.cargoPos.y}
@@ -797,7 +815,7 @@ export {
   TUNES, tuneCost, RARITY, MODS, WEATHER, weatherFx, START, UNLOCKS,
   modUnlocked, QUOTA, quotaFor, isStorm, weatherOf, stats, DIRS,
   SOCK, STRUCT, linkage, connected, balanceOf, makeCraft, hs, groundY,
-  COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, bannerCoins,
+  COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, stagesOf, waitingEngines, bannerCoins,
   popBalloons, kick, summaryOf, scoreFlight, trickVal, speedSteps, wpick, PART_W, rollMods, rollTunes, genShop,
   rerollShop, priceOf, offerPrice, rerollCost, sellValue, newRun, craftCounts, flightCtx, dropRemovedMods, settleFlight,
   PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, baseOf, partName,

@@ -5,7 +5,7 @@ import { townOf } from '../fiction.js';
 import { initGuide, openGuide } from '../guide.js';
 import {
   COLS, CONTRACTS, DIRS, FLIGHTS, G0, GIMBAL, PALETTE, PARTS, RARE, ROWS, SOCK, WEATHER,
-  balanceOf, baseOf, isOnline, isRare, linkage, makeCraft, modSlots, partName, quotaFor, severity, weatherOf,
+  balanceOf, baseOf, isOnline, isRare, linkage, makeCraft, modSlots, partName, quotaFor, severity, waitingEngines, weatherOf,
 } from '../sim.js';
 import { MAP, MAP_TOWNS, MAP_TOWNS_WIDE, MAP_WIDE, wideMap } from '../troupe.js';
 import { preloadLayers } from '../world.js';
@@ -147,11 +147,12 @@ export function renderHangar(){
 export function renderBuild(){
   const r=R(), st=curStats(), K=makeCraft(r.cells,st);
   const link=linkage(r.cells), conn=link.seen;
-  const blockedSet=new Set(K.parts.filter(p=>p.blocked).map(p=>p.gc+','+p.gr));
+  // engines a DROP will clear wait (brass) instead of counting as blocked (red)
+  const waitE=waitingEngines(r.cells), blockedSet=new Set(K.parts.filter(p=>p.blocked&&!waitE.has(p.gc+','+p.gr)).map(p=>p.gc+','+p.gr));
   const map=new Map(r.cells.map(x=>[x.c+','+x.r,x]));
   let cells='';
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const k=x+','+y,p=map.get(k);
-    const cls='cell'+(p?' on':'')+(p&&!conn.has(k)?' loose':'')+(p&&p.type==='cockpit'?' cock':'')+(blockedSet.has(k)?' blocked':'');
+    const cls='cell'+(p?' on':'')+(p&&!conn.has(k)?' loose':'')+(p&&p.type==='cockpit'?' cock':'')+(blockedSet.has(k)?' blocked':'')+(waitE.has(k)?' waiting':'');
     cells+=`<button class="${cls}" data-c="${x}" data-r="${y}" type="button" aria-label="${p?partName(keyOf(p)):'Empty'} at column ${x+1}, row ${y+1}">${p?`<img alt="" src="${cellIcon(p)}">`:''}</button>`}
   const W=K.m*G0*st.grav, n=K.counts;
   const propT=(K.propPow??n.prop)*st.prop*st.rhoMul/W, rockT=n.rocket*st.rocket/W;
@@ -177,7 +178,7 @@ export function renderBuild(){
     if(off!=null)ov+=`<g class="col"><line x1="${cx+off}" y1="${cy-.55}" x2="${cx+off}" y2="${cy+.1}"/><path d="M${cx+off-.14} ${cy-.4}L${cx+off} ${cy-.62}L${cx+off+.14} ${cy-.4}Z"/></g>`;
     ov+=`<g class="com"><ellipse cx="${cx}" cy="${cy}" rx=".17" ry=".17" class="c0"/><path d="M${cx} ${cy}L${cx+.17} ${cy}A.17 .17 0 0 1 ${cx} ${cy+.17}Z M${cx} ${cy}L${cx-.17} ${cy}A.17 .17 0 0 1 ${cx} ${cy-.17}Z" class="c1"/></g>`}
   const w=curWx();
-  const bEng=K.parts.filter(p=>p.blocked&&p.type!=='nose').length,bNose=K.blocked-bEng;
+  const bEng=K.parts.filter(p=>blockedSet.has(p.gc+','+p.gr)&&p.type!=='nose').length,bNose=K.parts.filter(p=>blockedSet.has(p.gc+','+p.gr)&&p.type==='nose').length;
   const warns=[];if(K.loose)warns.push(plural(K.loose,'loose part'));if(bEng)warns.push(bEng+' blocked engine'+(bEng>1?'s':''));if(bNose)warns.push('nose cone blocked');
   if(offLine(K.propLine))warns.push('propeller off-center');if(offLine(K.rocketLine))warns.push('rocket off-center');
   const rows=[['Mass',mul(K.m)+' t','']];
@@ -189,13 +190,14 @@ export function renderBuild(){
   if(n.balloon)rows.push(['Balloons',ratio(bal),'']);
   if(n.nose)rows.push(['Drag','×0.85','ok']);
   if(n.joint)rows.push(['Stages',String(n.joint),'']);
+  if(waitE.size){const names=[...new Set(r.cells.filter(c=>waitE.has(c.c+','+c.r)).map(c=>partName(keyOf(c))))];rows.push(['After DROP',names.join(', ')+(waitE.size>1?' start':' starts'),'ok'])}
   if(n.banner)rows.push(['Banner','+1 coin / 500 m','']);
   bench.innerHTML=`
   <div class="card">
     <div class="row"><span class="label">Build</span><button class="ghost${armClear?' armed':''}" id="clear" type="button" ${r.cells.length<=1?'disabled':''}>${armClear?'Tap again':'Clear'}</button></div>
     <div class="grid" id="grid">${cells}<svg class="ov" viewBox="0 0 7 5" preserveAspectRatio="none" aria-hidden="true">${ov}</svg></div>
     <div class="legend"><span><i class="lg-com"></i>Mass</span><span><i class="lg-col"></i>Lift</span><span style="margin-left:auto">Nose \u2192</span></div>
-    <div class="pal" id="pal">${palette().map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===ui.sel}"${isRare(t)?' class="rare"':''}><img alt="" src="${ICON[t]}"><span>${partName(t)}</span><small class="${left(t)?'':'none'}">${left(t)}/${owned(t)}</small></button>`).join('')}</div>
+    <div class="pal" id="pal">${palette().map(t=>`<button type="button" data-t="${t}" title="${partName(t)}" aria-pressed="${t===ui.sel}"${isRare(t)?' class="rare"':''}><img alt="" src="${ICON[t]}"><span>${partName(t)}</span><small class="${left(t)?'':'none'}">${left(t)}/${owned(t)}</small></button>`).join('')}</div>
     <div class="blurb" id="blurb">${warns.length?`<span class="warn">${warns.join(' \u00b7 ')}</span>`:''}</div>
   </div>
   <div class="card">
