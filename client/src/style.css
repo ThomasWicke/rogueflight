@@ -330,7 +330,6 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .pk-sum.one img{width:110px;height:110px}
 .pk-sum.one b{font-size:17px}
 .pk-sum b{font-size:14px;font-weight:900}
-.pk-sum small{font-family:var(--display);font-size:16px;color:var(--red)}
 
 /* ---------- how to play: bottom drawer with swipeable slides ---------- */
 .howto{width:100%;position:relative}

@@ -98,12 +98,13 @@ export async function tearPack(){
   await new Promise(res=>setTimeout(res,ms(220)));
   showHaul();PK.busy=false;
 }
-// what came out: grouped by part, popping up one after another, gold for engines and rare parts; then Continue
+// what came out: one card per part (two tanks show two cards, side by side), popping up one after another, gold for
+// engines and rare parts; then Continue
 export function showHaul(){
   PK.state='done';
-  const n={};for(const t of PK.got)n[t]=(n[t]||0)+1;
-  const r=R(),sum=document.createElement('div');sum.className='pk-sum'+(Object.keys(n).length===1?' one':'');
-  sum.innerHTML=Object.entries(n).map(([t,k])=>`<div class="${isEngine(t)?'gold':''}"><img alt="" src="${bigIcon(t)}"><b>${partName(t)}</b><small>+${k}${r.inv[t]>k?` · ${r.inv[t]} owned`:''}</small></div>`).join('');
+  const got=[...new Set(PK.got)].flatMap(t=>PK.got.filter(x=>x===t));
+  const sum=document.createElement('div');sum.className='pk-sum'+(got.length===1?' one':'');
+  sum.innerHTML=got.map(t=>`<div class="${isEngine(t)?'gold':''}"><img alt="" src="${bigIcon(t)}"><b>${partName(t)}</b></div>`).join('');
   pkStage.querySelector('.pk-pile')?.remove();pkStage.appendChild(sum);
   sum.querySelectorAll(':scope>div').forEach((el,i)=>anim(el,[{opacity:0,transform:'scale(.4) translateY(30px)'},{opacity:1,transform:'scale(1.12)',offset:.7},{opacity:1,transform:'none'}],{duration:360,delay:i*80,easing:'ease-out'}));
   $('pkDone').hidden=false;
