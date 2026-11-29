@@ -5,7 +5,7 @@ import { townOf } from '../fiction.js';
 import { initGuide, openGuide } from '../guide.js';
 import {
   COLS, CONTRACTS, DIRS, FLIGHTS, G0, GIMBAL, PALETTE, PARTS, RARE, ROWS, SOCK, WEATHER,
-  balanceOf, baseOf, isOnline, isRare, linkage, partMass, rarePart, makeCraft, modSlots, partName, quotaFor, severity, waitingEngines, weatherOf,
+  balanceOf, baseOf, isOnline, isRare, linkage, rarePart, makeCraft, modSlots, partName, quotaFor, severity, waitingEngines, weatherOf,
 } from '../sim.js';
 import { MAP, MAP_TOWNS, MAP_TOWNS_WIDE, MAP_WIDE, wideMap } from '../troupe.js';
 import { preloadLayers } from '../world.js';
@@ -208,9 +208,7 @@ export function renderBuild(){
   $('grid').onclick=e=>{if(skipClick){skipClick=false;return}const b=e.target.closest('.cell');if(b)placeAt(+b.dataset.c,+b.dataset.r)};
   bindDrag($('grid'));
   $('pal').onclick=e=>{const b=e.target.closest('button');if(b){ui.sel=b.dataset.t;armClear=false;renderBuild()}};
-  // a rare part's note shows its weight now: spare copies make it lighter (DUP_MASS)
-  if(rarePart(ui.sel)&&!warns.length){const b=baseOf(ui.sel);
-    $('blurb').innerHTML=`<span class="rarenote">${partName(ui.sel)}: ${isRare(ui.sel)?RARE[b].d:PARTS[b].d} · ${partMass(b,isRare(ui.sel),st).toFixed(2)} t</span>`}
+  if(rarePart(ui.sel)&&!warns.length){const b=baseOf(ui.sel);$('blurb').innerHTML=`<span class="rarenote">${partName(ui.sel)}: ${isRare(ui.sel)?RARE[b].d:PARTS[b].d}</span>`}
   $('clear').onclick=()=>{if(!armClear){armClear=true;renderBuild();clearTimeout(clearTimer);clearTimer=setTimeout(()=>{armClear=false;if(R())renderBuild()},3000);return}
     armClear=false;r.cells=r.cells.filter(x=>x.type==='cockpit');persist();renderBuild()};
 }

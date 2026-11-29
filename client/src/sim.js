@@ -301,21 +301,13 @@ function linkage(cells,skip){
 }
 const connected=cells=>linkage(cells).list;
 const balanceOf=off=>off<=-.3?clamp(1-(-.3-off)*.45,.15,1):clamp(1-(off+.3)*.15,.5,1);
-// spare copies make a rare part lighter (0.17.4-parts, Thomas: "if I already have 5 rare frames I don't want more"):
-// every copy owned beyond the first, on the bench or not, multiplies that part's weight by this, so it never reaches zero
-const DUP_MASS={nose:.5,banner:.5,joint:.8,'wing+':.8,'frame+':.8,'prop+':.9,'rocket+':.9};
-const dupMass=inv=>Object.fromEntries(Object.entries(DUP_MASS).map(([k,f])=>[k,Math.pow(f,Math.max(0,((inv&&inv[k])||0)-1))]));
-// one part's weight in flight: its base weight, Lighter tuning, Carpenter (frames), the rare traits (Silk Wing 30% lighter,
-// Balsa Frame half) and the spare-copy factor (st.dupMass, from flightStats; plain stats() have none)
-function partMass(type,rare,st){const rm=rare?(type==='wing'?.7:type==='frame'?.5:1):1;
-  return PARTS[type].mass*st.massMul*(type==='frame'&&st.frameMass!=null?st.frameMass:1)*rm*((st.dupMass&&st.dupMass[rare?type+'+':type])||1)}
 function makeCraft(cells,st){
   const list=connected(cells), parts=[], counts={};
   const occ=new Set(cells.map(x=>x.c+','+x.r));
   let m=0,cx=0,cy=0;
   let wingLift=0,balLift=0,propPow=0,fuelTanks=0,balRare=0;
-  for(const c of list){
-    const mass=partMass(c.type,c.rare,st);const lx=c.c+.5,ly=-(c.r+.5);
+  for(const c of list){const rm=c.rare?(c.type==='wing'?.7:c.type==='frame'?.5:1):1;
+    const mass=PARTS[c.type].mass*st.massMul*(c.type==='frame'&&st.frameMass!=null?st.frameMass:1)*rm;const lx=c.c+.5,ly=-(c.r+.5);
     const blocked=((c.type==='prop'||c.type==='nose')&&occ.has((c.c+1)+','+c.r))||(c.type==='rocket'&&occ.has((c.c-1)+','+c.r));
     parts.push({type:c.type,lx,ly,m:mass,blocked,gc:c.c,gr:c.r,rare:!!c.rare});m+=mass;cx+=mass*lx;cy+=mass*ly;if(!blocked)counts[c.type]=(counts[c.type]||0)+1;
     if(c.type==='wing')wingLift+=c.rare?1.3:1;else if(c.type==='balloon'){balLift+=c.rare?1.6:1;if(c.rare)balRare++}
@@ -658,7 +650,13 @@ function wpick(obj){let s=0;for(const k in obj)s+=obj[k];let r=rnd()*s;for(const
 // frames are the weakest part: since 0.16.2 they are a less likely pack pull (weight 2, was 3: 22% of packs)
 const PART_W={frame:2,wing:3,tank:2.5,prop:2,rocket:1.5,balloon:1.5};
 // what a rare pull gives: the rare variants as often as their base parts come, plus the rare parts of their own (parts branch)
-const RARE_W={...Object.fromEntries(Object.keys(RARE).map(k=>[k+'+',PART_W[k]])),joint:1.2,nose:1,banner:1};
+// the new parts start high (0.17.4-parts: 1.2 / 1 / 1 before) because their odds drop hard once you own one (OWN_DECAY)
+const RARE_W={...Object.fromEntries(Object.keys(RARE).map(k=>[k+'+',PART_W[k]])),joint:2,nose:3,banner:3};
+// the more of a rare part you own (on the bench or not), the less often a rare pull gives another: each copy multiplies its
+// weight by this (0.17.4-parts, Thomas: "if I already have 5 rare frames I don't want more"; only one nose cone and one
+// banner count). Copper Tank and Zeppelin Cell keep their odds.
+const OWN_DECAY={nose:.5,banner:.5,joint:.8,'wing+':.8,'frame+':.8,'prop+':.9,'rocket+':.9};
+const rareWeights=inv=>Object.fromEntries(Object.entries(RARE_W).map(([k,w])=>[k,w*Math.pow(OWN_DECAY[k]||1,(inv&&inv[k])||0)]));
 // owned mods below MODMAX come back as upgrades, a bit less often than new mods
 function rollMods(run,meta,n,exclude){return seeded(run,()=>_rollMods(run,meta,n,exclude))}
 function _rollMods(run,meta,n,exclude){
@@ -679,7 +677,7 @@ function _rollTunes(run,n,exclude){
 function genShop(run,meta){const S=seeded(run,()=>_genShop(run,meta));note(run,'offer',...S.mods.map(o=>o.id));return S}
 function _genShop(run,meta){return {parts:[0,1,2].map(()=>({t:wpick(PART_W)})),tunes:rollTunes(run,2,[]).map(k=>({k})),mods:rollMods(run,meta,3,[]).map(id=>({id})),rerolls:0,pack:rollRarePack(run)}}
 // sometimes the shop has a rare parts pack: a guaranteed rare part of a random type (rolled now, revealed when opened)
-const rollRarePack=run=>rnd()<RARE_PACK_CHANCE?{t:wpick(RARE_W)}:null;
+const rollRarePack=run=>rnd()<RARE_PACK_CHANCE?{t:wpick(rareWeights(run.inv))}:null;
 // a reroll is a whole new shop, sold slots included; only the mods on offer right now are kept out of the new picks
 function rerollShop(run,meta){note(run,'reroll',run.shop.rerolls);return seeded(run,()=>_rerollShop(run,meta))}
 function _rerollShop(run,meta){
@@ -724,7 +722,7 @@ function flightStats(run){const w=weatherOf(run,run.stage),fx=weatherFx(w,severi
   // live rooms fly together, so their flights are short: 2 minutes, +20 s per Flight permit
   if(isOnline(run))st.flightTime=ONLINE_TIME+20*Math.min(run.tune.time||0,TUNES.time.max);
   st.drag*=Math.pow(.92,b('drag'));st.grav*=Math.pow(.92,b('grav'));const fm=Math.pow(1.12,b('fuel'));st.tankFuel*=fm;st.reserve*=fm;
-  st.coinSalt=coinSalt(run.seed||0);st.dupMass=dupMass(run.inv);
+  st.coinSalt=coinSalt(run.seed||0);
   return st}
 // opts.seed fixes everything random in the run; opts.mode: 'run' (default), 'daily' (one contract, 100 coins, no storms),
 // 'team' (a live room: the team's flights add up toward the target, the room decides clears) or 'elim' (a live room: one
@@ -759,13 +757,13 @@ const PACKS=1, FIRST_PACKS=4; // 0.5: later contracts give 1 pack (was 2), which
 const DAILY_EPOCH=Date.UTC(2026,9,11);
 const dailyNumber=(ms=Date.now())=>Math.floor((ms-DAILY_EPOCH)/86400000)+1;
 function dailySeed(n){let h=(n*2654435761)>>>0;h^=h>>>16;h=Math.imul(h,0x45d9f3b)>>>0;h^=h>>>16;return h>>>0}
-function rollPacks(first,rareOk=true){
-  if(!first){const t=wpick(PART_W);return [rareOk&&rnd()<RARE_CHANCE?wpick(RARE_W):t]}
+function rollPacks(first,rareOk=true,inv){
+  if(!first){const t=wpick(PART_W);return [rareOk&&rnd()<RARE_CHANCE?wpick(rareWeights(inv)):t]}
   const out=first?['tank','wing',wpick({prop:PART_W.prop,rocket:PART_W.rocket}),wpick(PART_W)]:Array.from({length:PACKS},()=>wpick(PART_W));
   for(let i=out.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
   return out}
 function grantPacks(run){return seeded(run,()=>_grantPacks(run))}
-function _grantPacks(run){const first=run.stage===0&&!run.endless;(run.packs=run.packs||[]).push(...rollPacks(first))}
+function _grantPacks(run){const first=run.stage===0&&!run.endless;(run.packs=run.packs||[]).push(...rollPacks(first,true,run.inv))}
 function openPack(run){const t=run.packs&&run.packs.shift();if(t){run.inv[t]=(run.inv[t]||0)+1;note(run,'pack',t)}return t}
 function craftCounts(cells){const l=connected(cells);const n=t=>l.filter(c=>c.type===t).length;
   return {parts:l.length,wings:n('wing'),tanks:n('tank'),balloons:n('balloon'),frames:n('frame'),engines:n('prop')+n('rocket')}}
@@ -831,10 +829,10 @@ export {
   TUNES, tuneCost, RARITY, MODS, WEATHER, weatherFx, START, UNLOCKS,
   modUnlocked, QUOTA, quotaFor, isStorm, weatherOf, stats, DIRS,
   SOCK, STRUCT, linkage, connected, balanceOf, makeCraft, hs, groundY,
-  COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, stagesOf, stageFuel, DUP_MASS, dupMass, partMass, waitingEngines, bannerCoins,
+  COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, stagesOf, stageFuel, waitingEngines, bannerCoins,
   popBalloons, kick, summaryOf, scoreFlight, trickVal, speedSteps, wpick, PART_W, rollMods, rollTunes, genShop,
   rerollShop, priceOf, offerPrice, rerollCost, sellValue, newRun, craftCounts, flightCtx, dropRemovedMods, settleFlight,
-  PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, rarePart, RARE_W, baseOf, partName,
+  PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, rarePart, RARE_W, OWN_DECAY, rareWeights, baseOf, partName,
   MODMAX, modLevels, modVal, modDesc, modPrice, canBuy, applyPurchase, sellMod, flightStats, repeats, severity,
   CEILING_RULES, ceilingRules, targetBoost, levelW, REDLINE, CLOUD9, RAM_V, HOT_V, ALT_STEP, altBonus, altMilestones, altReached,
   distBonus, distMilestones, distReached, landingShare, crashMult, flightCoins,

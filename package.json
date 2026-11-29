@@ -1,6 +1,6 @@
 {
   "name": "wingnutcircus",
-  "version": "0.17.3-parts",
+  "version": "0.17.4-parts",
   "private": true,
   "type": "module",
   "description": "Roguelite flying-machine builder. Build a craft on a grid, fly it with real-ish physics, hit escalating score quotas.",
