@@ -551,6 +551,9 @@ function waitingEngines(cells){
     for(let i=0;i<st.length;i++){if(st[i].includes(k))break;if(st[i].includes(front)){out.set(k,i+1);break}}}
   return out;
 }
+// the fuel the craft can still hold after each DROP: [after DROP 1, after DROP 2, ...]. A drop caps the fuel at that,
+// so burning down to it first wastes nothing (the flight HUD marks these on the fuel bar)
+function stageFuel(cells,st){const out=[];let cur=connected(cells),n;while((n=nextStage(cur))){cur=n.keep;out.push(makeCraft(cur,st).fuelMax)}return out}
 function dropStage(S,K,st){
   const n=nextStage(K.cells);if(!n)return null;
   const gone=new Set(n.gone.map(c=>c.c+','+c.r)), keep=new Set(n.keep.map(c=>c.c+','+c.r));
@@ -815,7 +818,7 @@ export {
   TUNES, tuneCost, RARITY, MODS, WEATHER, weatherFx, START, UNLOCKS,
   modUnlocked, QUOTA, quotaFor, isStorm, weatherOf, stats, DIRS,
   SOCK, STRUCT, linkage, connected, balanceOf, makeCraft, hs, groundY,
-  COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, stagesOf, waitingEngines, bannerCoins,
+  COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, stagesOf, stageFuel, waitingEngines, bannerCoins,
   popBalloons, kick, summaryOf, scoreFlight, trickVal, speedSteps, wpick, PART_W, rollMods, rollTunes, genShop,
   rerollShop, priceOf, offerPrice, rerollCost, sellValue, newRun, craftCounts, flightCtx, dropRemovedMods, settleFlight,
   PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, baseOf, partName,

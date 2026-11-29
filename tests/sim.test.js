@@ -6,7 +6,7 @@ import {
   quotaFor, openPack, PACKS, FIRST_PACKS, rollTunes, thermalSeg, G0, repeats, rerollShop, applyPurchase, offerPrice, rollMods,
   isStorm, grantPacks, flightStats, MODMAX, pickBoon, rollBoons, modSlots, dailySeed, clearContract, ONLINE_TIME, SIM_DT,
   craftCounts, flightCtx, dropRemovedMods, MODS, trickVal, coinAt, coinSalt, distBonus, distMilestones, altBonus, flightCoins, landingShare,
-  kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage, stagesOf, waitingEngines,
+  kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage, stagesOf, waitingEngines, stageFuel,
 } from '../client/src/sim.js';
 import { makePilot } from '../client/src/pilot.js';
 import { botFlight, planBot, BUILDS, cellsOf } from '../client/src/bots.js';
@@ -640,4 +640,19 @@ test('parts branch: an engine blocked by a stage starts once that stage is dropp
   assert.equal(waitingEngines(same).size, 0);
   assert.equal(makeCraft(layout('c22 f32 p42 f52'), st).blocked, 1);
   assert.equal(waitingEngines(layout('c22 f32 p42 f52')).size, 0, 'nothing drops: stays blocked');
+});
+
+test('parts branch: the fuel notches are what each DROP leaves, so a drop at the notch wastes nothing', () => {
+  const st = stats({}, []);
+  const cells = layout('c22 p32 w21 j12 j02 t11 t03 t23'); // each joint carries one tank; one tank stays
+  let K = makeCraft(cells, st);
+  const notches = stageFuel(cells, st);
+  assert.equal(notches.length, 2);
+  assert.ok(notches[0] < K.fuelMax && notches[1] < notches[0]);
+  const S = newFlight(K, st);
+  S.fuel = notches[0];
+  K = dropStage(S, K, st).K;
+  assert.equal(K.fuelMax, notches[0]);
+  assert.equal(S.fuel, notches[0], 'dropped at the notch: nothing lost');
+  assert.deepEqual(stageFuel(K.cells, st), [notches[1]]);
 });

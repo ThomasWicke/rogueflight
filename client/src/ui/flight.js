@@ -5,7 +5,7 @@ import { audio } from '../audio.js';
 import { townOf } from '../fiction.js';
 import {
   COINR, COINSEG, SIM_DT, WEATHER, altBonus, altReached, clamp, coinAt, distBonus, distReached, flightCtx, kick,
-  crashMult, dropStage, groundY, landingShare, makeCraft, modVal, newFlight, popBalloons, quotaFor, repeats, scoreFlight, settleFlight, step, summaryOf, trickVal,
+  crashMult, dropStage, groundY, stageFuel, landingShare, makeCraft, modVal, newFlight, popBalloons, quotaFor, repeats, scoreFlight, settleFlight, step, summaryOf, trickVal,
 } from '../sim.js';
 import { drawGrain, drawWorld } from '../world.js';
 import {
@@ -47,6 +47,10 @@ $('bFF').addEventListener('click',()=>{save.meta.ff=!save.meta.ff;persist();sync
 // the right-hand action button: POP while balloons are up, then DROP while breakaway joints are left (one stage per
 // press, the outermost first; done between physics steps, see frame), then KICK once with Slingshot (a catapult shove)
 export const POP_HTML=$('bPop').innerHTML, KICK_HTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M9 6h9v9"/><path d="M3 12l3-3M12 21l3-3"/></svg>KICK<kbd class="kcap" aria-hidden="true">Space</kbd>';
+// a notch on the fuel bar for every DROP left: the fuel the craft keeps after it, so dropping once the fuel is down to
+// the notch wastes none. Redrawn at the start and after every drop (the bar's 100% is the current craft's tanks)
+export function dropMarks(){const bar=$('fFuel').parentElement;bar.querySelectorAll('.fdrop').forEach(e=>e.remove());
+  if(!F.K.fuelMax)return;for(const f of stageFuel(F.K.cells,F.st)){const b=document.createElement('b');b.className='fdrop';b.style.left=(100*f/F.K.fuelMax).toFixed(1)+'%';bar.appendChild(b)}}
 export const DROP_HTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7M15 5h5M12 10v10M7 15l5 5 5-5"/></svg>DROP<kbd class="kcap" aria-hidden="true">Space</kbd>';
 export function act(){if(!F)return;if(F.K.counts.balloon&&!F.S.burst){F.S.burst=true;F.S.events.push('burst')}
   else if(F.K.counts.joint&&!F.S.done){if(F.pre<=0)F.dropReq=true}else if(F.pre<=0)kick(F.S,F.st)}
@@ -72,7 +76,7 @@ export function startFlight(o={}){
     ctx:flightCtx(r),quota:r.mode==='daily'||o.online?null:quotaFor(r.stage,r.level),already:r.score,bestDist:r.bestDist||0};
   $('flight').classList.remove('watching');$('fSpec').hidden=true;
   ctl.pitch=0;ctl.boost=false;
-  show('flight');setThr(1);$('thr').style.visibility=K.parts.some(p=>p.type==='rocket'||p.type==='prop')?'visible':'hidden'; // an engine a DROP will start counts too$('bPop').dataset.m='-';syncAct();$('fMark').hidden=!F.ctx.lv.frugal;
+  show('flight');setThr(1);$('thr').style.visibility=K.parts.some(p=>p.type==='rocket'||p.type==='prop')?'visible':'hidden';$('bPop').dataset.m='-';syncAct();$('fMark').hidden=!F.ctx.lv.frugal;dropMarks(); // the throttle shows for an engine a DROP will start, too
   $('toast').innerHTML='';$('toast').style.opacity=0;syncFF();
   const fw=$('fWx');fw.hidden=!w;if(w)fw.innerHTML=wxIcon(w)+'Storm · '+WEATHER[w].name;
   resize();F.cam.sc=vh/40;
@@ -114,7 +118,7 @@ export function frame(now){
         if(o){for(const p of o.dropped)F.shed.push({type:p.type,rare:p.rare,x:S.x+p.lx*c-p.ly*s,y:S.y+p.lx*s+p.ly*c,vx:S.vx-1,vy:S.vy-1.5,th:S.th,w:(Math.random()-.5)*3,drag:1});
           // engines the dropped stage was blocking start now
           const was=new Set(F.K.parts.filter(p=>p.blocked).map(p=>p.gc+','+p.gr)),lit=o.K.parts.filter(p=>!p.blocked&&was.has(p.gc+','+p.gr)&&(p.type==='rocket'||p.type==='prop'));
-          if(lit.length)F.lit=lit.some(p=>p.type==='rocket')?'Rocket lit':'Propeller on';F.K=o.K}}
+          if(lit.length)F.lit=lit.some(p=>p.type==='rocket')?'Rocket lit':'Propeller on';F.K=o.K;dropMarks()}}
       step(S,F.K,st,SIM_DT,c);
       if(S.burst&&!S.popped){const c=Math.cos(S.th),s=Math.sin(S.th);
         for(const p of F.K.parts)if(p.type==='balloon')for(let j=0;j<10;j++)F.parts.push({x:S.x+p.lx*c-p.ly*s,y:S.y+p.lx*s+p.ly*c,vx:S.vx*.5+(Math.random()-.5)*16,vy:S.vy*.5+(Math.random()-.5)*16,life:.8,r:.18,k:'pop'});
