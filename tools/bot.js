@@ -11,7 +11,7 @@
 import {
   newRun, weatherOf, stats, weatherFx, makeCraft, newFlight, step, popBalloons, summaryOf, scoreFlight, settleFlight,
   craftCounts, offerPrice, rerollCost, rerollShop, openPack, applyPurchase, canBuy, modLevels, flightStats, pickBoon, pickStart, MAXMODS, COLS, ROWS, COCKPIT, quotaFor, isStorm, CONTRACTS, WEATHER, SIM_DT,
-  tradeParts, tradeValue, TRADE_VALUE, CELL_L,
+  CELL_L,
 } from '../client/src/sim.js';
 import { tunePilot, makePilot, flyWith } from '../client/src/pilot.js';
 
@@ -77,7 +77,7 @@ const inGrid = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
 // a sensible first guess: a spine of frames/tanks toward the nose with the prop in front, a rocket behind,
 // spare tanks under the spine, wings on top, balloons after the wings
 // only one nose cone and one banner count, so the bot mounts at most one of each (0.18: it bolted on every copy, which only
-// added weight and drag); the spares go to the trade-in (botShop). Breakaways it uses as light structure; it never
+// added weight and drag); the spares stay in the inventory. Breakaways it uses as light structure; it never
 // presses DROP, so staging is not something it plays.
 const ONE = ['nose', 'banner'];
 const mountable = (inv) => { const m = { ...inv }; for (const t of ONE) if (m[t] > 1) m[t] = 1; return m; };
@@ -220,13 +220,6 @@ function botShop(run, meta) {
   if (run.startOffer && run.startOffer.length) { const v = (id) => MOD_VALUE[id] || 0; pickStart(run, run.startOffer.reduce((b, id, i) => (v(id) > v(run.startOffer[b]) ? i : b), 0)); }
   if (run.boonOffer) { const r = (o) => BOON_RANK.indexOf(o.id); pickBoon(run, r(run.boonOffer[0]) <= r(run.boonOffer[1]) ? 0 : 1); }
   while (run.packs && run.packs.length) openPack(run);
-  // trade-in: the nose cones and banners beyond the first never fly, so they go for rare packs (a rare part counts 2)
-  for (;;) {
-    const give = {};let v = 0;
-    for (const t of ONE) { const extra = Math.max(0, (run.inv[t] || 0) - 1); for (let i = 0; i < extra && v < TRADE_VALUE; i++) { give[t] = (give[t] || 0) + 1; v += tradeValue(t); } }
-    if (v < TRADE_VALUE || !tradeParts(run, give)) break;
-    while (run.packs.length) openPack(run);
-  }
   for (let pass = 0; pass < 2; pass++) {
     const offers = [];
     for (const [kind, list] of [['part', run.shop.parts], ['tune', run.shop.tunes], ['mod', run.shop.mods], ['pack', run.shop.pack ? [run.shop.pack] : []]])

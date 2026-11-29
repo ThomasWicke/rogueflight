@@ -103,9 +103,8 @@ export function show(id){for(const s of ['title','hangar','flight'])$(s).hidden=
 // which run the hangar and flight are showing: 'run', 'daily' or 'online'
 // screen state shared by the ui modules (one object, so any module can change it): which run the hangar and flight
 // show (slot: 'run', 'daily' or 'online'), the hangar tab ('build', 'shop', 'mods'), the selected palette part (sel),
-// whether an Abandon button is armed and which mod's Sell button is armed (the second tap confirms), and the parts put
-// up for a trade-in ({part key: how many}, shop.js)
-export const ui={slot:'run',tab:'build',sel:'wing',armAbandon:false,armSell:null,trade:{}};
+// whether an Abandon button is armed and which mod's Sell button is armed (the second tap confirms)
+export const ui={slot:'run',tab:'build',sel:'wing',armAbandon:false,armSell:null};
 // calls from core into the screens, filled in by ui.js at boot, so core.js imports no other ui module
 export const hooks={flying:()=>false,refresh:()=>{}};
 export const R=()=>save[ui.slot];

@@ -1,8 +1,8 @@
 // The dealer drawer's contents: the shop (parts, tunings, mods, reroll) and your mods (sell, log, abandon).
 import { townOf } from '../fiction.js';
 import {
-  BOONS, MODMAX, MODS, PARTS, PALETTE, RARE, RARITY, TRADE_VALUE, TUNES, applyPurchase, canBuy, genShop, isStorm, modDesc, modLevels,
-  modSlots, offerPrice, partName, rerollCost, rerollShop, sellMod, sellValue, spareOf, tradeParts, tradeValue,
+  BOONS, MODMAX, MODS, PARTS, RARITY, TUNES, applyPurchase, canBuy, genShop, isStorm, modDesc, modLevels,
+  modSlots, offerPrice, rerollCost, rerollShop, sellMod, sellValue,
 } from '../sim.js';
 import { $, DECAL, ICON, R, buzz, fmt, metaOf, persist, sfx, ui } from './core.js';
 import { dbody, owned, renderHangar, setTab } from './hangar.js';
@@ -26,10 +26,8 @@ export function renderShop(){
     +(S.pack?`<div class="offer rarepack${S.pack.sold?' sold':''}"><div class="glyph R" aria-hidden="true">★</div><div><h3>Rare parts pack</h3><p>A random rare part</p></div>${btn('pack',0,S.pack)}</div>`:'');
   const rc=rerollCost(r);
   $('dealerTitle').textContent='Shop';
-  const trade=tradeCard(r);
   dbody.innerHTML=`
   <div class="card"><span class="label">Parts</span><div class="offers">${parts}</div></div>
-  ${trade}
   <div class="card"><span class="label">Tuning</span><div class="offers">${tunes}</div></div>
   <div class="card"><div class="row"><span class="label">Mods</span><span class="hint${full?' warn':''}">${r.mods.length}/${modSlots(r)}${full?' full':''}</span></div><div class="offers">${mods}</div></div>
   <div class="row" style="justify-content:flex-end"><button class="ghost" id="reroll" type="button" ${rc>r.coins?'disabled':''}>Reroll <i class="cn"></i>${rc}</button></div>`;
@@ -37,26 +35,8 @@ export function renderShop(){
     const q=e.target.closest('[data-lib]');if(q){openLibrary(q.dataset.lib);return}
     const b=e.target.closest('.buy[data-kind]');
     if(b){buy(b.dataset.kind,+b.dataset.i);return}
-    const tp=e.target.closest('[data-trade]');if(tp){const t=tp.dataset.trade,v=tradeSum(r);
-      if(tp.dataset.out){ui.trade[t]--;if(!ui.trade[t])delete ui.trade[t]}else if(v<TRADE_VALUE&&(ui.trade[t]||0)<spareOf(r,t))ui.trade[t]=(ui.trade[t]||0)+1;sfx('tap');renderShop();return}
-    if(e.target.closest('#tradeGo')){if(tradeParts(r,ui.trade)){ui.trade={};sfx('buy');buzz(12);persist();setTab('build');showPacks()}else sfx('error');return}
     if(e.target.closest('#reroll')){if(rc>r.coins)return;sfx('reroll');r.coins-=rc;rerollShop(r,metaOf(r));persist();renderHangar()}
   };
-}
-// trade-in: tap spare parts to put them up (a rare one counts 2), three points buy a rare part pack (tradeParts in sim.js).
-// Shown once your spare parts are worth a trade.
-const tradeKeys=r=>[...PALETTE,...Object.keys(RARE).map(k=>k+'+')].filter(t=>spareOf(r,t)>0);
-const tradeSum=r=>Object.entries(ui.trade).reduce((v,[t,n])=>v+n*tradeValue(t),0);
-function tradeCard(r){
-  for(const t of Object.keys(ui.trade))if(ui.trade[t]>spareOf(r,t)){ui.trade[t]=spareOf(r,t);if(!ui.trade[t])delete ui.trade[t]} // a part put on the bench since
-  const keys=tradeKeys(r);if(keys.reduce((v,t)=>v+spareOf(r,t)*tradeValue(t),0)<TRADE_VALUE)return '';
-  const v=tradeSum(r),full=v>=TRADE_VALUE;
-  const tiles=keys.map(t=>{const left=spareOf(r,t)-(ui.trade[t]||0);return `<button type="button" class="ttile${tradeValue(t)>1?' rare':''}" data-trade="${t}" title="${partName(t)}" ${!left||full?'disabled':''}><img alt="${partName(t)}" src="${ICON[t]}"><small>${left}</small></button>`}).join('');
-  const put=Object.entries(ui.trade).flatMap(([t,n])=>Array.from({length:n},()=>`<button type="button" class="ttile in${tradeValue(t)>1?' rare':''}" data-trade="${t}" data-out="1" title="Take back ${partName(t)}"><img alt="${partName(t)}" src="${ICON[t]}"></button>`)).join('');
-  const pips=Array.from({length:TRADE_VALUE},(_,i)=>`<i class="${i<v?'on':''}"></i>`).join('');
-  return `<div class="card trade"><div class="row"><span class="label">Trade-in</span><span class="hint">Spare parts → rare pack · rare count 2</span></div>
-    <div class="ttiles">${tiles}</div>
-    <div class="tput"><div class="ttiles">${put||'<span class="hint">Tap parts to trade</span>'}</div><span class="tpips" aria-label="${v} of ${TRADE_VALUE}">${pips}</span><button class="buy" type="button" id="tradeGo" ${full?'':'disabled'}>★ Trade</button></div></div>`;
 }
 export function buy(kind,i){
   const r=R(),S=r.shop;const o=kind==='pack'?S.pack:S[kind==='part'?'parts':kind==='tune'?'tunes':'mods'][i];if(!o)return;

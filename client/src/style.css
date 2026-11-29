@@ -562,18 +562,6 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .poster{width:calc(100% - 32px);max-width:520px;margin:2px auto 10px}
 .htop{max-width:560px;width:100%;margin:0 auto}
 .sold>.offer{opacity:.55}
-/* trade-in (shop): spare parts as small tiles, the ones put up in a row with three pips and the Trade button */
-.trade .ttiles{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;min-width:0}
-.ttile{position:relative;width:46px;height:46px;padding:3px;border:2px solid var(--ink);border-radius:6px;background:var(--canvas);box-shadow:2px 2px 0 var(--ink)}
-.ttile.rare{background:linear-gradient(#fff4d6,#f6e2b0);box-shadow:inset 0 0 0 2px var(--brass),2px 2px 0 var(--ink)}
-.ttile img{width:100%;height:100%}
-.ttile small{position:absolute;top:-7px;right:-6px;font-size:10.5px;font-weight:900;line-height:14px;color:var(--paper);background:var(--good);border:2px solid var(--ink);border-radius:999px;padding:0 4px}
-.ttile:disabled{opacity:.45}
-.tput{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;margin-top:10px;padding-top:8px;border-top:2px dashed rgba(34,40,58,.25)}
-.tput .ttiles{margin-top:0}
-.tpips{display:flex;gap:4px}
-.tpips i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:var(--paper2)}
-.tpips i.on{background:var(--brass)}
 /* everything that builds the multiplier shares one color */
 .eqn #tyM{color:var(--teal2)}
 .hc.x{background:var(--canvas)}.hc.x b{color:var(--teal2)}
