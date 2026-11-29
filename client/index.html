@@ -60,12 +60,21 @@
 <section class="screen" id="flight" hidden>
   <canvas id="cv" aria-label="Your flying machine in flight"></canvas>
   <div class="hud">
-    <div class="hrow">
-      <div class="mini"><span class="fdist" id="fDist">0 m</span><span id="fAlt">ALT 0 m</span><span id="fSpd">0 km/h</span><span id="fTime" class="ftime" aria-label="Flight time left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><b>2:00</b></span><span id="fTs" class="ffw" hidden></span></div>
+    <div class="hleft">
+      <div class="ticket" aria-label="Score">
+        <div class="tk-score"><b id="fScore">0</b><span class="m" id="fMult">×1.0</span></div>
+        <div class="tk-stub" id="fNeed"><span class="tk-need"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3"/><path d="M5 4h12l-3 4 3 4H5" fill="var(--red)"/></svg><span id="fNeedN"></span></span><small id="fNeedL"></small></div>
+      </div>
+      <div class="fuel" id="fFuelBox" role="img" aria-label="Fuel"><div class="fbar"><i class="fstage" id="fStage" hidden></i><i id="fFuel"></i><span class="flab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 9h6M14 8h2l3 3v7a1.5 1.5 0 0 1-3 0v-3h-2"/></svg><b id="fFuelP">100%</b></span></div><b class="fmark" id="fMark" hidden></b></div>
+      <div class="wxhud" id="fWx" hidden></div>
     </div>
-    <div class="srow"><span>SCORE <b id="fScore">0</b> <span class="m" id="fMult">×1.0</span></span><span class="need" id="fNeed"></span></div>
-    <div class="fuelrow"><span>FUEL</span><div class="fuel"><i id="fFuel"></i><b class="fmark" id="fMark" hidden></b></div></div>
-    <div class="wxhud" id="fWx" hidden></div>
+    <div class="mini">
+      <span class="hchip hdist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Distance" role="img"><path d="M3 12h13M12 7l5 5-5 5M21 5v14"/></svg><b id="fDist">0 m</b></span>
+      <span class="hchip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Height" role="img"><path d="M12 18V4M7 9l5-5 5 5M4 21h16"/></svg><b id="fAlt">0 m</b></span>
+      <span class="hchip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Speed" role="img"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4.5-5.5"/></svg><b id="fSpd">0 km/h</b></span>
+      <span class="hchip ftime" id="fTime"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="Flight time left" role="img"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><b>2:00</b></span>
+      <span id="fTs" class="ffw" hidden></span>
+    </div>
   </div>
   <div class="toast" id="toast"></div>
   <div class="spec" id="fSpec" hidden></div>

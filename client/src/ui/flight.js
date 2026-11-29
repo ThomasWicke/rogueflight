@@ -49,8 +49,11 @@ $('bFF').addEventListener('click',()=>{save.meta.ff=!save.meta.ff;persist();sync
 export const POP_HTML=$('bPop').innerHTML, KICK_HTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M9 6h9v9"/><path d="M3 12l3-3M12 21l3-3"/></svg>KICK<kbd class="kcap" aria-hidden="true">Space</kbd>';
 // a notch on the fuel bar for every DROP left: the fuel the craft keeps after it, so dropping once the fuel is down to
 // the notch wastes none. Redrawn at the start and after every drop (the bar's 100% is the current craft's tanks)
-export function dropMarks(){const bar=$('fFuel').parentElement;bar.querySelectorAll('.fdrop').forEach(e=>e.remove());
-  if(!F.K.fuelMax)return;for(const f of stageFuel(F.K.cells,F.st)){const b=document.createElement('b');b.className='fdrop';b.style.left=(100*f/F.K.fuelMax).toFixed(1)+'%';bar.appendChild(b)}}
+// The fuel part the next DROP takes is hatched (from its notch to the end).
+export function dropMarks(){const bar=$('fFuelBox'),stage=$('fStage');bar.querySelectorAll('.fdrop').forEach(e=>e.remove());stage.hidden=true;
+  if(!F.K.fuelMax)return;const fs=stageFuel(F.K.cells,F.st);
+  for(const f of fs){const b=document.createElement('b');b.className='fdrop';b.style.left=(100*f/F.K.fuelMax).toFixed(1)+'%';bar.appendChild(b)}
+  if(fs.length){stage.hidden=false;stage.style.left=(100*fs[0]/F.K.fuelMax).toFixed(1)+'%'}}
 export const DROP_HTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7M15 5h5M12 10v10M7 15l5 5 5-5"/></svg>DROP<kbd class="kcap" aria-hidden="true">Space</kbd>';
 export function act(){if(!F)return;if(F.K.counts.balloon&&!F.S.burst){F.S.burst=true;F.S.events.push('burst')}
   else if(F.K.counts.joint&&!F.S.done){if(F.pre<=0)F.dropReq=true}else if(F.pre<=0)kick(F.S,F.st)}
@@ -322,16 +325,18 @@ export function drawFlyers(list,X,Y,sc,now,fo){
     else if(!f.done){const ex=clamp(px,44,vw-44),ey=clamp(py,RES+110,vh-150);tag(ex,ey,(px<0?'◂ ':'')+f.name+(px>vw?' ▸':'')+(py<RES+40&&px>=0&&px<=vw?' ▴':''),false)}}
   ctx.restore();
 }
-export const elD=$('fDist'),elA=$('fAlt'),elV=$('fSpd'),elF=$('fFuel'),elT=$('toast'),elS=$('fScore'),elM=$('fMult'),elN=$('fNeed'),elFF=$('fTs'),elTm=$('fTime');
+export const elD=$('fDist'),elA=$('fAlt'),elV=$('fSpd'),elF=$('fFuel'),elFP=$('fFuelP'),elT=$('toast'),elS=$('fScore'),elM=$('fMult'),elN=$('fNeed'),elFF=$('fTs'),elTm=$('fTime');
+// the score ticket's stub: a number (with the flag) over a small label; ok: target reached (green)
+const stub=(n,l,ok)=>{const k=n+'|'+l;if(elN.dataset.k===k)return;elN.dataset.k=k;$('fNeedN').textContent=n;$('fNeedL').textContent=l;elN.classList.toggle('ok',!!ok)};
 export function hud(dt){
   const {S}=F,K=F.K;
   // spectating: the distance, height and speed are the focused pilot's
   const fo=F.online&&(F.settled||F.watch)&&F.fl?focusOf(F.fl):null,P=fo||S;
   elD.textContent=fmtD(Math.max(0,P.x));
-  elA.textContent='ALT '+fmtD(Math.max(0,P.y));
+  elA.textContent=fmtD(Math.max(0,P.y));
   elV.textContent=fmtV(Math.hypot(P.vx,P.vy));
   // flight clock: a flight ends at st.flightTime (5 min + Flight permits), so slow climbers can plan their descent
-  {const rem=Math.max(0,Math.ceil(F.st.flightTime-S.t));elTm.lastChild.textContent=Math.floor(rem/60)+':'+String(rem%60).padStart(2,'0');elTm.className='ftime'+(rem<=20?' crit':rem<=60?' warn':'')}
+  {const rem=Math.max(0,Math.ceil(F.st.flightTime-S.t));elTm.lastChild.textContent=Math.floor(rem/60)+':'+String(rem%60).padStart(2,'0');elTm.className='hchip ftime'+(rem<=20?' crit':rem<=60?' warn':'')}
   syncAct();
   elFF.hidden=true;
   const sum=summaryOf(S,K),sc=scoreFlight(sum,F.ctx);F.live=sc.total;
@@ -345,13 +350,14 @@ export function hud(dt){
   elM.textContent='×'+num(sc.mult*sc.xm);
   // what is still missing counts the landing bonus waiting in the air, as the score line shows it
   const withPend=pend?Math.round((sc.base+pend)*sc.mult*sc.xm):sc.total;
-  if(F.quota!=null){const need=F.quota-F.already-withPend;elN.textContent=need>0?`${fmt(need)} to target`:'Target reached';elN.className='need'+(need>0?'':' ok')}
+  // the ticket's stub: what is still missing (number over a small label), green once the target is reached
+  if(F.quota!=null){const need=F.quota-F.already-withPend;need>0?stub(fmt(need),'to target'):stub('✓','Target reached',1)}
   else if(F.online&&ROOM&&ROOM.mode==='team'){let got=withPend;for(const f of F.fl||[])got+=f.s||0;const need=ROOM.target-ROOM.teamScore-got;
-    elN.textContent=need>0?`${fmt(need)} to team target`:'Team target reached';elN.className='need'+(need>0?'':' ok')}
-  else if(F.online){elN.textContent=ROOM?'Round '+(ROOM.round):'';elN.className='need'}
-  else{elN.textContent='Total '+fmt(F.already+sc.total);elN.className='need'}
+    need>0?stub(fmt(need),'to team target'):stub('✓','Team target',1)}
+  else if(F.online)stub(ROOM?'Round '+ROOM.round:'','');
+  else stub(fmt(F.already+sc.total),'total')
   elS.style.color=F.coinFlash>0?'#ffb020':'';F.coinFlash=Math.max(0,F.coinFlash-dt*3);
-  elF.style.transform='scaleX('+(K.fuelMax?S.fuel/K.fuelMax:0)+')';
+  {const fr=K.fuelMax?clamp(S.fuel/K.fuelMax,0,1):0;elF.style.width=(fr*100).toFixed(1)+'%';const p=Math.round(fr*100)+'%';if(elFP.textContent!==p)elFP.textContent=p}
   F.toastT-=dt;
   if(F.toastT<=0){if(F.toasts.length){const t=F.toasts.shift();elT.innerHTML=`${t.title}${t.sub?`<small>${t.sub}</small>`:''}`;elT.style.opacity=1;F.toastT=1.3}else elT.style.opacity=0}
 }
