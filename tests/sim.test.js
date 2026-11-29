@@ -724,3 +724,14 @@ test('trade-in: three spare parts, or a rare one and a plain one, buy a rare par
   assert.equal(run.inv.frame || 0, 0);
   assert.equal(tradeParts(run, { cockpit: 3 }), null, 'never the cockpit');
 });
+
+test('room bots: every build has each square once, nothing loose or blocked, and the later rounds fly a nose cone', () => {
+  const st = stats({}, []);
+  for (const [style, list] of Object.entries(BUILDS)) list.forEach((code, i) => {
+    const cells = cellsOf(code), keys = cells.map((c) => c.c + ',' + c.r);
+    assert.equal(new Set(keys).size, keys.length, style + ' ' + i + ' uses a square twice');
+    const K = makeCraft(cells, st);
+    assert.equal(K.loose + K.blocked, 0, style + ' ' + i);
+    if (i >= 3 && !(style === 'balloon' && i === 5)) assert.equal(K.counts.nose, 1, style + ' ' + i + ' has its nose cone');
+  });
+});

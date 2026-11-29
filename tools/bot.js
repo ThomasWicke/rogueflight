@@ -11,6 +11,7 @@
 import {
   newRun, weatherOf, stats, weatherFx, makeCraft, newFlight, step, popBalloons, summaryOf, scoreFlight, settleFlight,
   craftCounts, offerPrice, rerollCost, rerollShop, openPack, applyPurchase, canBuy, modLevels, flightStats, pickBoon, pickStart, MAXMODS, COLS, ROWS, COCKPIT, quotaFor, isStorm, CONTRACTS, WEATHER, SIM_DT,
+  tradeParts, tradeValue, TRADE_VALUE, CELL_L,
 } from '../client/src/sim.js';
 import { tunePilot, makePilot, flyWith } from '../client/src/pilot.js';
 
@@ -70,15 +71,20 @@ function fly(K, st, ctl) {
 }
 
 /* ---------- builder ---------- */
-const code = (cells) => cells.map((c) => (c.type === 'cockpit' ? 'c' : c.type[0]) + c.c + c.r).join(' ');
+const code = (cells) => cells.map((c) => (CELL_L[c.type] || c.type[0]) + c.c + c.r).join(' ');
 const inGrid = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
 
 // a sensible first guess: a spine of frames/tanks toward the nose with the prop in front, a rocket behind,
 // spare tanks under the spine, wings on top, balloons after the wings
+// only one nose cone and one banner count, so the bot mounts at most one of each (0.18: it bolted on every copy, which only
+// added weight and drag); the spares go to the trade-in (botShop). Breakaways it uses as light structure; it never
+// presses DROP, so staging is not something it plays.
+const ONE = ['nose', 'banner'];
+const mountable = (inv) => { const m = { ...inv }; for (const t of ONE) if (m[t] > 1) m[t] = 1; return m; };
 function template(inv, st) {
   const cells = [{ ...COCKPIT, type: 'cockpit' }], occ = new Set([COCKPIT.c + ',' + COCKPIT.r]);
   const put = (c, r, type) => { if (!inGrid(c, r) || occ.has(c + ',' + r)) return false; cells.push({ c, r, type }); occ.add(c + ',' + r); return true; };
-  const n = { ...inv };
+  const n = mountable(inv);
   const take = (t) => (n[t] > 0 ? (n[t]--, true) : false);
   let col = COCKPIT.c + 1;
   while (col <= 4 && (n.frame > 0 || n.tank > 0)) { put(col, 2, take('frame') ? 'frame' : (take('tank'), 'tank')); col++; }
@@ -139,7 +145,7 @@ const baseInv = (inv) => { const m = {}; for (const k in inv) { const b = k.repl
 function applyRare(cells, inv) { for (const k in inv) { if (!k.endsWith('+')) continue; let n = inv[k]; for (const c of cells) if (n > 0 && c.type === k.slice(0, -1) && !c.rare) { c.rare = 1; n--; } } return cells; }
 // hill-climb from the template and from the last build (with any new parts added); one evaluation is one test flight
 function build(run, st, prev, tries = 40) {
-  const inv = baseInv(run.inv);
+  const inv = mountable(baseInv(run.inv));
   const starts = [applyRare(template(inv, st), run.inv)];
   if (prev) {
     const cells = prev.cells.map((x) => ({ ...x })), have = invOf(cells);
@@ -214,6 +220,13 @@ function botShop(run, meta) {
   if (run.startOffer && run.startOffer.length) { const v = (id) => MOD_VALUE[id] || 0; pickStart(run, run.startOffer.reduce((b, id, i) => (v(id) > v(run.startOffer[b]) ? i : b), 0)); }
   if (run.boonOffer) { const r = (o) => BOON_RANK.indexOf(o.id); pickBoon(run, r(run.boonOffer[0]) <= r(run.boonOffer[1]) ? 0 : 1); }
   while (run.packs && run.packs.length) openPack(run);
+  // trade-in: the nose cones and banners beyond the first never fly, so they go for rare packs (a rare part counts 2)
+  for (;;) {
+    const give = {};let v = 0;
+    for (const t of ONE) { const extra = Math.max(0, (run.inv[t] || 0) - 1); for (let i = 0; i < extra && v < TRADE_VALUE; i++) { give[t] = (give[t] || 0) + 1; v += tradeValue(t); } }
+    if (v < TRADE_VALUE || !tradeParts(run, give)) break;
+    while (run.packs.length) openPack(run);
+  }
   for (let pass = 0; pass < 2; pass++) {
     const offers = [];
     for (const [kind, list] of [['part', run.shop.parts], ['tune', run.shop.tunes], ['mod', run.shop.mods], ['pack', run.shop.pack ? [run.shop.pack] : []]])

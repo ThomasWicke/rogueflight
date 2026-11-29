@@ -11,16 +11,17 @@ const NAMES = ['Baron', 'Ace', 'Biscuit', 'Wobbles', 'Duchess', 'Rivets', 'Pip',
 const T = Object.fromEntries(Object.entries(CELL_L).map(([type, l]) => [l, type]));
 // 'w21' -> a wing at (2,1); an upper-case letter is the rare variant ('W21')
 const cellsOf = (code) => code.split(' ').map((x) => { const l = x[0], rare = l !== l.toLowerCase(); const c = { type: T[l.toLowerCase()], c: +x[1], r: +x[2] }; if (rare) c.rare = 1; return c; });
-// builds per style, one per round tier, getting bigger like a player's would
+// builds per style, one per round tier, getting bigger like a player's would; from round 4 on with a nose cone in front
+// of the lower row (0.18; the last balloon build has no free spot for one and gets the Silk Wing instead)
 const BUILDS = {
-  glider: ['c22 f32 p42 w31', 'c22 f32 p42 w21 w31 t33', 'c22 f32 t12 p42 w11 w21 w31 t33', 'c22 f32 t12 p42 w11 w21 w31 t33 t23',
-    'c22 f32 t12 p42 w11 w21 w31 t33 t23 t13', 'c22 f32 t12 p42 w11 w21 w31 t33 t23 t13 f02 w01'],
+  glider: ['c22 f32 p42 w31', 'c22 f32 p42 w21 w31 t33', 'c22 f32 t12 p42 w11 w21 w31 t33', 'c22 f32 t12 p42 w11 w21 w31 t33 t23 n43',
+    'c22 f32 t12 p42 w11 w21 w31 t33 t23 t13 n43', 'c22 f32 t12 p42 w11 w21 w31 t33 t23 t13 f02 w01 n43'],
   // a propeller glider with a rocket booster behind the cockpit
-  booster: ['c22 f32 p42 r12 w31', 'c22 f32 p42 r12 w21 w31 t33', 'c22 f32 p42 r12 w21 w31 t33 t23', 'c22 f32 t42 p52 r12 w21 w31 w41 t33 t23',
-    'c22 f32 t42 p52 r12 w21 w31 w41 t33 t23 t43', 'c22 f32 t42 p52 r12 w21 w31 w41 t33 t23 t43 t13'],
+  booster: ['c22 f32 p42 r12 w31', 'c22 f32 p42 r12 w21 w31 t33', 'c22 f32 p42 r12 w21 w31 t33 t23', 'c22 f32 t42 p52 r12 w21 w31 w41 t33 t23 n43',
+    'c22 f32 t42 p52 r12 w21 w31 w41 t33 t23 t43 n53', 'c22 f32 t42 p52 r12 w21 w31 w41 t33 t23 t43 t13 n53'],
   // balloons lift it, a propeller pushes, it pops and glides in to land
-  balloon: ['c22 f32 p42 b21 b31', 'c22 f32 p42 b21 b31 w12 t23', 'c22 f32 f12 p42 b11 b21 b31 w02 t23', 'c22 f32 f12 f42 p52 b11 b21 b31 b41 w02 t23',
-    'c22 f32 f12 f42 p52 b11 b21 b31 b41 w02 t23 t33', 'c22 f32 f12 f42 p52 b11 b21 b31 b41 w02 t23 t33 W43'],
+  balloon: ['c22 f32 p42 b21 b31', 'c22 f32 p42 b21 b31 w12 t23', 'c22 f32 f12 p42 b11 b21 b31 w02 t23', 'c22 f32 f12 f42 p52 b11 b21 b31 b41 w02 t23 n33',
+    'c22 f32 f12 f42 p52 b11 b21 b31 b41 w02 t23 t33 n43', 'c22 f32 f12 f42 p52 b11 b21 b31 b41 w02 t23 t33 W43'],
 };
 const STYLES = Object.keys(BUILDS);
 
