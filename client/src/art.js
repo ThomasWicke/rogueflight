@@ -94,6 +94,7 @@ export function drawPart(g, type, t, o) {
   o = o || {}; t = t || 0;
   // rare variants ('wing+' or o.rare): purple enamel trim, balsa crate or copper tank, plus a brass sparkle in the corner
   let rare = !!o.rare; if (type && type.endsWith('+')) { type = type.slice(0, -1); rare = true; }
+  if (type === 'joint' || type === 'nose' || type === 'banner') rare = true; // rare parts of their own (sim.js rareOnly), parts branch
   const lw = Math.min(o.lw || .05, .12), fine = lw < .075; // fine = enough pixels (>~33 px/cell) for grain, stitches, rivets
   g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; ink(g, lw);
   if (rare) { ACC = ENAMEL; CRATE = BALSA; TANKC = COPPER; }
@@ -105,6 +106,9 @@ export function drawPart(g, type, t, o) {
     case 'prop': prop(g, t, lw, fine, !!o.on); break;
     case 'rocket': rocket(g, t, lw, fine, !!o.on); break;
     case 'balloon': balloon(g, lw, fine); break;
+    case 'joint': joint(g, lw, fine); break;
+    case 'nose': noseCone(g, lw, fine); break;
+    case 'banner': banner(g, t, lw, fine); break;
   }
   if (rare) rareMark(g, lw);
   ACC = RED; CRATE = WOOD; TANKC = TIN;
@@ -117,6 +121,74 @@ function rareMark(g, lw) {
   g.quadraticCurveTo(x - q, y + q, x - r, y); g.quadraticCurveTo(x - q, y - q, x, y - r); g.closePath();
   g.fillStyle = '#e9a93b'; g.fill(); g.lineWidth = lw * .8; g.strokeStyle = '#22283a'; g.stroke();
   g.beginPath(); g.arc(x - r * .18, y - r * .18, r * .14, 0, 7); g.fillStyle = 'rgba(255,255,255,.75)'; g.fill();
+}
+
+// --- breakaway joint (parts branch): a crate sawn in two, held by a brass latch with a red pull ring; all four sockets
+function joint(g, lw, fine) {
+  for (const [x0, x1] of [[-.5, -.035], [.035, .5]]) {
+    const half = () => rr(g, x0, -.5, x1 - x0, 1, .04);
+    half(); g.fillStyle = CRATE; g.fill();
+    g.save(); half(); g.clip();
+    g.fillStyle = SHADE; g.fillRect(x0, .28, x1 - x0, .22); g.fillStyle = WOOD3; g.fillRect(x0, -.5, x1 - x0, .07);
+    if (fine) { detail(g, 'rgba(34,40,58,.3)', lw * .5); grain(g, x0 + .05, -.18, x1 - .05, .03); grain(g, x0 + .05, .12, x1 - .05, -.03); }
+    g.restore();
+    ink(g, lw); half(); g.stroke();
+    if (fine) { nail(g, x0 + .08, -.4, .022); nail(g, x1 - .08, .4, .022); }
+  }
+  // the saw cut between the halves
+  g.fillStyle = 'rgba(34,40,58,.45)'; g.fillRect(-.035, -.5, .07, 1);
+  // the latch across the cut, and the pull pin with its ring above it
+  ink(g, lw); seg(g, 0, -.09, 0, -.17);
+  rr(g, -.21, -.09, .42, .18, .045); fillStroke(g, BRASS);
+  g.fillStyle = HI; g.fillRect(-.17, -.07, .34, .035);
+  nail(g, -.14, .01, .026); nail(g, .14, .01, .026);
+  circ(g, 0, -.26, .09); g.lineWidth = lw * 2.6; g.strokeStyle = INK; g.stroke();
+  circ(g, 0, -.26, .09); g.lineWidth = lw * 1.2; g.strokeStyle = ACC; g.stroke();
+  ink(g, lw);
+}
+
+// --- nose cone (parts branch): a striped tin bullet on a wooden plate at its only socket, the left edge
+function noseBody(g) { g.beginPath(); g.moveTo(-.41, -.3); g.lineTo(-.12, -.3); g.quadraticCurveTo(.3, -.27, .47, 0); g.quadraticCurveTo(.3, .27, -.12, .3); g.lineTo(-.41, .3); g.closePath(); }
+function noseCone(g, lw, fine) {
+  rr(g, -.5, -.3, .1, .6, .03); fillStroke(g, WOOD);
+  nail(g, -.45, -.2, .024); nail(g, -.45, .2, .024);
+  noseBody(g); g.fillStyle = TIN; g.fill();
+  g.save(); noseBody(g); g.clip();
+  g.fillStyle = ACC; for (const x of [-.31, -.07, .17]) g.fillRect(x, -.4, .11, .8);
+  g.fillStyle = SHADE; g.fillRect(-.5, .1, 1, .3);
+  g.fillStyle = HI; g.fillRect(-.5, -.24, 1, .06);
+  g.restore();
+  ink(g, lw); noseBody(g); g.stroke();
+  if (fine) { rivet(g, -.36, -.19, .024); rivet(g, -.36, .19, .024); }
+  g.beginPath(); g.moveTo(.34, -.1); g.quadraticCurveTo(.44, -.05, .47, 0); g.quadraticCurveTo(.44, .05, .34, .1); g.closePath();
+  fillStroke(g, BRASS);
+}
+
+// --- sponsor banner (parts branch): cloth on a rope, its only socket the right edge; the cloth waves with t
+function banner(g, t, lw, fine) {
+  const x0 = -.48, x1 = .14, top = -.25, bot = .25;
+  const wv = x => Math.sin(x * 8 + t * 7) * .04 * (x1 - x) / (x1 - x0);
+  const cloth = () => {
+    g.beginPath(); g.moveTo(x1, top + wv(x1));
+    for (let x = x1; x >= x0; x -= .04) g.lineTo(x, top + wv(x));
+    g.lineTo(x0, bot + wv(x0));
+    for (let x = x0; x <= x1; x += .04) g.lineTo(x, bot + wv(x));
+    g.closePath();
+  };
+  // rope from the plate to the two near corners of the cloth
+  detail(g, LEATHER, lw * .9); seg(g, .41, 0, x1, top + .03); seg(g, .41, 0, x1, bot - .03);
+  rr(g, .4, -.13, .1, .26, .03); fillStroke(g, WOOD); nail(g, .45, 0, .024);
+  cloth(); g.fillStyle = CANVAS; g.fill();
+  g.save(); cloth(); g.clip();
+  g.fillStyle = ACC; g.fillRect(-.6, -.36, .8, .16); g.fillRect(-.6, .2, .8, .16);
+  g.fillStyle = SHADE; g.fillRect(-.6, .08, .8, .3);
+  g.restore();
+  ink(g, lw); cloth(); g.stroke();
+  // the sponsor's coin in the middle
+  const cy = wv(-.17);
+  circ(g, -.17, cy, .1); fillStroke(g, BRASS);
+  if (fine) { circ(g, -.17, cy, .055); detail(g, BRASS2, lw * .7); g.stroke(); }
+  ink(g, lw);
 }
 
 // --- frame: a wooden crate seen from the front: rim boards, one diagonal brace, dark back slats

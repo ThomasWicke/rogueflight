@@ -86,6 +86,7 @@ function row(parent) { const r = document.createElement('div'); r.className = 'r
 const PARTS = [
   ['cockpit', {}], ['frame', {}], ['tank', { frac: .2 }], ['tank', { frac: 1 }], ['wing', {}],
   ['prop', { on: false }], ['prop', { on: true }], ['rocket', { on: false }], ['rocket', { on: true }], ['balloon', {}],
+  ['joint', {}], ['nose', {}], ['banner', {}],
 ];
 const tag = (t, o) => t + (o.frac != null ? ' ' + o.frac : '') + (o.on != null ? (o.on ? ' on' : ' off') : '');
 

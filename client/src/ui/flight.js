@@ -5,7 +5,7 @@ import { audio } from '../audio.js';
 import { townOf } from '../fiction.js';
 import {
   COINR, COINSEG, SIM_DT, WEATHER, altBonus, altReached, clamp, coinAt, distBonus, distReached, flightCtx, kick,
-  crashMult, landingShare, makeCraft, modVal, newFlight, popBalloons, quotaFor, repeats, scoreFlight, settleFlight, step, summaryOf, trickVal,
+  crashMult, dropStage, groundY, stageFuel, landingShare, makeCraft, modVal, newFlight, popBalloons, quotaFor, repeats, scoreFlight, settleFlight, step, summaryOf, trickVal,
 } from '../sim.js';
 import { drawGrain, drawWorld } from '../world.js';
 import {
@@ -44,14 +44,21 @@ export function setThr(v){ctl.throttle=clamp(Math.round(v*100)/100,0,1);const p=
 export const FF_SPEED=2, FF_PITCH=.5, ffOn=()=>!!(save.meta.ff&&F&&!F.online);
 export function syncFF(){const b=$('bFF');b.classList.toggle('on',!!save.meta.ff);b.setAttribute('aria-pressed',String(!!save.meta.ff));b.style.visibility=F&&F.online?'hidden':'visible'}
 $('bFF').addEventListener('click',()=>{save.meta.ff=!save.meta.ff;persist();syncFF();buzz(10)});
-// the right-hand action button: POP while balloons are up, then KICK once with Slingshot (a catapult shove in the air)
+// the right-hand action button: POP while balloons are up, then DROP while breakaway joints are left (one stage per
+// press, the outermost first; done between physics steps, see frame), then KICK once with Slingshot (a catapult shove)
 export const POP_HTML=$('bPop').innerHTML, KICK_HTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M9 6h9v9"/><path d="M3 12l3-3M12 21l3-3"/></svg>KICK<kbd class="kcap" aria-hidden="true">Space</kbd>';
-export function act(){if(!F)return;if(F.K.counts.balloon&&!F.S.burst){F.S.burst=true;F.S.events.push('burst')}else if(F.pre<=0)kick(F.S,F.st)}
-export function syncAct(){const b=$('bPop'),pop=F.K.counts.balloon&&!F.S.burst,m=pop?'pop':F.st.kick&&!F.S.kicked&&!F.S.done?'kick':'';
-  if(m===b.dataset.m)return;b.dataset.m=m;b.style.visibility=m?'visible':'hidden';if(m){b.innerHTML=m==='pop'?POP_HTML:KICK_HTML;b.setAttribute('aria-label',m==='pop'?'Pop balloons':'Kick')}}
+// a notch on the fuel bar for every DROP left: the fuel the craft keeps after it, so dropping once the fuel is down to
+// the notch wastes none. Redrawn at the start and after every drop (the bar's 100% is the current craft's tanks)
+export function dropMarks(){const bar=$('fFuel').parentElement;bar.querySelectorAll('.fdrop').forEach(e=>e.remove());
+  if(!F.K.fuelMax)return;for(const f of stageFuel(F.K.cells,F.st)){const b=document.createElement('b');b.className='fdrop';b.style.left=(100*f/F.K.fuelMax).toFixed(1)+'%';bar.appendChild(b)}}
+export const DROP_HTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7M15 5h5M12 10v10M7 15l5 5 5-5"/></svg>DROP<kbd class="kcap" aria-hidden="true">Space</kbd>';
+export function act(){if(!F)return;if(F.K.counts.balloon&&!F.S.burst){F.S.burst=true;F.S.events.push('burst')}
+  else if(F.K.counts.joint&&!F.S.done){if(F.pre<=0)F.dropReq=true}else if(F.pre<=0)kick(F.S,F.st)}
+export function syncAct(){const b=$('bPop'),pop=F.K.counts.balloon&&!F.S.burst,m=pop?'pop':F.K.counts.joint&&!F.S.done?'drop':F.st.kick&&!F.S.kicked&&!F.S.done?'kick':'';
+  if(m===b.dataset.m)return;b.dataset.m=m;b.style.visibility=m?'visible':'hidden';if(m){b.innerHTML=m==='pop'?POP_HTML:m==='drop'?DROP_HTML:KICK_HTML;b.setAttribute('aria-label',m==='pop'?'Pop balloons':m==='drop'?'Drop a stage':'Kick')}}
 hold('bPop',act,()=>{});
 export const keys={};
-// keyboard (desktop, itch): arrows or W/S pitch, left/right or A/D throttle, Space pops balloons (or kicks), F fast-forward.
+// keyboard (desktop, itch): arrows or W/S pitch, left/right or A/D throttle, Space pops balloons (or drops a stage, or kicks), F fast-forward.
 // The throttle slider handles its own arrows while it has focus, so those are skipped here.
 window.addEventListener('keydown',e=>{if(!F||e.metaKey||e.ctrlKey||e.altKey)return;keys[e.key]=1;sync(e);if(e.repeat&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
   const k=e.key.length===1?e.key.toLowerCase():e.key,onThr=document.activeElement===$('thr');
@@ -65,11 +72,11 @@ export function sync(e){if(!F)return;const up=keys.ArrowUp||keys.w||keys.W,dn=ke
 // o.online: a live room flight (no fast-forward, ghosts, spectating); o.watch: only watching (out of an elimination)
 export function startFlight(o={}){
   const r=R(),w=curWx(),st=curStats(),K=makeCraft(r.cells,st);
-  F={st,K,S:newFlight(K,st),ts:1,online:!!o.online,watch:!!o.watch,flyCoins:[],pre:reduceMotion()?.3:1.1,stretch:0,debris:null,chute:null,idle:0,wx:w,cam:{x:0,y:20,sc:20},trail:[],parts:[],toasts:[],toastT:0,boom:-1,ended:false,coinFlash:0,endT:0,
+  F={st,K,S:newFlight(K,st),ts:1,online:!!o.online,watch:!!o.watch,flyCoins:[],pre:reduceMotion()?.3:1.1,stretch:0,debris:null,shed:[],chute:null,idle:0,wx:w,cam:{x:0,y:20,sc:20},trail:[],parts:[],toasts:[],toastT:0,boom:-1,ended:false,coinFlash:0,endT:0,
     ctx:flightCtx(r),quota:r.mode==='daily'||o.online?null:quotaFor(r.stage,r.level),already:r.score,bestDist:r.bestDist||0};
   $('flight').classList.remove('watching');$('fSpec').hidden=true;
   ctl.pitch=0;ctl.boost=false;
-  show('flight');setThr(1);$('thr').style.visibility=(K.counts.rocket||K.counts.prop)?'visible':'hidden';$('bPop').dataset.m='-';syncAct();$('fMark').hidden=!F.ctx.lv.frugal;
+  show('flight');setThr(1);$('thr').style.visibility=K.parts.some(p=>p.type==='rocket'||p.type==='prop')?'visible':'hidden';$('bPop').dataset.m='-';syncAct();$('fMark').hidden=!F.ctx.lv.frugal;dropMarks(); // the throttle shows for an engine a DROP will start, too
   $('toast').innerHTML='';$('toast').style.opacity=0;syncFF();
   const fw=$('fWx');fw.hidden=!w;if(w)fw.innerHTML=wxIcon(w)+'Storm · '+WEATHER[w].name;
   resize();F.cam.sc=vh/40;
@@ -96,7 +103,7 @@ export function frame(now){
   // a room flight goes on after I'm down: the bots keep flying and the camera follows the others
   if(F.online&&S.done){F.acc=(F.acc||0)+dt;const n=Math.min(600,Math.floor(F.acc/SIM_DT));F.acc-=n*SIM_DT;stepBots(n);F.specT=(F.specT||0)-dt;if(F.specT<=0){F.specT=.5;updSpec()}}
   F.stretch=Math.max(0,F.stretch-dt*5);
-  if(F.debris)updDebris(dt);
+  if(F.debris||F.shed.length)updDebris(dt);
   if(!S.done){
     // fast-forward is the player's toggle (2x, off in live rooms); the nose buttons are gentler while it is on, so
     // the craft turns about as fast on screen as at normal speed
@@ -105,7 +112,14 @@ export function frame(now){
     // fixed physics steps (SIM_DT) fed from an accumulator, so the same inputs give the same flight at any frame rate
     const ts=F.ts;F.acc=(F.acc||0)+dt*ts;
     let n=Math.min(600,Math.floor(F.acc/SIM_DT));F.acc-=n*SIM_DT;if(n===600)F.acc=0;
-    for(let i=0;i<n&&!S.done;i++){F.ticks=(F.ticks||0)+1;step(S,F.K,st,SIM_DT,c);
+    for(let i=0;i<n&&!S.done;i++){F.ticks=(F.ticks||0)+1;
+      if(F.dropReq){F.dropReq=false;const c=Math.cos(S.th),s=Math.sin(S.th),o=dropStage(S,F.K,st);
+        // the dropped stage falls away as loose parts: it keeps the craft's speed, then air and gravity take it
+        if(o){for(const p of o.dropped)F.shed.push({type:p.type,rare:p.rare,x:S.x+p.lx*c-p.ly*s,y:S.y+p.lx*s+p.ly*c,vx:S.vx-1,vy:S.vy-1.5,th:S.th,w:(Math.random()-.5)*3,drag:1});
+          // engines the dropped stage was blocking start now
+          const was=new Set(F.K.parts.filter(p=>p.blocked).map(p=>p.gc+','+p.gr)),lit=o.K.parts.filter(p=>!p.blocked&&was.has(p.gc+','+p.gr)&&(p.type==='rocket'||p.type==='prop'));
+          if(lit.length)F.lit=lit.some(p=>p.type==='rocket')?'Rocket lit':'Propeller on';F.K=o.K;dropMarks()}}
+      step(S,F.K,st,SIM_DT,c);
       if(S.burst&&!S.popped){const c=Math.cos(S.th),s=Math.sin(S.th);
         for(const p of F.K.parts)if(p.type==='balloon')for(let j=0;j<10;j++)F.parts.push({x:S.x+p.lx*c-p.ly*s,y:S.y+p.lx*s+p.ly*c,vx:S.vx*.5+(Math.random()-.5)*16,vy:S.vy*.5+(Math.random()-.5)*16,life:.8,r:.18,k:'pop'});
         F.K=popBalloons(S,F.K,st)}}
@@ -117,6 +131,7 @@ export function frame(now){
       else if(e==='pass')F.cheer=1,sfx('pass'),toast('Low pass',nth(S.passes,trickVal(F.ctx,'pass')));
       else if(e==='thermal')F.cheer=.6,sfx('thermal'),toast('Thermal',nth(S.thermals,trickVal(F.ctx,'thermal')));
       else if(e==='burst')sfx('pop'),toast('Balloons burst','');
+      else if(e==='drop'){sfx('tap');buzz(20);toast(F.lit||'Stage dropped',F.lit?'Stage dropped':'');if(F.lit){sfx('launch');F.lit=null}for(let j=0;j<8;j++)F.parts.push({x:S.x,y:S.y,vx:S.vx*.6+(Math.random()-.5)*6,vy:S.vy*.6+(Math.random()-.5)*6,life:.6,r:.25,k:'smoke'})}
       else if(e==='kick'){F.cheer=.6;sfx('launch');buzz(20);toast('Kick','');for(let j=0;j<10;j++)F.parts.push({x:S.x,y:S.y,vx:-S.vx*.2+(Math.random()-.5)*8,vy:-S.vy*.2+(Math.random()-.5)*8,life:.7,r:.3,k:'smoke'})}
       else if(e==='Redline'){F.boom=0;F.cheer=1;sfx('redline');sfx('cheer',{intensity:.9});buzz(40);toast('Redline',has('sonic')?`×${num(mv('sonic'))} score`:'+1 mult')}
       else if(e==='Cloud nine')F.cheer=1,sfx('cheer',{intensity:.9}),toast('Cloud nine',has('escape')?`×${num(mv('escape'))} score`:'+2 mult');
@@ -173,13 +188,13 @@ export function breakApart(){
   F.chute={x:S.x,y:S.y+1,vx:S.vx*.15+1.5,vy:11,t:0};
 }
 export function updDebris(dt){
-  for(const d of F.debris){d.vy-=14*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.th+=d.w*dt;
-    if(d.y<.5){d.y=.5;if(d.vy<-2){d.vy=-d.vy*.35;d.w*=.6}else d.vy=0;d.vx*=Math.pow(.15,dt);d.w*=Math.pow(.2,dt)}}
+  for(const d of [...(F.debris||[]),...F.shed]){d.vy-=14*dt;if(d.drag){d.vx*=Math.pow(.55,dt);d.vy*=Math.pow(.8,dt)}d.x+=d.vx*dt;d.y+=d.vy*dt;d.th+=d.w*dt;
+    const gy=groundY(d.x)+.5;if(d.y<gy){d.y=gy;if(d.vy<-2){d.vy=-d.vy*.35;d.w*=.6}else d.vy=0;d.vx*=Math.pow(.15,dt);d.w*=Math.pow(.2,dt)}}
   const p=F.chute;if(p){p.t+=dt;p.vy=Math.max(p.vy-14*dt,-2.2);p.vx*=Math.pow(.6,dt);p.x+=p.vx*dt;p.y=Math.max(.6,p.y+p.vy*dt)}
 }
 export function drawDebris(X,Y,sc,now){
   const ds=Math.max(sc,14);
-  for(const d of F.debris){ctx.save();ctx.translate(X(d.x),Y(d.y));ctx.scale(ds,ds);ctx.rotate(-d.th);drawPart(ctx,d.type,now/1000,{frac:0,lw:2.5/ds,mood:'crash',rare:d.rare});ctx.restore()}
+  for(const d of [...(F.debris||[]),...F.shed]){ctx.save();ctx.translate(X(d.x),Y(d.y));ctx.scale(ds,ds);ctx.rotate(-d.th);drawPart(ctx,d.type,now/1000,{frac:0,lw:2.5/ds,mood:'crash',rare:d.rare});ctx.restore()}
   const p=F.chute;if(!p)return;
   const sway=Math.sin(p.t*2.2)*.25;ctx.save();ctx.translate(X(p.x),Y(p.y));ctx.scale(ds*1.4,ds*1.4);ctx.rotate(sway);
   if(ART&&ART.drawParachute)ART.drawParachute(ctx,now/1000,{lw:2.5/(ds*1.4),open:clamp(p.t*3,0,1)});
@@ -238,7 +253,7 @@ export function draw(now){
     ctx.strokeStyle=`rgba(255,236,190,${a})`;ctx.lineWidth=2.5;ctx.beginPath();
     for(let i=0;i<14;i++){const ang=i/14*6.283+.2,r0=R2*.8,r1=R2*1.15;ctx.moveTo(cx+Math.cos(ang)*r0,cy+Math.sin(ang)*r0);ctx.lineTo(cx+Math.cos(ang)*r1,cy+Math.sin(ang)*r1)}
     ctx.stroke();ctx.restore();if(b>.8)F.boom=-1}
-  if(F.debris)drawDebris(X,Y,sc,now);
+  if(F.debris||F.shed.length)drawDebris(X,Y,sc,now);
   if(list)drawFlyers(list,X,Y,sc,now,fo);
   if(!S.crashed&&!F.watch){
     // zoomed far out the craft keeps a minimum on-screen size, with a soft halo so it stays easy to find

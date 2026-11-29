@@ -4,7 +4,7 @@ import { drawParachute, drawPart, drawPilot } from '../art.js';
 import { audio } from '../audio.js';
 import { decalURL } from '../decals.js';
 import { cloudGet, cloudPut } from '../net.js';
-import { CONTRACTS, PARTS, RARE, WEATHER, dropRemovedMods, flightStats, modLevels, weatherOf } from '../sim.js';
+import { CELL_L, CONTRACTS, PARTS, RARE, WEATHER, dropRemovedMods, flightStats, modLevels, weatherOf } from '../sim.js';
 
 /* ================= persistence ================= */
 export const KEY='rogueflight-1'; // storage keys keep the game's original id (RogueFlight) so saves survive the rename
@@ -43,7 +43,11 @@ export function adoptCloud(data,rev,t){
   if(ui.slot!=='online')ui.slot='run';store();
   hooks.refresh();
 }
+// preview builds (a version like 0.17.0-parts, from a branch) read the cloud save but never write it: their runs can
+// hold parts the live game doesn't know, and a linked phone on the live game would load them
+const PREVIEW=__VERSION__.includes('-');
 export async function cloudPush(keepalive){
+  if(PREVIEW)return;
   if(CLOUD.busy){CLOUD.again=true;return}
   if(hooks.flying()&&!keepalive){cloudSoon(3000);return} // not mid-flight: the frame loop has the stage
   CLOUD.busy=true;setCloud('saving');
@@ -89,7 +93,7 @@ export const kinFace=k=>KFACE[k]||(KFACE[k]=(()=>{const c=document.createElement
 // a part on the bench as its inventory key: rare ones are 'wing+' etc.
 export const keyOf=c=>c.rare?c.type+'+':c.type;
 // the compact cell code used for telemetry and ghosts: type initial + column + row, upper case for rare parts
-export const cellCodeOf=cells=>cells.map(c=>{const l=c.type==='cockpit'?'c':c.type[0];return (c.rare?l.toUpperCase():l)+c.c+c.r}).join(' ');
+export const cellCodeOf=cells=>cells.map(c=>{const l=CELL_L[c.type]||c.type[0];return (c.rare?l.toUpperCase():l)+c.c+c.r}).join(' ');
 
 export const $=id=>document.getElementById(id);
 export const veil=$('veil'), sheet=$('sheet'), bench=$('bench');
@@ -107,7 +111,7 @@ export const R=()=>save[ui.slot];
 // puzzles and rooms use the same shop pool for everyone (all unlocks), and never touch the player's records
 export const metaOf=r=>r&&r.mode&&r.mode!=='run'?{bestStage:CONTRACTS,level:0}:save.meta;
 export const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-export function runCode(r){if(!r)return '';const L=t=>t==='cockpit'?'c':t[0];
+export function runCode(r){if(!r)return '';
   return JSON.stringify({lvl:r.level,cleared:r.stage,boons:r.boons||{},endless:!!r.endless,coins:r.coins,mods:r.mods.map(id=>{const L=modLevels(r)[id];return L>1?id+':'+L:id}),tune:r.tune,inv:r.inv,
     cells:cellCodeOf(r.cells),log:r.log.map(l=>[l.stage+1,l.flight,l.score,l.d,l.x,l.s||null]),ev:r.ev||[]})}
 // telemetry: after every flight and when a run ends, the run goes to /api/run (a Pages Function storing it in D1, one row

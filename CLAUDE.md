@@ -32,6 +32,10 @@ npm run balance          # balance check: the bot on the last commit vs your wor
 npm run bot -- 60 climb --seed=1   # the balance bot itself: 60 scripted runs; prints contracts reached and wins
 ```
 
+To let Thomas try something before it goes live, push it on a branch: Cloudflare Pages builds it at
+`https://<branch>.wingnut-circus.pages.dev`. Give the branch a version with a `-` (like `0.17.0-parts`): such preview
+builds read cloud saves but never write them (`PREVIEW` in ui/core.js).
+
 Other commands (itch build, game server deploy) are in `docs/design-notes.md` under Commands and hosting.
 
 ## Rules that must never break

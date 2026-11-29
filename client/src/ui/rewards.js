@@ -2,7 +2,7 @@
 import { drawPart } from '../art.js';
 import { decalURL } from '../decals.js';
 import { townOf } from '../fiction.js';
-import { BOONS, boonDesc, isRare, openPack, partName, pickBoon, pickStart } from '../sim.js';
+import { BOONS, boonDesc, openPack, partName, pickBoon, pickStart, rarePart } from '../sim.js';
 import { $, ICON, R, buzz, persist, reduceMotion, sfx, sheet, ui, veil } from './core.js';
 import { renderHangar, setTab } from './hangar.js';
 import { openLibrary } from './library.js';
@@ -38,7 +38,7 @@ export function showBoons(){
 // every contract starts with packs to open: shake, tear the top off, burst, the part pops out and flies to the tray
 export const BIG={};
 export function bigIcon(t){if(!BIG[t]){const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d');g.translate(120,120);g.scale(210,210);drawPart(g,t,.33,{frac:1,lw:.035});BIG[t]=c.toDataURL()}return BIG[t]}
-export const isEngine=t=>t==='prop'||t==='rocket'||isRare(t); // gold rays for engines and every rare part
+export const isEngine=t=>t==='prop'||t==='rocket'||rarePart(t); // gold rays for engines and every rare part
 // the packet is two copies of one face: the cap above a jagged tear line and the body below it, so it looks whole until torn
 export const PW=178,PH=164,CAP=34,TEAR=3;
 export const zig=(n,y0,y1)=>Array.from({length:n+1},(_,i)=>`${PW*i/n}px ${i%2?y1:y0}px`);
@@ -65,7 +65,7 @@ export function dealPack(){
   const P=R().packs,left=P.length;
   pkStage.className='pk-stage';
   pkStage.innerHTML=`<div class="pk-rays"><i></i></div><div class="pk-glow"></div>
-    <div class="pk-pile">${Array.from({length:Math.min(2,left-1)},(_,i)=>`<div class="pk-back">${packLayers(isRare(P[i+1]))}</div>`).join('')}<button class="pack" type="button" aria-label="${isRare(P[0])?'Open rare pack':'Open pack'}">${packLayers(isRare(P[0]))}</button></div>
+    <div class="pk-pile">${Array.from({length:Math.min(2,left-1)},(_,i)=>`<div class="pk-back">${packLayers(rarePart(P[i+1]))}</div>`).join('')}<button class="pack" type="button" aria-label="${rarePart(P[0])?'Open rare pack':'Open pack'}">${packLayers(rarePart(P[0]))}</button></div>
     <div class="pk-reveal" hidden><img alt=""><h3></h3><small></small></div>
     <span class="pk-hint">TAP</span><div class="pk-flash"></div>`;
   anim(pkStage.querySelector('.pk-pile'),[{transform:'translateY(-60px) scale(.8)',opacity:0},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,1.5,.4,1)'});
