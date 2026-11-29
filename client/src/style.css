@@ -212,7 +212,9 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .tk-need svg{width:12px;height:12px}
 .tk-stub small{font-size:11px;font-weight:900;line-height:1.15}
 .tk-stub small:empty{display:none}
-.tk-stub.ok{color:var(--good)}
+/* target reached: the check takes the flag's place, on one line with its label */
+.tk-stub.ok{color:var(--good);flex-direction:row;align-items:center;gap:4px;white-space:nowrap}
+.tk-stub.ok svg{display:none}
 /* fuel: a striped ribbon with the level in it; red tabs where a DROP cuts the fuel (the part the next drop takes is
    hatched), Frugal's ink mark at 30% */
 .fuel{position:relative;width:220px;height:22px}
