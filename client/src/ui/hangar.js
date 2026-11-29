@@ -4,7 +4,7 @@ import { drawPart } from '../art.js';
 import { townOf } from '../fiction.js';
 import { initGuide, openGuide } from '../guide.js';
 import {
-  COCKPIT, COLS, CONTRACTS, DIRS, FLIGHTS, G0, GIMBAL, PALETTE, RARE, ROWS, SOCK, WEATHER,
+  COLS, CONTRACTS, DIRS, FLIGHTS, G0, GIMBAL, PALETTE, PARTS, RARE, ROWS, SOCK, WEATHER,
   balanceOf, baseOf, isOnline, isRare, linkage, makeCraft, modSlots, partName, quotaFor, severity, weatherOf,
 } from '../sim.js';
 import { MAP, MAP_TOWNS, MAP_TOWNS_WIDE, MAP_WIDE, wideMap } from '../troupe.js';
@@ -26,7 +26,7 @@ export const cellIcon=p=>p.type==='cockpit'&&ui.slot==='online'&&ROOM?kinIcon(ki
 export let armClear=false, clearTimer=0;
 export const owned=t=>R().inv[t]||0, usedN=t=>R().cells.filter(x=>keyOf(x)===t).length, left=t=>Math.max(0,owned(t)-usedN(t));
 // the palette: the six parts, then any rare variants you own
-export const palette=()=>[...PALETTE,...Object.keys(RARE).map(k=>k+'+').filter(k=>owned(k)||usedN(k))];
+export const palette=()=>[...PALETTE.filter(t=>!PARTS[t].extra||owned(t)||usedN(t)),...Object.keys(RARE).map(k=>k+'+').filter(k=>owned(k)||usedN(k))];
 export function openHangar(){
   const r=R();if(!r){show('title');renderTitle();return}
   show('hangar');
@@ -177,7 +177,8 @@ export function renderBuild(){
     if(off!=null)ov+=`<g class="col"><line x1="${cx+off}" y1="${cy-.55}" x2="${cx+off}" y2="${cy+.1}"/><path d="M${cx+off-.14} ${cy-.4}L${cx+off} ${cy-.62}L${cx+off+.14} ${cy-.4}Z"/></g>`;
     ov+=`<g class="com"><ellipse cx="${cx}" cy="${cy}" rx=".17" ry=".17" class="c0"/><path d="M${cx} ${cy}L${cx+.17} ${cy}A.17 .17 0 0 1 ${cx} ${cy+.17}Z M${cx} ${cy}L${cx-.17} ${cy}A.17 .17 0 0 1 ${cx} ${cy-.17}Z" class="c1"/></g>`}
   const w=curWx();
-  const warns=[];if(K.loose)warns.push(plural(K.loose,'loose part'));if(K.blocked)warns.push(K.blocked+' blocked engine'+(K.blocked>1?'s':''));
+  const bEng=K.parts.filter(p=>p.blocked&&p.type!=='nose').length,bNose=K.blocked-bEng;
+  const warns=[];if(K.loose)warns.push(plural(K.loose,'loose part'));if(bEng)warns.push(bEng+' blocked engine'+(bEng>1?'s':''));if(bNose)warns.push('nose cone blocked');
   if(offLine(K.propLine))warns.push('propeller off-center');if(offLine(K.rocketLine))warns.push('rocket off-center');
   const rows=[['Mass',mul(K.m)+' t','']];
   if(off!=null)rows.push(['Balance',balTxt,balCls]);
@@ -186,6 +187,9 @@ export function renderBuild(){
   rows.push(['Fuel',mul(K.fuelMax)+(burn?` \u00b7 ${mul(K.fuelMax/burn)} s`:''),'']);
   if(n.wing)rows.push(['Lift',ratio(lift),lift>=1?'ok':'']);
   if(n.balloon)rows.push(['Balloons',ratio(bal),'']);
+  if(n.nose)rows.push(['Drag','×0.85','ok']);
+  if(n.joint)rows.push(['Stages',String(n.joint),'']);
+  if(n.banner)rows.push(['Banner','+1 coin / 500 m','']);
   bench.innerHTML=`
   <div class="card">
     <div class="row"><span class="label">Build</span><button class="ghost${armClear?' armed':''}" id="clear" type="button" ${r.cells.length<=1?'disabled':''}>${armClear?'Tap again':'Clear'}</button></div>
@@ -210,7 +214,7 @@ export let drag=null,skipClick=false;
 export const cellAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('#grid .cell'):null};
 export function bindDrag(G){
   G.onpointerdown=e=>{const b=e.target.closest('.cell');if(!b)return;const c=+b.dataset.c,r=+b.dataset.r;
-    if(c===COCKPIT.c&&r===COCKPIT.r)return;const p=R().cells.find(x=>x.c===c&&x.r===r);if(!p)return;
+    const p=R().cells.find(x=>x.c===c&&x.r===r);if(!p)return; // the cockpit can be dragged too (it swaps places), just not removed
     clearTimeout(drag&&drag.timer);
     drag={c,r,type:p.type,x0:e.clientX,y0:e.clientY,on:false,id:e.pointerId,timer:setTimeout(()=>{if(!drag)return;drag.on=true;
       b.classList.add('lift');const g=document.createElement('img');g.className='ghost-part';g.src=cellIcon(p);g.style.left=drag.x+'px';g.style.top=drag.y+'px';document.body.appendChild(g);drag.ghost=g;
@@ -227,12 +231,12 @@ export function bindDrag(G){
   G.addEventListener('contextmenu',e=>e.preventDefault());
 }
 export function moveCell(c1,r1,c2,r2){const r=R();
-  if((c2===COCKPIT.c&&r2===COCKPIT.r)||(c1===c2&&r1===r2)){renderBuild();return}
+  if(c1===c2&&r1===r2){renderBuild();return}
   const a=r.cells.find(x=>x.c===c1&&x.r===r1),b=r.cells.find(x=>x.c===c2&&x.r===r2);if(!a){renderBuild();return}
   a.c=c2;a.r=r2;if(b){b.c=c1;b.r=r1}persist();renderBuild()}
 export function placeAt(c,y){
   const r=R();
-  if(c===COCKPIT.c&&y===COCKPIT.r)return;
+  if(r.cells.some(x=>x.c===c&&x.r===y&&x.type==='cockpit'))return;
   const i=r.cells.findIndex(x=>x.c===c&&x.r===y),type=baseOf(ui.sel),rare=isRare(ui.sel);
   if(i>=0&&keyOf(r.cells[i])===ui.sel)r.cells.splice(i,1);
   else if(left(ui.sel)<=0){$('blurb').innerHTML=`<span class="warn">No ${partName(ui.sel)}${/s$/.test(partName(ui.sel))?'':'s'} left</span>`;return}

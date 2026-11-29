@@ -199,7 +199,7 @@ function offerValue(run, kind, o) {
   if (kind === 'pack') return 6;
   if (kind === 'part') {
     if (!engine && (o.t === 'prop' || o.t === 'rocket')) return o.t === 'prop' ? 100 : 90;
-    return { wing: inv('wing') < 3 ? 6 : 0, tank: inv('tank') < 3 ? 5 : 0, frame: inv('frame') < 2 ? 4 : 0, prop: inv('prop') < 2 ? 4 : 0, rocket: 0, balloon: 0 }[o.t];
+    return { wing: inv('wing') < 3 ? 6 : 0, tank: inv('tank') < 3 ? 5 : 0, frame: inv('frame') < 2 ? 4 : 0, prop: inv('prop') < 2 ? 4 : 0, rocket: 0, balloon: 0 }[o.t] || 0; // it never builds with joints, nose cones or banners
   }
   if (kind === 'tune') return { prop: inv('prop') ? 9 : 0, rocket: inv('rocket') && !inv('prop') ? 8 : 0, fuel: 8, light: 6, wing: 5, launch: 3, time: lastFlightFrac > 0.85 ? 7 : 0, balloon: 0 }[o.k];
   if (!canBuy(run, kind, o)) return 0;

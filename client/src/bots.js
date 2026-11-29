@@ -4,11 +4,11 @@
 // Each bot has a style (propeller glider, rocket climber, balloon glider) and a skill, both fixed for the whole game.
 // Builds grow every round; before each flight the bot test-flies a few pilot settings (pilot.js) and keeps the best,
 // more of them the better it is. planBot() does that work, so callers can spread it over frames.
-import { stats, weatherFx, makeCraft, craftCounts, coinSalt } from './sim.js';
+import { stats, weatherFx, makeCraft, craftCounts, coinSalt, CELL_L } from './sim.js';
 import { tunePilot, makePilot } from './pilot.js';
 
 const NAMES = ['Baron', 'Ace', 'Biscuit', 'Wobbles', 'Duchess', 'Rivets', 'Pip', 'Marigold', 'Captain Hay', 'Sprocket'];
-const T = { c: 'cockpit', f: 'frame', p: 'prop', w: 'wing', t: 'tank', r: 'rocket', b: 'balloon' };
+const T = Object.fromEntries(Object.entries(CELL_L).map(([type, l]) => [l, type]));
 // 'w21' -> a wing at (2,1); an upper-case letter is the rare variant ('W21')
 const cellsOf = (code) => code.split(' ').map((x) => { const l = x[0], rare = l !== l.toLowerCase(); const c = { type: T[l.toLowerCase()], c: +x[1], r: +x[2] }; if (rare) c.rare = 1; return c; });
 // builds per style, one per round tier, getting bigger like a player's would

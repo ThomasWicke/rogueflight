@@ -6,13 +6,13 @@ import {
   quotaFor, openPack, PACKS, FIRST_PACKS, rollTunes, thermalSeg, G0, repeats, rerollShop, applyPurchase, offerPrice, rollMods,
   isStorm, grantPacks, flightStats, MODMAX, pickBoon, rollBoons, modSlots, dailySeed, clearContract, ONLINE_TIME, SIM_DT,
   craftCounts, flightCtx, dropRemovedMods, MODS, trickVal, coinAt, coinSalt, distBonus, distMilestones, altBonus, flightCoins, landingShare,
-  kick, speedSteps, groundY, pickStart,
+  kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage,
 } from '../client/src/sim.js';
 import { makePilot } from '../client/src/pilot.js';
 import { botFlight, planBot, BUILDS, cellsOf } from '../client/src/bots.js';
 
 // 'c22 p32 w21 t23' -> cockpit at (2,2), prop at (3,2), wing at (2,1), tank at (2,3)
-const T = { c: 'cockpit', p: 'prop', r: 'rocket', t: 'tank', w: 'wing', b: 'balloon', f: 'frame' };
+const T = { c: 'cockpit', p: 'prop', r: 'rocket', t: 'tank', w: 'wing', b: 'balloon', f: 'frame', j: 'joint', n: 'nose', s: 'banner' };
 const layout = (s) => s.split(' ').map((x) => ({ type: T[x[0]], c: +x[1], r: +x[2] }));
 
 function fly(cells, { tune = {}, mods = [], wx = null, stage = 0, ctl = () => ({ pitch: 0, throttle: 1 }) } = {}) {
@@ -539,3 +539,85 @@ test('Crash Test keeps the landing bonus on a crash, its mult is capped by level
   assert.ok(frames / n > 0.12 && frames / n < 0.19, `${frames} frames of ${n}`); // weight 2 of 12.5: 16%
 });
 
+
+test('parts branch: the cockpit can stand anywhere; the craft connects from wherever it is', () => {
+  const st = stats({}, []);
+  const K = makeCraft(layout('c41 f51 p61 w40 t42'), st);
+  assert.equal(K.loose, 0);
+  assert.equal(K.counts.prop, 1);
+  // the cargo (Cargo Run) rides in the cockpit, wherever that is
+  const Kc = makeCraft(layout('c41 f51 p61 w40 t42'), { ...st, cargo: 1 });
+  const ck = Kc.parts.find((p) => p.type === 'cockpit');
+  assert.ok(Math.abs(Kc.cargoPos.x - ck.lx) < 1e-9 && Math.abs(Kc.cargoPos.y - ck.ly) < 1e-9);
+  // parts that only touch the old cockpit square (2,2) are loose now
+  assert.equal(makeCraft(layout('c41 w32'), st).loose, 1);
+});
+
+test('parts branch: DROP sheds the outermost breakaway joint and what hangs on it; fuel and speed carry on', () => {
+  const st = stats({}, []);
+  // cockpit (2,2), prop in front, wing above; behind it a joint (1,2) carrying a rocket (0,2) and a tank below the joint
+  let K = makeCraft(layout('c22 p32 w21 j12 r02 t13'), st);
+  assert.equal(K.loose, 0);
+  const S = newFlight(K, st);
+  S.vx = 50; S.vy = 5; S.fuel = K.fuelMax;
+  const fuelMax0 = K.fuelMax, m0 = K.m;
+  const out = dropStage(S, K, st);
+  assert.ok(out);
+  K = out.K;
+  assert.deepEqual(out.dropped.map((p) => p.type).sort(), ['joint', 'rocket', 'tank']);
+  assert.equal(K.counts.rocket, 0);
+  assert.equal(K.counts.joint, 0);
+  assert.equal(K.loose, 0);
+  assert.ok(K.m < m0 && K.fuelMax < fuelMax0);
+  assert.ok(S.fuel <= K.fuelMax + 1e-9, 'fuel is capped by the tanks that stay');
+  assert.equal(S.vx, 50);
+  assert.equal(S.drops, 1);
+  assert.equal(dropStage(S, K, st), null, 'no joints left: nothing to drop');
+  // two stages in a row: the joint farther from the cockpit goes first
+  const K2 = makeCraft(layout('c22 p32 w21 j12 j02 t13 t01'), st);
+  const S2 = newFlight(K2, st);
+  const a = dropStage(S2, K2, st);
+  assert.deepEqual(a.dropped.map((p) => p.type).sort(), ['joint', 'tank']);
+  assert.equal(a.K.counts.joint, 1);
+  const b = dropStage(S2, a.K, st);
+  assert.deepEqual(b.dropped.map((p) => p.type).sort(), ['joint', 'tank']);
+  assert.equal(S2.drops, 2);
+  // a flight with a drop halfway still ends, and the summary counts the drop
+  let Kf = makeCraft(layout('c22 p32 w21 j12 r02 t13'), st);
+  const Sf = newFlight(Kf, st);
+  while (!Sf.done) {
+    step(Sf, Kf, st, 1 / 240, { pitch: 0, throttle: 1, rocket: Sf.t < 3 });
+    if (Sf.t > 3 && !Sf.drops) Kf = dropStage(Sf, Kf, st).K;
+  }
+  assert.equal(summaryOf(Sf, Kf).drops, 1);
+});
+
+test('parts branch: a nose cone cuts drag only with nothing in front; a banner pays 1 coin per 500 m, at most 6', () => {
+  const st = stats({}, []);
+  assert.equal(makeCraft(layout('r12 c22 n32 w21'), st).noseDrag, 0.85);
+  assert.equal(makeCraft(layout('r12 c22 n32 f21 n31 w11'), st).noseDrag, 0.85, 'two cones still cut 15%, not 30%');
+  assert.equal(makeCraft(layout('r12 c22 n32 f42 w21'), st).noseDrag, 1, 'something in front blocks it');
+  assert.equal(makeCraft(layout('r12 c22 w21'), st).noseDrag, 1);
+  // same glide from the same push: the cone flies farther
+  const glide = (code) => { const K = makeCraft(layout(code), st), S = newFlight(K, st); S.vx = 60; S.y = 80;
+    while (!S.done) step(S, K, st, 1 / 240, { pitch: 0, throttle: 0 }); return S.x; };
+  assert.ok(glide('f12 c22 n32 w21 w11') > glide('f12 c22 f32 w21 w11'));
+  // banner coins: capped at 6 (a flight of 9 km would be 18 without the cap), only with a banner aboard
+  assert.equal(bannerCoins({ banners: 1, dist: 2600 }), 5);
+  assert.equal(bannerCoins({ banners: 2, dist: 9000 }), 6);
+  assert.equal(bannerCoins({ banners: 0, dist: 9000 }), 0);
+  assert.equal(flightCoins({}, { banners: 1, dist: 1200, landed: true, maxY: 0, maxV: 0 }), 2);
+  const K = makeCraft(layout('s12 c22 p32 w21'), st);
+  assert.equal(K.loose, 0);
+  assert.equal(summaryOf(newFlight(K, st), K).banners, 1);
+  assert.ok(glide('f12 c22 n32 w21 w11 s02') < glide('f12 c22 n32 w21 w11'), 'the banner drags');
+  // a stage that is still bolted on another way does not fall
+  const Kb = makeCraft(layout('c22 p32 w21 j12 t13 t23'), st);
+  assert.equal(dropStage(newFlight(Kb, st), Kb, st).dropped.length, 1);
+});
+
+test('parts branch: breakaway joints, nose cones and banners never come as rare parts', () => {
+  for (let i = 0; i < 3000; i++) for (const t of rollPacks(false)) assert.ok(!/^(joint|nose|banner)\+$/.test(t), t);
+  const meta = { bestStage: 8 }, run = newRun(0, meta);
+  for (let i = 0; i < 400; i++) { const sh = genShop(run, meta); if (sh.pack) assert.ok(!/^(joint|nose|banner)/.test(sh.pack.t), sh.pack.t); }
+});

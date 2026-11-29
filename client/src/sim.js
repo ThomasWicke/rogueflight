@@ -40,15 +40,21 @@ const seeded=(run,fn)=>{const prev=CUR;CUR=run;try{return fn()}finally{CUR=prev}
 
 /* ---------- parts ---------- */
 const PARTS={
-  cockpit:{name:'Cockpit',mass:1.0,price:0,mount:'all four sides',blurb:'Holds the pilot and a small fuel reserve. It stays put and works like a frame.'},
+  cockpit:{name:'Cockpit',mass:1.0,price:0,mount:'all four sides',blurb:'Holds the pilot and a small fuel reserve. Hold and drag it to move it; it works like a frame.'},
   wing:{name:'Wing',mass:0.4,price:4,mount:'left, right or bottom edge, to a frame, tank or the cockpit',blurb:'Lift grows with speed. Flies best with its lift just behind the center of mass. Useless in thin air.'},
   prop:{name:'Propeller',mass:0.7,price:5,mount:'left edge only, to a frame, tank or the cockpit, with a free square in front',blurb:'Steady thrust while fuel lasts. Needs air. Keep it level with the center of mass or it pitches the nose.'},
   rocket:{name:'Rocket',mass:0.9,price:6,mount:'top, bottom or nose edge, to a frame, tank or the cockpit, with a free square behind for the exhaust',blurb:'Hold Boost to fire. Burns 4 fuel per second and works in space. Off-center rockets flip the craft.'},
   tank:{name:'Fuel tank',mass:0.6,price:4,mount:'all four sides, and passes connections on like a frame',blurb:'Adds fuel and weight, and works as structure. Use tanks to move the center of mass.'},
   balloon:{name:'Balloon',mass:0.15,price:4,mount:'bottom edge only (the string), to a frame, tank or the cockpit',blurb:'Pulls upward where it is tied and weakens as the air thins. Bursts above 2 km.'},
   frame:{name:'Frame',mass:0.45,price:3,mount:'all four sides, and passes connections on',blurb:'Light structure. Frames, tanks and the cockpit carry connections onward; everything else must bolt to one of them.'},
+  // experimental parts (the parts branch): drop a stage, cut drag, earn coins. extra: the parts tray shows them only once owned
+  joint:{name:'Breakaway',extra:1,mass:0.3,price:4,mount:'all four sides, and passes connections on',blurb:'Structure that lets go: DROP sheds it and everything beyond it (away from the cockpit). One stage per press, the outermost first.'},
+  nose:{name:'Nose cone',extra:1,mass:0.25,price:4,mount:'left edge only, to a frame, tank or the cockpit, with nothing in front',blurb:'Drag ×0.85 for the whole craft while nothing is in front of it. One counts.'},
+  banner:{name:'Banner',extra:1,mass:0.2,price:4,mount:'right edge only (the rope), to a frame, tank or the cockpit',blurb:'A sponsor banner on a rope: +1 coin per 500 m flown, up to 6 a flight. Adds drag. One counts.'},
 };
-const PALETTE=['wing','prop','rocket','tank','balloon','frame'];
+const PALETTE=['wing','prop','rocket','tank','balloon','frame','joint','nose','banner'];
+// one letter per part type for cell codes (telemetry, ghosts, bots): 's' for the banner, since 'b' is the balloon
+const CELL_L={cockpit:'c',frame:'f',prop:'p',wing:'w',tank:'t',rocket:'r',balloon:'b',joint:'j',nose:'n',banner:'s'};
 // rare variants: same sockets and rules as the base part, one trait each. In the inventory they count as 'wing+' etc.,
 // on the bench a placed one is a normal cell with rare:1. They come from packs (RARE_CHANCE) and the shop's rare pack.
 const RARE={
@@ -272,17 +278,20 @@ function stats(tune,mods,wx){
 /* ---------- structure ---------- */
 // edges: 0 right (nose side), 1 top, 2 left (tail side), 3 bottom
 const DIRS=[[1,0],[0,-1],[-1,0],[0,1]];
-const SOCK={cockpit:[1,1,1,1],frame:[1,1,1,1],tank:[1,1,1,1],wing:[1,0,1,1],prop:[0,0,1,0],rocket:[1,1,0,1],balloon:[0,0,0,1]};
-const STRUCT={cockpit:1,frame:1,tank:1};
-function linkage(cells){
+const SOCK={cockpit:[1,1,1,1],frame:[1,1,1,1],tank:[1,1,1,1],wing:[1,0,1,1],prop:[0,0,1,0],rocket:[1,1,0,1],balloon:[0,0,0,1],joint:[1,1,1,1],nose:[0,0,1,0],banner:[1,0,0,0]};
+const STRUCT={cockpit:1,frame:1,tank:1,joint:1};
+// skip: a cell key the search must not pass through (a breakaway joint being dropped)
+function linkage(cells,skip){
   const key=(c,r)=>c+','+r, map=new Map(cells.map(x=>[key(x.c,x.r),x]));
-  const start=map.get(key(COCKPIT.c,COCKPIT.r));
+  // the cockpit can sit anywhere on the bench since the parts branch (it stood at COCKPIT, (2,2), until then)
+  const start=cells.find(x=>x.type==='cockpit');
   const seen=new Set(), joints=[];
   if(!start)return {list:[],joints,seen};
   seen.add(key(start.c,start.r));const q=[start];
   while(q.length){const p=q.pop();
     for(let e=0;e<4;e++){if(!SOCK[p.type][e])continue;const [dx,dy]=DIRS[e];const n=map.get(key(p.c+dx,p.r+dy));
       if(!n||!SOCK[n.type][(e+2)%4])continue;
+      if(skip&&key(n.c,n.r)===skip)continue;
       joints.push({c:p.c,r:p.r,e});
       const k=key(n.c,n.r);if(seen.has(k))continue;seen.add(k);if(STRUCT[n.type])q.push(n)}}
   return {list:cells.filter(x=>seen.has(key(x.c,x.r))),joints,seen};
@@ -296,11 +305,11 @@ function makeCraft(cells,st){
   let wingLift=0,balLift=0,propPow=0,fuelTanks=0,balRare=0;
   for(const c of list){const rm=c.rare?(c.type==='wing'?.7:c.type==='frame'?.5:1):1;
     const mass=PARTS[c.type].mass*st.massMul*(c.type==='frame'&&st.frameMass!=null?st.frameMass:1)*rm;const lx=c.c+.5,ly=-(c.r+.5);
-    const blocked=(c.type==='prop'&&occ.has((c.c+1)+','+c.r))||(c.type==='rocket'&&occ.has((c.c-1)+','+c.r));
+    const blocked=((c.type==='prop'||c.type==='nose')&&occ.has((c.c+1)+','+c.r))||(c.type==='rocket'&&occ.has((c.c-1)+','+c.r));
     parts.push({type:c.type,lx,ly,m:mass,blocked,gc:c.c,gr:c.r,rare:!!c.rare});m+=mass;cx+=mass*lx;cy+=mass*ly;if(!blocked)counts[c.type]=(counts[c.type]||0)+1;
     if(c.type==='wing')wingLift+=c.rare?1.3:1;else if(c.type==='balloon'){balLift+=c.rare?1.6:1;if(c.rare)balRare++}
     else if(c.type==='prop'&&!blocked)propPow+=c.rare?1.4:1;else if(c.type==='tank')fuelTanks+=c.rare?1.8:1}
-  const cg={x:COCKPIT.c+.5,y:-(COCKPIT.r+.5)};
+  const ck=list.find(x=>x.type==='cockpit')||COCKPIT, cg={x:ck.c+.5,y:-(ck.r+.5)};
   if(st.cargo){m+=st.cargo;cx+=st.cargo*cg.x;cy+=st.cargo*cg.y}
   cx/=m;cy/=m;let I=0;
   for(const p of parts){p.lx-=cx;p.ly-=cy;I+=p.m*(p.lx*p.lx+p.ly*p.ly+1/6)}
@@ -308,7 +317,8 @@ function makeCraft(cells,st){
   const n=k=>counts[k]||0;
   const wings=parts.filter(p=>p.type==='wing'), props=parts.filter(p=>p.type==='prop'&&!p.blocked), rockets=parts.filter(p=>p.type==='rocket'&&!p.blocked);
   const avg=(a,f)=>a.length?a.reduce((t,p)=>t+f(p),0)/a.length:null;
-  return {parts,m,I,cells:list,cargoPos,counts:{prop:n('prop'),rocket:n('rocket'),wing:n('wing'),tank:n('tank'),balloon:n('balloon')},
+  return {parts,m,I,cells:list,cargoPos,counts:{prop:n('prop'),rocket:n('rocket'),wing:n('wing'),tank:n('tank'),balloon:n('balloon'),joint:n('joint'),nose:n('nose'),banner:n('banner')},
+    noseDrag:n('nose')?.85:1,
     fuelMax:st.reserve+fuelTanks*st.tankFuel,loose:cells.length-list.length,
     // rare parts count for more: wing lift, balloon lift and prop power in base-part units; Zeppelin Cells burst higher
     wingLift,balLift,propPow,burstBonus:balRare&&balRare===n('balloon')?1000:0,
@@ -366,7 +376,7 @@ function step(S,K,st,dt,ctl){
   // engine pushing (decided from the last step's engines, which is what the craft is doing right now)
   const na=Math.atan2(Math.sin(S.th),Math.cos(S.th)), diving=st.dive<1&&S.vy<0&&na<-Math.PI/6&&na>-5*Math.PI/6;
   // Ground Effect: under 10 m the air cushion under the wings cuts drag
-  const drag=st.drag*(diving?st.dive:1)*(st.sail<1&&!S.propOn&&!S.rocketOn&&S.t>.5?st.sail:1)*(st.lowDrag<1&&S.y-groundY(S.x)<10?st.lowDrag:1);
+  const drag=st.drag*(diving?st.dive:1)*(st.sail<1&&!S.propOn&&!S.rocketOn&&S.t>.5?st.sail:1)*(st.lowDrag<1&&S.y-groundY(S.x)<10?st.lowDrag:1)*(K.noseDrag||1);
   // Supercharger: props pull harder while the nose points up more than 15 degrees (so it helps a craft start climbing)
   const climbK=st.supercharge>1&&na>Math.PI/12&&na<Math.PI*.6?st.supercharge:1;
   const m=K.m*light, I=K.I*light+.3*st.massMul, W=m*G0*st.grav;
@@ -401,6 +411,7 @@ function step(S,K,st,dt,ctl){
       if(st.solar&&S.y>800){const sp=st.solar*st.prop*clamp((S.y-800)/400,0,1);tx+=c*sp;ty+=s*sp}
     }
     else if(p.type==='balloon'){fy+=st.balloon*rhoBal*(p.rare?1.6:1);const bd=.004*rho*q;fx-=ux*bd;fy-=uy*bd}
+    else if(p.type==='banner'){const bd=.003*rho*q*drag;fx-=ux*bd;fy-=uy*bd} // the cloth drags like two more parts
     const pd=PAR*rho*q*drag;fx-=ux*pd;fy-=uy*pd;
     Fx+=fx+tx;Fy+=fy+ty;Ta+=rx*fy-ry*fx;Tt+=rx*ty-ry*tx;
   }
@@ -508,9 +519,35 @@ function popBalloons(S,K,st){
   x/=m;y/=m;const c=Math.cos(S.th),s=Math.sin(S.th);S.x+=x*c-y*s;S.y+=x*s+y*c;
   const K2=makeCraft(K.cells.filter(c=>c.type!=='balloon'),st);K2.fuelMax=K.fuelMax;S.popped=true;return K2;
 }
+// a breakaway joint lets go (DROP): the joint farthest from the cockpit (by bolts) goes, with everything that only hangs
+// on through it. The rest keeps its speed and spin and is rebuilt like after a balloon pop (the craft's position follows
+// the new centre of mass); fuel stays up to what the remaining tanks hold, so a stage is best dropped once its share is
+// burned. Returns {K, dropped} (dropped: the parts that fell, in the old craft's frame, for the debris) or null.
+function jointDepth(cells){
+  const key=(c,r)=>c+','+r, map=new Map(cells.map(x=>[key(x.c,x.r),x])), start=cells.find(x=>x.type==='cockpit'), d=new Map();
+  if(!start)return d;d.set(key(start.c,start.r),0);const q=[start];
+  while(q.length){const p=q.shift(),dp=d.get(key(p.c,p.r));if(!STRUCT[p.type])continue;
+    for(let e=0;e<4;e++){if(!SOCK[p.type][e])continue;const [dx,dy]=DIRS[e],n=map.get(key(p.c+dx,p.r+dy));
+      if(!n||!SOCK[n.type][(e+2)%4]||d.has(key(n.c,n.r)))continue;d.set(key(n.c,n.r),dp+1);q.push(n)}}
+  return d;
+}
+function dropStage(S,K,st){
+  const d=jointDepth(K.cells), joints=K.cells.filter(c=>c.type==='joint');if(!joints.length)return null;
+  const j=joints.reduce((a,b)=>(d.get(b.c+','+b.r)||0)>(d.get(a.c+','+a.r)||0)?b:a);
+  const keep=new Set(linkage(K.cells,j.c+','+j.r).list.map(c=>c.c+','+c.r));
+  const gone=new Set(K.cells.filter(c=>!keep.has(c.c+','+c.r)).map(c=>c.c+','+c.r));
+  const dropped=K.parts.filter(p=>gone.has(p.gc+','+p.gr));
+  let m=0,x=0,y=0;for(const p of K.parts){if(gone.has(p.gc+','+p.gr))continue;m+=p.m;x+=p.m*p.lx;y+=p.m*p.ly}
+  if(st.cargo){m+=st.cargo;x+=st.cargo*K.cargoPos.x;y+=st.cargo*K.cargoPos.y}
+  x/=m;y/=m;const c=Math.cos(S.th),s=Math.sin(S.th);S.x+=x*c-y*s;S.y+=x*s+y*c;
+  const K2=makeCraft(K.cells.filter(c=>keep.has(c.c+','+c.r)),st);
+  S.fuel=Math.min(S.fuel,K2.fuelMax);S.drops=(S.drops||0)+1;S.events.push('drop');
+  return {K:K2,dropped};
+}
 function summaryOf(S,K){return {dist:Math.max(0,S.maxX),maxY:S.maxY,maxV:S.maxV,coins:S.coins,loops:S.loops,passes:S.passes,thermals:S.thermals,
   bounces:S.bounces,mach:!!S.flags.mach,space:!!S.flags.karman,crashed:S.crashed,landed:!!S.landed,banked:!!S.banked,fuelFrac:K.fuelMax?S.fuel/K.fuelMax:0,
-  touchgos:S.touchgos||0,combos:S.combos||0,landX:S.x,t:S.t,timeout:!!S.timeout,becalmed:!!S.becalmed,impactV:S.impactV||0,hotT:S.hotT||0}}
+  touchgos:S.touchgos||0,combos:S.combos||0,landX:S.x,t:S.t,timeout:!!S.timeout,becalmed:!!S.becalmed,impactV:S.impactV||0,hotT:S.hotT||0,
+  banners:K.counts.banner||0,drops:S.drops||0}}
 
 /* ---------- scoring: distance x multipliers ---------- */
 // repeated tricks pay less each time: the n-th loop or low pass is worth 1/(1+0.5(n-1)) of the first,
@@ -585,7 +622,9 @@ function scoreFlight(f,ctx){
 /* ---------- run ---------- */
 function wpick(obj){let s=0;for(const k in obj)s+=obj[k];let r=rnd()*s;for(const k in obj){r-=obj[k];if(r<=0)return k}return Object.keys(obj)[0]}
 // frames are the weakest part: since 0.16.2 they are a less likely pack pull (weight 2, was 3: 22% of packs)
-const PART_W={frame:2,wing:3,tank:2.5,prop:2,rocket:1.5,balloon:1.5};
+const PART_W={frame:2,wing:3,tank:2.5,prop:2,rocket:1.5,balloon:1.5,joint:1.2,nose:1,banner:1};
+// only these have rare variants (RARE); a rare pull of another type is the plain part
+const PART_W_RARE=Object.fromEntries(Object.entries(PART_W).filter(([k])=>RARE[k]));
 // owned mods below MODMAX come back as upgrades, a bit less often than new mods
 function rollMods(run,meta,n,exclude){return seeded(run,()=>_rollMods(run,meta,n,exclude))}
 function _rollMods(run,meta,n,exclude){
@@ -606,7 +645,7 @@ function _rollTunes(run,n,exclude){
 function genShop(run,meta){const S=seeded(run,()=>_genShop(run,meta));note(run,'offer',...S.mods.map(o=>o.id));return S}
 function _genShop(run,meta){return {parts:[0,1,2].map(()=>({t:wpick(PART_W)})),tunes:rollTunes(run,2,[]).map(k=>({k})),mods:rollMods(run,meta,3,[]).map(id=>({id})),rerolls:0,pack:rollRarePack(run)}}
 // sometimes the shop has a rare parts pack: a guaranteed rare part of a random type (rolled now, revealed when opened)
-const rollRarePack=run=>rnd()<RARE_PACK_CHANCE?{t:wpick(PART_W)+'+'}:null;
+const rollRarePack=run=>rnd()<RARE_PACK_CHANCE?{t:wpick(PART_W_RARE)+'+'}:null;
 // a reroll is a whole new shop, sold slots included; only the mods on offer right now are kept out of the new picks
 function rerollShop(run,meta){note(run,'reroll',run.shop.rerolls);return seeded(run,()=>_rerollShop(run,meta))}
 function _rerollShop(run,meta){
@@ -687,7 +726,7 @@ const DAILY_EPOCH=Date.UTC(2026,9,11);
 const dailyNumber=(ms=Date.now())=>Math.floor((ms-DAILY_EPOCH)/86400000)+1;
 function dailySeed(n){let h=(n*2654435761)>>>0;h^=h>>>16;h=Math.imul(h,0x45d9f3b)>>>0;h^=h>>>16;return h>>>0}
 function rollPacks(first,rareOk=true){
-  if(!first){const t=wpick(PART_W);return [rareOk&&rnd()<RARE_CHANCE?t+'+':t]}
+  if(!first){const t=wpick(PART_W);return [rareOk&&RARE[t]&&rnd()<RARE_CHANCE?t+'+':t]}
   const out=first?['tank','wing',wpick({prop:PART_W.prop,rocket:PART_W.rocket}),wpick(PART_W)]:Array.from({length:PACKS},()=>wpick(PART_W));
   for(let i=out.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
   return out}
@@ -700,9 +739,11 @@ function craftCounts(cells){const l=connected(cells);const n=t=>l.filter(c=>c.ty
 function flightCtx(run){return {lv:modLevels(run),boons:run.boons,flightIdx:run.flight,cleared:run.stage,coins:run.coins,streak:run.streak||0,loopsRun:run.loopsRun||0,coinsRun:run.coinsRun||0,
   empty:Math.max(0,modSlots(run)-run.mods.length),storm:!!weatherOf(run,run.stage),tunes:Object.values(run.tune||{}).reduce((a,b)=>a+b,0),...craftCounts(run.cells)}}
 // coins the 0.12 economy mods pay for a flight: altitude and distance milestones (on a landing), top speed, tricks
+// a sponsor banner (a part, not a mod) pays +1 coin per 500 m flown, up to 6 a flight; one counts
+const bannerCoins=f=>f.banners?Math.min(6,Math.floor((f.dist||0)/500)):0;
 function flightCoins(lv,f){const v=k=>modVal(lv,k);
   return (f.landed?Math.min(v('skywriter'),altMilestones(f.maxY))+Math.min(v('mileage'),distMilestones(f.dist)):0)
-    +Math.min(v('bounty'),speedSteps(f))+Math.min(v('tipjar'),(f.loops||0)+(f.passes||0)+(f.thermals||0)+(f.touchgos||0))}
+    +Math.min(v('bounty'),speedSteps(f))+Math.min(v('tipjar'),(f.loops||0)+(f.passes||0)+(f.thermals||0)+(f.touchgos||0))+bannerCoins(f)}
 function settleFlight(run,meta,f){
   const lv=modLevels(run), has=k=>!!lv[k];
   const sc=scoreFlight(f,flightCtx(run));
@@ -752,11 +793,11 @@ function clearContract(run,meta,out={}){
 
 export {
   GIMBAL, NEUT, PAR, VAC, VAC2, C_LIGHT, G0, COLS,
-  ROWS, COCKPIT, MAXMODS, FLIGHTS, CONTRACTS, FLIGHT_TIME, clamp, PARTS, PALETTE,
+  ROWS, COCKPIT, CELL_L, MAXMODS, FLIGHTS, CONTRACTS, FLIGHT_TIME, clamp, PARTS, PALETTE,
   TUNES, tuneCost, RARITY, MODS, WEATHER, weatherFx, START, UNLOCKS,
   modUnlocked, QUOTA, quotaFor, isStorm, weatherOf, stats, DIRS,
   SOCK, STRUCT, linkage, connected, balanceOf, makeCraft, hs, groundY,
-  COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step,
+  COINSEG, COINR, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, bannerCoins,
   popBalloons, kick, summaryOf, scoreFlight, trickVal, speedSteps, wpick, PART_W, rollMods, rollTunes, genShop,
   rerollShop, priceOf, offerPrice, rerollCost, sellValue, newRun, craftCounts, flightCtx, dropRemovedMods, settleFlight,
   PACKS, FIRST_PACKS, rollPacks, grantPacks, openPack, RARE, RARE_CHANCE, RARE_PACK_PRICE, isRare, baseOf, partName,
