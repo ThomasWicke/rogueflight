@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS runs (
   cleared INTEGER,          -- contracts cleared
   endless INTEGER,
   won INTEGER,
-  data TEXT NOT NULL,       -- the run code as JSON: mods with levels, tunings, inventory, craft, weather, seed, flight log
+  data TEXT NOT NULL,       -- the run code as JSON: mods with levels, tunings, inventory, craft, weather, seed, host (since 0.19.4:
+                            --   'itch' or the page's host name; older itch rows end their version in a build date), flight log
                             --   (each flight: [contract, flight, score, distance, mult, snapshot]) and ev (buys, sells, rerolls, packs, storm rewards)
   run_id TEXT,              -- client:mode:seed; the client re-sends the run after every flight and the row is updated in place
   mode TEXT,                -- run, daily, team, elim
