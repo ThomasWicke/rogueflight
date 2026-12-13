@@ -1007,6 +1007,7 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 .buy.reroll{font-size:19px}
 .cpill{font-family:var(--display);font-weight:400;color:var(--ink);background:var(--brass);border:2px solid var(--ink);border-radius:999px;padding:0 8px 0 6px;text-shadow:none;display:inline-flex;align-items:center}
 .cpill .cn{width:.8em;height:.8em}
+.toast .cpill+.cm{margin-left:6px} /* a coin message: the two pills side by side, a little apart */
 /* shop tip: the note on top of the shop, the price tags you can afford ring (no lift: the tags are tilted) */
 .shoptip{margin:0 0 2px;text-align:center}
 @keyframes coach-ring{0%,100%{box-shadow:2px 2px 0 var(--ink)}50%{box-shadow:0 0 0 5px rgba(210,64,47,.9),2px 2px 0 var(--ink)}}
