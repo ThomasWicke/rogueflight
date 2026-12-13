@@ -87,7 +87,7 @@ export function startFlight(o={}){
   $('flight').classList.remove('watching');$('fSpec').hidden=true;
   ctl.pitch=0;ctl.boost=false;
   show('flight');setThr(1);$('thr').style.visibility=K.parts.some(p=>p.type==='rocket'||p.type==='prop')?'visible':'hidden';$('bPop').dataset.m='-';$('bDrop').dataset.m='-';save.meta.ff=false;syncAct();$('fMark').hidden=!F.ctx.lv.frugal;dropMarks(); // the throttle shows for an engine a DROP will start, too
-  $('toast').innerHTML='';$('toast').style.opacity=0;$('coinPop').style.opacity=0;syncFF();
+  $('toast').innerHTML='';$('toast').style.opacity=0;syncFF();
   // first-time tips (tips.js): UP and DOWN pulse until the first pitch input, POP and DROP until pressed
   tipDone('launch');for(const id of ['bUp','bDown','bPop','bDrop'])$(id).classList.remove('coach');
   if(!F.online&&!F.watch){F.tipCtl=tipLeft('controls');if(F.tipCtl){tipShown('controls');$('bUp').classList.add('coach');$('bDown').classList.add('coach')}
@@ -100,7 +100,9 @@ export function startFlight(o={}){
 }
 export const lerp=(a,b,t)=>a+(b-a)*t;
 export function mixHex(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
-export function toast(title,sub){F.toasts.push({title,sub});if(F.toasts.length>4)F.toasts.shift()}
+// one message at a time (0.20.3, Thomas): a new one replaces the one showing at once, so nothing stacks or jumps; every
+// coin is one too, a streak adding up ("● +3, +0.15×"). Until 0.20.3 messages queued and coins had a line of their own.
+export function toast(title,sub){if(!F)return;elT.innerHTML=`${title}${sub?`<small>${sub}</small>`:''}`;elT.style.opacity=1;F.toastT=1.3}
 export function frame(now){
   if(!F)return;
   // turning the phone mid-flight: iOS can fire 'resize' before the layout has its new size, so the canvas kept the old
@@ -139,7 +141,7 @@ export function frame(now){
         F.K=popBalloons(S,F.K,st)}}
     if(F.online){stepBots(n);sendPos(dt)}
     for(const e of S.events){
-      if(e==='coin'){{const k=F.coinT>0?(F.coinStreak||0)+2:1;$('coinPop').innerHTML=`<b class="cpill"><i class="cn"></i>+${k}</b>${cm('+'+num(k*trickVal(F.ctx,'coin'))+'×')}`;$('coinPop').style.opacity=1;F.coinPopT=1.2}F.coinStreak=(F.coinT>0?(F.coinStreak||0)+1:0);F.coinT=1.2;sfx('coin',{pitch:Math.pow(2,Math.min(12,F.coinStreak)/12)});F.coinFlash=1;for(let j=0;j<8;j++){const a=j/8*6.283;F.parts.push({x:S.x,y:S.y,vx:Math.cos(a)*7+S.vx*.6,vy:Math.sin(a)*7+S.vy*.6,life:.7,r:.22,k:'gold'})}}
+      if(e==='coin'){{const k=F.coinT>0?(F.coinStreak||0)+2:1;toast('',`<b class="cpill"><i class="cn"></i>+${k}</b>${cm('+'+num(k*trickVal(F.ctx,'coin'))+'×')}`)}F.coinStreak=(F.coinT>0?(F.coinStreak||0)+1:0);F.coinT=1.2;sfx('coin',{pitch:Math.pow(2,Math.min(12,F.coinStreak)/12)});F.coinFlash=1;for(let j=0;j<8;j++){const a=j/8*6.283;F.parts.push({x:S.x,y:S.y,vx:Math.cos(a)*7+S.vx*.6,vy:Math.sin(a)*7+S.vy*.6,life:.7,r:.22,k:'gold'})}}
       else if(e==='bounce')dust(S.x,S.y-1,8);
       else if(e==='loop')F.loopT=performance.now()/1000,F.cheer=1,sfx('loop'),sfx('cheer',{intensity:.5}),toast('Loop',nth(S.loops,trickVal(F.ctx,'loop')));
       else if(e==='pass')F.cheer=1,sfx('pass'),toast('Low pass',nth(S.passes,trickVal(F.ctx,'pass')));
@@ -373,11 +375,7 @@ export function hud(dt){
   elS.style.color=F.coinFlash>0?'#ffb020':'';F.coinFlash=Math.max(0,F.coinFlash-dt*3);
   {const fr=K.fuelMax?clamp(S.fuel/K.fuelMax,0,1):0;elF.style.width=(fr*100).toFixed(1)+'%';const p=Math.round(fr*100)+'%';if(elFP.textContent!==p)elFP.textContent=p}
   F.toastT-=dt;
-  // every coin says what it is worth on its own line, a streak adding up (0.20, Thomas), so it never queues behind the stunt toasts
-  if(F.coinPopT>0){F.coinPopT-=dt;const cp=$('coinPop');if(F.coinPopT<=0)cp.style.opacity=0;
-    // the coin line sits right under the message showing now, or in its place when there is none, so they never overlap
-    else{const on=elT.style.opacity==='1'&&elT.textContent;cp.style.top=(on?elT.offsetTop+elT.offsetHeight+6:elT.offsetTop)+'px'}}
-  if(F.toastT<=0){if(F.toasts.length){const t=F.toasts.shift();elT.innerHTML=`${t.title}${t.sub?`<small>${t.sub}</small>`:''}`;elT.style.opacity=1;F.toastT=1.3}else elT.style.opacity=0}
+  if(F.toastT<=0)elT.style.opacity=0;
 }
 export function finish(){
   cancelAnimationFrame(raf);

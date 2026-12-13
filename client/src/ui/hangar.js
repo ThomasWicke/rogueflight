@@ -196,7 +196,9 @@ export function renderBuild(){
   $('shift').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)shiftAll(+b.dataset.dx,+b.dataset.dy)};
   if($('pickDel'))$('pickDel').onclick=()=>{if(ui.pick)removeCell(ui.pick.c,ui.pick.r)};
   // first-time tips: the tray pulses on an empty bench, LAUNCH once something on the plane flies (tips.js)
-  if(r.cells.length<=1&&tipLeft('tray'))$('pal').querySelectorAll('button').forEach(b=>{if(left(b.dataset.t)>0)b.classList.add('coach')});
+  // the tray tip: the parts with copies left pulse, and the pilot's note hangs from the wing (first in the tray, in every run)
+  if(r.cells.length<=1&&tipLeft('tray')){$('pal').querySelectorAll('button').forEach(b=>{if(left(b.dataset.t)>0)b.classList.add('coach')});
+    const w=$('pal').querySelector('button[data-t="wing"]')||$('pal').querySelector('button');if(w)w.insertAdjacentHTML('beforeend','<em class="btip down traytip" aria-hidden="true">Drag parts onto the grid</em>')}
   $('launch').classList.toggle('coach',r.phase==='contract'&&!!(n.wing||n.balloon||n.prop||n.rocket)&&!K.loose&&tipLeft('launch'));
   $('clear').onclick=()=>{if(!armClear){armClear=true;renderBuild();clearTimeout(clearTimer);clearTimer=setTimeout(()=>{armClear=false;if(R())renderBuild()},3000);return}
     armClear=false;r.cells=r.cells.filter(x=>x.type==='cockpit');persist();renderBuild()};
@@ -215,7 +217,7 @@ function shiftAll(dx,dy){const r=R();if(!canShift(r.cells,dx,dy))return;for(cons
 // the line under the tray: what the selected (or tapped) part does; on an empty bench, how to start
 function blurbPart(r){
   const p=ui.pick&&r.cells.find(x=>x.c===ui.pick.c&&x.r===ui.pick.r),t=ui.sel||(p&&keyOf(p));
-  if(!t)return r.cells.length<=1?'<span class="phint">Drag parts onto the grid</span>':'';
+  if(!t)return r.cells.length<=1&&!tipLeft('tray')?'<span class="phint">Drag parts onto the grid</span>':''; // with the tip on, the note hangs from the wing instead
   const b=baseOf(t);
   return `<span class="pdesc"><b>${partName(t)}</b> ${isRare(t)?RARE[b].d:PARTS[b].d}</span>${p&&p.type!=='cockpit'&&!ui.sel?'<button class="ghost tiny" id="pickDel" type="button">Remove</button>':''}`}
 export function bindDrag(G,P){
