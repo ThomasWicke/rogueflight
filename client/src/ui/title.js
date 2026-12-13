@@ -2,7 +2,7 @@
 import { drawPart } from '../art.js';
 import { townOf } from '../fiction.js';
 import { openGuide } from '../guide.js';
-import { CONTRACTS, ceilingRules, newRun, skillLeft, skillPoints, targetBoost } from '../sim.js';
+import { CONTRACTS, ceilingRules, newRun, skillLeft, targetBoost } from '../sim.js';
 import { CARD } from '../troupe.js';
 import {
   $, esc, fmt, homeURL, persist, plural, reduceMotion, reportRun, save, show, ui,
@@ -40,8 +40,9 @@ export function renderTitle(){
   }
   // the games, then you (on landscape screens all cards sit in one column beside a big logo, style.css)
   // skills (0.21, Thomas picked option B of three): a card of its own right under the run card, so the points badge and its
-  // pulse are on the first screen both ways (in the profile card they sat a screen or more below); hidden until the first run
-  if(m.runs||skillPoints(m))h+=`<div class="card skcard"><div class="row"><span class="label">Skills</span><button class="ghost skbtn${skillsSpendable()?' coach':''}" id="skBtn" type="button">Skill tree${skillLeft(m)?`<b class="skbadge"><i class="skstar">★</i>${skillLeft(m)}</b>`:''}</button></div>${skillMini(m)}</div>`;
+  // pulse are on the first screen both ways (in the profile card they sat a screen or more below); shown from the very
+  // start, points or not (0.21.1, Thomas), so a new player sees there is something to earn
+  h+=`<div class="card skcard"><div class="row"><span class="label">Skills</span><button class="ghost skbtn${skillsSpendable()?' coach':''}" id="skBtn" type="button">Skill tree${skillLeft(m)?`<b class="skbadge"><i class="skstar">★</i>${skillLeft(m)}</b>`:''}</button></div>${skillMini(m)}</div>`;
   h=`<div class="tcol tgames">${h}`+dailyCard()+roomCard();
   h+=`<div class="row2"><button class="ghost howto" id="howto" type="button">How to play</button><button class="ghost" id="libBtn" type="button">Mods library</button></div>`;
   h+=`</div><div class="tcol tme"><div class="card"><span class="label">Profile</span>
@@ -56,7 +57,7 @@ export function renderTitle(){
   $('titleBody').innerHTML=h;
   startTitleScene();
   $('howto').onclick=openGuide;
-  if($('skBtn'))$('skBtn').onclick=showSkills;
+  $('skBtn').onclick=showSkills;
   $('libBtn').onclick=()=>openLibrary();
   bindModeCards();
   {const hb=$('histBtn');if(hb)hb.onclick=showHistory}
