@@ -154,8 +154,14 @@ export const wxIcon=id=>WXI[id]?`<svg class="wxi" viewBox="0 0 24 24" aria-hidde
 export function wxLine(id,s){return `<div class="wx"><b>${WEATHER[id].name}</b>${WEATHER[id].d(s)}</div>`}
 // iOS home-screen apps can keep the portrait 100dvh after the phone turns, so sheets sized from it ran off a landscape
 // screen: measure the height instead (--app-h; the CSS falls back to 100dvh)
-export const setAppH=()=>document.documentElement.style.setProperty('--app-h',window.innerHeight+'px');setAppH();
-window.addEventListener('resize',setAppH);window.addEventListener('orientationchange',()=>{setAppH();setTimeout(setAppH,350)});if(window.visualViewport)visualViewport.addEventListener('resize',setAppH);
+// innerHeight can lag as well: right after a turn it may still be the upright height (0.21.2, Thomas: the sideways hangar's
+// grid came out as tall as an upright screen, five columns wide and off the bottom). Sideways no screen is taller than the
+// phone's short side, so the height is capped by it there, and it is measured again a few times after a turn.
+const LAND=matchMedia('(orientation:landscape)');
+export const setAppH=()=>{let h=window.innerHeight;const s=Math.min(screen.width||h,screen.height||h);if(LAND.matches&&s>0)h=Math.min(h,s);
+  document.documentElement.style.setProperty('--app-h',h+'px')};setAppH();
+window.addEventListener('resize',setAppH);LAND.addEventListener('change',setAppH);
+window.addEventListener('orientationchange',()=>{setAppH();for(const t of [150,350,700,1200])setTimeout(setAppH,t)});if(window.visualViewport)visualViewport.addEventListener('resize',setAppH);
 export const reduceMotion=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 // sound hook: the audio module plugs in here (audio.js); every call is optional so the game runs silent without it
 export let AUDIO=audio, DECAL=decalURL, ART={drawParachute};
