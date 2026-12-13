@@ -11,7 +11,7 @@ npm run bot -- 20 climb --seed=1   # policies: climb (default), hands, smart; --
                                    #   --storm=<weather id>|none forces one storm onto contracts 3, 6, 8; --ceiling=N
 npm run preview      # serve dist/ (the service worker only registers in production builds)
 npm run build:itch   # itch.io HTML5 build -> wingnutcircus-itch.zip (relative paths, no service worker; telemetry and invite links point to HOME in ui/core.js)
-ITCH_USER=<name> npm run itch:push   # build and upload to itch.io with butler (needs `butler login` once); Thomas does this himself
+npm run itch:push    # build and upload to itch.io with butler, part of every release since 0.21.6 (needs `butler login` once; butler comes from broth.itch.zone, Homebrew's `butler` is a different app)
 npx wrangler deploy --config server/wrangler.toml   # deploy the game server (daily leaderboard, live rooms, accounts)
 ```
 

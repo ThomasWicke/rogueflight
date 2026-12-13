@@ -76,11 +76,14 @@ Other commands (itch build, game server deploy) are in `docs/design-notes.md` un
 6. Cloudflare Pages builds in about a minute. Check it is live:
    `curl -s https://wingnut-circus.com | grep -o '/assets/index-[^"]*\.js'`, then
    `curl -s https://wingnut-circus.com/assets/index-XXXX.js | grep -c '0.13.4'` (with the file name and new version).
-7. Tell Thomas what changed and what is live. Say plainly what you could not test (for example on a real iPhone).
+7. Once the website is live, upload the same version to itch: `npm run itch:push` (builds and uploads with butler; Thomas
+   asked for this with every release, 2026-12-13). Check with `butler status thomas-wicke/wingnut-circus:html5`. If it
+   says the login is missing, ask Thomas to run `butler login`. Not for preview branches.
+8. Tell Thomas what changed and what is live. Say plainly what you could not test (for example on a real iPhone).
    If you skipped a step of this checklist or of a recipe, write "skipped" and why. Never give a reason about the code
    ("the bot can't measure this", "this can't overflow") that you haven't checked.
 
-Never suggest itch.io uploads; Thomas does those himself when he wants. The website is the channel.
+The website is the main channel; itch only gets the same build. Don't suggest devlogs or other itch work.
 
 ## File map
 
