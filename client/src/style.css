@@ -1041,3 +1041,11 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 
 /* the poster lies over the build card, so the "3 flights" note is not covered by the plane-shift arrows sideways */
 #cstrip.poster{z-index:2} /* below the pop-ups (veil 5): the screens do not stack on their own */
+
+/* desktop (0.20.5, Thomas): pop-ups 20% wider than on phones. At the end of the file so it wins over each sheet's own width. */
+@media (min-width:900px) and (min-height:600px){
+  .sheet{max-width:552px}
+  .sheet.joinsheet{max-width:384px}
+  .soundsheet{max-width:456px}
+  .drawer:not(.docked) .dr-panel{max-width:624px}
+}
