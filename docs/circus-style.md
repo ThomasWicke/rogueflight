@@ -58,6 +58,13 @@ uncommon = tin plate (rounded rect with rivets), rare = enamel badge (shield/cir
 ## UI materials
 - **Poster card:** paper fill, 2.5 px ink outline, 4 px solid ink offset shadow (down-right), radius 6 px.
 - **Big button:** red fill, paper text in Bowlby One, ink outline, ink drop shadow 0 4px; pressed moves down 3 px.
+- **Buttons by role (0.20):** the shape says what a button does. *Go* (moves the game on: LAUNCH, Start run, Continue,
+  Play daily, Create room) is a pill, red for the main one on a screen, paper for the others. *Interface* (open, close,
+  settings: Done, How to play, Next in the guide) is a paper rectangle, never red. *Pay or pick* is the brass price tag.
+  *Icons and flight controls* are circles. LAUNCH keeps capitals; every other button is sentence case. Separators in UI
+  text are commas, never " · ".
+- **Pilot's notes (tips):** a mustard sticky note in Caveat, tilted and gently bobbing, with a pointer; pulses on a
+  control are a red ring.
 - **Wood:** plank backgrounds for the barn/workbench (horizontal planks, subtle grain).
 - **Texture:** a faint halftone and paper grain over paper surfaces; never over the physics overlay.
 - Uppercase tracked labels are rare (one per screen at most).

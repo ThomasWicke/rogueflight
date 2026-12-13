@@ -96,6 +96,7 @@ client/src/ui/hangar.js  hangar: drawer docking and tabs, poster, route (storms 
 client/src/ui/shop.js    the drawer's contents: shop (buy, reroll) and your mods (sell, log)
 client/src/ui/rewards.js starting pick of a new run, storm reward picker, the parts packs (bundle, one tap opens all)
 client/src/ui/library.js mods library drawer
+client/src/ui/tips.js    first-time tips for new players, all in one list (TIPS); counts in save.meta.tips
 client/src/ui/flight.js  flight screen: input, frame loop (steps the sim), drawing, HUD, end of flight
 client/src/ui/results.js score tally after a flight, run won / run over sheets
 client/src/ui/daily.js   daily and random puzzles, leaderboard
@@ -128,7 +129,8 @@ docs/                    design notes, recipes, style guide, security, concept a
 - The other modules import each other freely (circular imports are fine) **as long as their top-level code only
   declares things and binds their own buttons**. Never call another screen module's function at load time.
 - Shared screen state lives in the `ui` object in core: `ui.slot` (which run is shown: `'run'`, `'daily'` or
-  `'online'`), `ui.tab` (`'build'`, `'shop'`, `'mods'`), `ui.sel` (selected part), `ui.armAbandon`, `ui.armSell`.
+  `'online'`), `ui.tab` (`'build'`, `'shop'`, `'mods'`), `ui.sel` (tray part selected for placing, null when none), `ui.pick`
+  (placed part last tapped), `ui.armAbandon`, `ui.armSell`.
   An imported `let` cannot be assigned from another module, so shared values that change go into `ui`; the current
   flight `F` is changed only inside flight.js (`dropFlight()` clears it), room state `ROOM`/`NET` only inside rooms.js.
 - `R()` is the run being shown (`save[ui.slot]`). After changing it, call `persist()` (saves locally and to the cloud
