@@ -653,10 +653,10 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 .avatar{width:56px;height:56px;border-radius:50%;background:var(--red);border:var(--ol) solid var(--ink);box-shadow:2px 2px 0 var(--ink);flex:none}
 .pname{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
 .pname strong{font-family:var(--display);font-size:20px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.icon{flex:none;width:36px;height:36px;display:grid;place-items:center;padding:0;background:var(--canvas);color:var(--ink);border:2px solid var(--ink);border-radius:50%;box-shadow:0 3px 0 var(--ink)}
+.icon{flex:none;width:36px;height:36px;display:grid;place-items:center;padding:0;background:none;color:var(--ink);border:0;box-shadow:none} /* bare icon on the home screen (Thomas: no circle) */
 .pname .icon{width:30px;height:30px;background:none;border:0;box-shadow:none;color:var(--muted)}
 .icon svg{width:20px;height:20px}
-.icon:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.icon:active{transform:scale(.9)}
 
 /* phones: the title's card groups simply stack */
 .tcol{display:grid;gap:16px;align-content:start}
@@ -999,3 +999,40 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 /* consistency pass (0.20): everything you can press moves when pressed */
 .pal button:active{transform:translateY(2px);box-shadow:0 0 0 var(--ink)}
 .seg button:active,.spec button:active,.qm:active{transform:translateY(1px)}
+
+/* button roles (0.20, Thomas): the shape says what a button does.
+   go (moves the game on) = pill: red for the main one on a screen, paper (.alt) for the others;
+   interface (open, close, settings) = paper rectangle, never red (.big.ui, .ghost);
+   pay or pick = brass price tag (.buy); icons and flight controls = circle */
+.big{border-radius:999px}
+.big.ui{border-radius:8px;background:var(--paper);color:var(--ink);text-shadow:none}
+.big.ui:disabled{background:var(--paper2);color:var(--muted)}
+.buy.reroll{font-size:19px}
+/* the coin line: a brass coin pill beside the teal multiplier pill */
+.coinpop{display:flex;justify-content:center;gap:6px}
+.cpill{font-family:var(--display);font-weight:400;color:var(--ink);background:var(--brass);border:2px solid var(--ink);border-radius:999px;padding:0 8px 0 6px;text-shadow:none;display:inline-flex;align-items:center}
+.cpill .cn{width:.8em;height:.8em}
+/* shop tip: the note on top of the shop, the price tags you can afford ring (no lift: the tags are tilted) */
+.shoptip{margin:0 0 2px;text-align:center}
+@keyframes coach-ring{0%,100%{box-shadow:2px 2px 0 var(--ink)}50%{box-shadow:0 0 0 5px rgba(210,64,47,.9),2px 2px 0 var(--ink)}}
+.buy.coach{animation:coach-ring 1.1s ease-in-out infinite}
+/* shop tip: the note on top of the shop, the price tags you can afford ring (no lift: the tags are tilted) */
+.shoptip{margin:0 0 2px;text-align:center}
+@keyframes coach-ring{0%,100%{box-shadow:2px 2px 0 var(--ink)}50%{box-shadow:0 0 0 5px rgba(210,64,47,.9),2px 2px 0 var(--ink)}}
+.buy.coach{animation:coach-ring 1.1s ease-in-out infinite}
+
+/* home screen: Abandon run is a text link, not a button box (0.20, Thomas); the second tap confirms in red */
+.textlink{display:block;margin:0 auto;background:none;border:0;padding:4px 8px;font:inherit;font-size:13px;font-weight:900;color:var(--muted);text-decoration:underline;text-underline-offset:3px;width:auto}
+.textlink.armed{color:var(--red)}
+.joinrow input::placeholder{letter-spacing:.08em;font-size:13px;color:var(--muted)}
+/* the shop tip as a pilot's note on the Shop button: under the docked Shop tab, above the Shop button upright */
+#tShop,#dtShop{position:relative;overflow:visible}
+.btip{position:absolute;left:50%;z-index:6;pointer-events:none;font:600 20px/1.05 var(--hand);color:var(--ink);background:var(--brass);border:2px solid var(--ink);border-radius:4px;
+  padding:3px 11px 5px;box-shadow:3px 3px 0 var(--ink);white-space:nowrap;text-transform:none;letter-spacing:0;animation:tipbob 2.4s ease-in-out infinite}
+.btip.down{top:calc(100% + 10px);margin-left:-60px}
+.btip.up{bottom:calc(100% + 12px);left:-4px}
+.btip::before{content:"";position:absolute;width:12px;height:12px;background:var(--brass);transform:rotate(45deg)}
+.btip.down::before{top:-8px;left:52px;border-left:2px solid var(--ink);border-top:2px solid var(--ink)}
+.btip.up::before{bottom:-8px;left:22px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+@media (prefers-reduced-motion: reduce){.btip{animation:none;transform:rotate(-2deg)}}
+.joinrow[hidden]{display:none}

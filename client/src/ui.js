@@ -30,7 +30,7 @@ function soundSheet(){const v=audio.volumes,pct=x=>Math.round(x*100);sheet.class
     <label class="vrow"><span>Music</span><input type="range" id="vMusic" min="0" max="100" step="5" value="${pct(v.music)}"></label>
     <label class="vrow"><span>Effects</span><input type="range" id="vSfx" min="0" max="100" step="5" value="${pct(v.sfx)}"></label>
     <button class="ghost" id="vMute" type="button" aria-pressed="${audio.muted}">${audio.muted?'Turn sound on':'Mute'}</button>
-    <button class="big" id="vDone" type="button">Done</button>`;
+    <button class="big ui" id="vDone" type="button">Done</button>`;
   veil.hidden=false;
   $('vMusic').oninput=e=>audio.setVolumes({music:e.target.value/100});
   $('vSfx').oninput=e=>audio.setVolumes({sfx:e.target.value/100});$('vSfx').onchange=()=>sfx('coin');

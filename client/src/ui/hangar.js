@@ -16,7 +16,7 @@ import { startFlight } from './flight.js';
 import { showRunOver, showVictory } from './results.js';
 import { showBoons, showPacks, showStart } from './rewards.js';
 import { ROOM, kinOf, me, readyLabel, roomStrip, showRoomOver, toggleReady } from './rooms.js';
-import { renderMods, renderShop } from './shop.js';
+import { renderMods, renderShop, shopTip } from './shop.js';
 import { renderTitle } from './title.js';
 import { TIPS, tipDone, tipLeft } from './tips.js';
 
@@ -83,7 +83,7 @@ export function routeStrip(r){
 export function showStorms(r){
   const storms=[];for(let i=r.stage;i<CONTRACTS;i++){const w=weatherOf(r,i);if(w)storms.push(`<span><b>${i+1}</b>${wxIcon(w)}${WEATHER[w].name}: ${WEATHER[w].d(severity(r,i))}</span>`)}
   sheet.className='sheet';
-  sheet.innerHTML=`<span class="label">Storms ahead</span><div class="tstorms">${storms.join('')||'<span>None</span>'}</div><button class="big" type="button" id="stormsOk">Done</button>`;
+  sheet.innerHTML=`<span class="label">Storms ahead</span><div class="tstorms">${storms.join('')||'<span>None</span>'}</div><button class="big ui" type="button" id="stormsOk">Done</button>`;
   veil.hidden=false;$('stormsOk').onclick=()=>{veil.hidden=true};
 }
 export function forecast(r){const out=[];for(let i=r.stage+1;i<CONTRACTS;i++){const w=weatherOf(r,i);if(w)out.push(`<span title="${WEATHER[w].d(severity(r,i))}"><b>${i+1}</b>${wxIcon(w)}${WEATHER[w].name}</span>`)}
@@ -111,6 +111,8 @@ export function renderHangar(){
   $('hCeil').textContent='Difficulty '+r.level;$('hCeil').hidden=!r.level;
   $('hCoins').textContent=fmt(r.coins);
   $('tShop').classList.toggle('fresh',r.phase==='shop');
+  {const tip=shopTip(r);for(const id of ['tShop','dtShop']){const b=$(id);b.querySelector('.btip')?.remove();b.classList.toggle('coach',tip);
+    if(tip)b.insertAdjacentHTML('beforeend',`<span class="btip ${id==='tShop'?'up':'down'}" aria-hidden="true">${TIPS.shop.t}</span>`)}}
   $('tModsL').textContent=`Mods ${r.mods.length}/${modSlots(r)}`;
   $('dtMods').textContent=`Mods ${r.mods.length}/${modSlots(r)}`;$('dtShop').classList.toggle('fresh',r.phase==='shop');
   renderStrip();

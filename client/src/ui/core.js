@@ -171,4 +171,4 @@ export function confetti(){
     c.animate([{transform:'translate(0,-20px) rotate(0)',opacity:1},{transform:`translate(${dx}px,${window.innerHeight*.9}px) rotate(${rot}deg)`,opacity:.9}],{duration:d,delay:Math.random()*300,easing:'cubic-bezier(.3,.6,.5,1)',fill:'forwards'})}
   setTimeout(()=>box.remove(),3200);
 }
-export function notice(msg){sheet.className='sheet';sheet.innerHTML=`<p class="note">${esc(msg)}</p><button class="big" id="nOk" type="button">Done</button>`;veil.hidden=false;$('nOk').onclick=()=>{veil.hidden=true}}
+export function notice(msg){sheet.className='sheet';sheet.innerHTML=`<p class="note">${esc(msg)}</p><button class="big ui" id="nOk" type="button">Done</button>`;veil.hidden=false;$('nOk').onclick=()=>{veil.hidden=true}}

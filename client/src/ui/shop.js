@@ -9,10 +9,16 @@ import { dbody, owned, renderHangar, setTab } from './hangar.js';
 import { openLibrary } from './library.js';
 import { showPacks } from './rewards.js';
 import { endRun } from './title.js';
+import { tipDone, tipLeft } from './tips.js';
 
 // L: the level shown (description and pips); up: shown as an upgrade offer
 export const pips=L=>`<span class="lvp" aria-label="Level ${L} of ${MODMAX}">${Array.from({length:MODMAX},(_,i)=>`<i class="${i<L?'on':''}"></i>`).join('')}</span>`;
 export function modCard(id,btn,L,up){const M=MODS[id];L=L||1;return `<div class="offer ${M.r}">${DECAL?`<img class="decal" alt="" src="${DECAL(id,96,L)}">`:`<div class="glyph ${M.r}" aria-hidden="true">${M.name[0]}</div>`}<div><span class="rar r-${M.r}">${up?'<b class="upg">Upgrade</b>, ':''}${RARITY[M.r].name}, ${M.tag}</span><h3>${M.name} ${pips(L)}<button class="qm" type="button" data-lib="${id}" aria-label="How ${M.name} works">?</button></h3><p>${tint(modDesc(id,L))}</p></div>${btn}</div>`}
+// the third hangar tip (tips.js, Thomas): from the first return to the hangar after a flight, while something in the shop
+// is affordable, until the first purchase
+export const shopTip=r=>{if(!r||r.phase!=='contract'||!(r.flight>0||r.stage>0)||!tipLeft('shop')||!r.shop)return false;const S=r.shop;
+  const can=(kind,o)=>!o.sold&&offerPrice(r,kind,o)<=r.coins&&canBuy(r,kind,o);
+  return S.parts.some(o=>can('part',o))||S.tunes.some(o=>can('tune',o))||S.mods.some(o=>can('mod',o))||!!(S.pack&&can('pack',S.pack))};
 export function renderShop(){
   const r=R();
   if(!r.shop){r.shop=genShop(r,metaOf(r));persist()}
@@ -30,7 +36,7 @@ export function renderShop(){
   <div class="card"><span class="label">Parts</span><div class="offers">${parts}</div></div>
   <div class="card"><span class="label">Tuning</span><div class="offers">${tunes}</div></div>
   <div class="card"><div class="row"><span class="label">Mods</span><span class="hint${full?' warn':''}">${r.mods.length}/${modSlots(r)}${full?' full':''}</span></div><div class="offers">${mods}</div></div>
-  <div class="row" style="justify-content:flex-end"><button class="ghost" id="reroll" type="button" ${rc>r.coins?'disabled':''}>Reroll <i class="cn"></i>${rc}</button></div>`;
+  <div class="row" style="justify-content:flex-end"><button class="buy reroll" id="reroll" type="button" ${rc>r.coins?'disabled':''}>Reroll <i class="cn"></i>${rc}</button></div>`;
   dbody.onclick=e=>{
     const q=e.target.closest('[data-lib]');if(q){openLibrary(q.dataset.lib);return}
     const b=e.target.closest('.buy[data-kind]');
@@ -40,7 +46,7 @@ export function renderShop(){
 }
 export function buy(kind,i){
   const r=R(),S=r.shop;const o=kind==='pack'?S.pack:S[kind==='part'?'parts':kind==='tune'?'tunes':'mods'][i];if(!o)return;
-  if(applyPurchase(r,kind,o)){sfx('buy');buzz(12);persist();if(kind==='pack'){setTab('build');showPacks()}else renderHangar()}else sfx('error')
+  if(applyPurchase(r,kind,o)){tipDone('shop');sfx('buy');buzz(12);persist();if(kind==='pack'){setTab('build');showPacks()}else renderHangar()}else sfx('error')
 }
 export function renderMods(){
   const r=R();

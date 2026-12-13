@@ -45,7 +45,7 @@ export function histEntry(e){
 }
 export function showHistory(){
   const h=save.meta.history||[];
-  sheet.className='sheet histsheet';sheet.innerHTML=`<div class="hhead"><span class="label">History</span><button class="big" id="hOk" type="button">Done</button></div><div class="hlist">${h.map(histEntry).join('')}</div>`;
+  sheet.className='sheet histsheet';sheet.innerHTML=`<div class="hhead"><span class="label">History</span><button class="big ui" id="hOk" type="button">Done</button></div><div class="hlist">${h.map(histEntry).join('')}</div>`;
   veil.hidden=false;$('hOk').onclick=()=>{sheet.className='sheet';veil.hidden=true};
 }
 
@@ -57,7 +57,7 @@ export function avatarURL(){if(AVATAR)return AVATAR;const c=document.createEleme
   g.translate(64,74);g.scale(92,92);drawPilot(g,'grin',0,{lw:.045});return AVATAR=c.toDataURL()}
 export function editName(){
   sheet.className='sheet';sheet.innerHTML=`<span class="label">Your name</span>
-    <div class="namerow"><input id="pName" maxlength="16" placeholder="Pilot" autocomplete="nickname" value="${esc(save.meta.name||'')}"><button class="big" id="pOk" type="button">Save</button></div>
+    <div class="namerow"><input id="pName" maxlength="16" placeholder="Pilot" autocomplete="nickname" value="${esc(save.meta.name||'')}"><button class="big ui" id="pOk" type="button">Save</button></div>
     <p class="hint">Shown on the leaderboard and in rooms.</p><button class="ghost" id="pNo" type="button">Cancel</button>`;
   veil.hidden=false;const inp=$('pName');inp.focus();$('pNo').onclick=()=>{veil.hidden=true};
   const ok=()=>{const n=inp.value.trim().slice(0,16);if(!n){inp.focus();return}save.meta.name=n;persist();veil.hidden=true;renderTitle()};
@@ -67,14 +67,14 @@ export function showSettings(){
   sheet.className='sheet';sheet.innerHTML=`<span class="label">Your progress</span><p class="hint" id="cloudState">${cloudLabel()}</p>
     <div class="row2"><button class="ghost" id="cloudOut" type="button">Use on another device</button><button class="ghost" id="cloudIn" type="button">Enter a code</button></div>
     <button class="ghost" id="tipsAgain" type="button">Show tips again</button>
-    <button class="big" id="sOk" type="button">Done</button>`;
+    <button class="big ui" id="sOk" type="button">Done</button>`;
   veil.hidden=false;$('sOk').onclick=()=>{veil.hidden=true};$('tipsAgain').onclick=()=>{tipsReset();$('tipsAgain').textContent='Tips are back';$('tipsAgain').disabled=true};$('cloudOut').onclick=showLinkCode;$('cloudIn').onclick=showClaim;
 }
 
 // a code for another device: it signs that device into this account (10 minutes, single use)
 export async function showLinkCode(){
   sheet.className='sheet';sheet.innerHTML=`<span class="label">Use on another device</span><h2 class="rcode" id="lcode">…</h2>
-    <p class="hint">On the other device: Profile → ⚙ → Enter a code. Valid for 10 minutes.</p><button class="big" id="lOk" type="button">Done</button>`;
+    <p class="hint">On the other device: Profile → ⚙ → Enter a code. Valid for 10 minutes.</p><button class="big ui" id="lOk" type="button">Done</button>`;
   veil.hidden=false;$('lOk').onclick=()=>{veil.hidden=true};
   try{await cloudPush();const {code}=await linkCode();if($('lcode'))$('lcode').textContent=code.slice(0,4)+'-'+code.slice(4)}
   catch(_){if($('lcode'))$('lcode').textContent='Offline'}
@@ -82,7 +82,7 @@ export async function showLinkCode(){
 export function showClaim(){
   sheet.className='sheet';sheet.innerHTML=`<span class="label">Enter a code</span>
     <p class="note">Shown on your other device under Profile → ⚙ → Use on another device. This device then plays that progress (its own is replaced).</p>
-    <div class="joinrow"><input id="ccode" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code"><button class="big" id="cGo" type="button">Use</button></div>
+    <div class="joinrow"><input id="ccode" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code"><button class="big ui" id="cGo" type="button">Use</button></div>
     <p class="hint warn" id="cErr" hidden></p><button class="ghost" id="cNo" type="button">Cancel</button>`;
   veil.hidden=false;$('cNo').onclick=()=>{veil.hidden=true};
   $('cGo').onclick=async()=>{const code=($('ccode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const err=$('cErr');

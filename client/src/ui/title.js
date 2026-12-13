@@ -29,7 +29,7 @@ export function renderTitle(){
     const tw=townOf(r.seed,r.stage);
     h+=`<div class="card stack">${cardHead('Current run',`Contract ${r.stage+1}${r.endless?' (Endless)':' of '+CONTRACTS}: <strong>${tw.town}</strong>, ${r.coins} coins, ${plural(r.mods.length,'mod')}${r.level?', Difficulty '+r.level:''}`,CARD.run)}
       <button class="big" id="cont" type="button">Continue run</button>
-      <button class="ghost${ui.armAbandon?' armed':''}" id="aband" type="button">${ui.armAbandon?'Tap again':'Abandon run'}</button></div>`;
+      <button class="textlink${ui.armAbandon?' armed':''}" id="aband" type="button">${ui.armAbandon?'Tap again to abandon':'Abandon run'}</button></div>`;
   }else{
     h+=`<div class="card">${cardHead('New run','',CARD.run)}
       ${m.level>0?`<div style="margin-top:12px"><div class="row"><span class="label">Difficulty</span>

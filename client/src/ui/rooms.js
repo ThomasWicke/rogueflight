@@ -20,7 +20,7 @@ import { cardHead, renderTitle } from './title.js';
 export function roomCard(){
   if(save.room)return `<div class="card stack">${cardHead('Play with friends',`Room <b>${esc(save.room)}</b>`,CARD.rooms)}<button class="big alt" id="rRejoin" type="button">Rejoin room</button><button class="ghost" id="rQuit" type="button">Leave room</button></div>`;
   return `<div class="card stack">${cardHead('Play with friends','',CARD.rooms)}<button class="big alt" id="rNew" type="button">Create room</button>
-    <div class="joinrow"><input id="rCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button class="ghost" id="rJoin" type="button">Join</button></div></div>`;
+    <button class="textlink" id="rJoinLink" type="button">Join with code</button><div class="joinrow" id="rJoinRow" hidden><input id="rCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code: type it to join"></div></div>`;
 }
 /* ================= live rooms ================= */
 // Everyone in a room plays the same seed and launches together. Each phone flies its own craft and streams its

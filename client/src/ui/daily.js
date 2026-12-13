@@ -30,8 +30,10 @@ export function bindModeCards(){
   on('dRandom',()=>startPuzzle(false));
   on('dBoard',()=>showBoard(dailyNumber()));
   on('rNew',async()=>{const b=$('rNew');b.disabled=true;try{joinRoom(await newRoomCode())}catch(e){b.disabled=false;notice('No connection. Try again soon.')}});
-  on('rJoin',()=>{const c=($('rCode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)joinRoom(c);else $('rCode').focus()});
-  {const i=$('rCode');if(i)i.onkeydown=e=>{if(e.key==='Enter')$('rJoin').click()}}
+  // "Join with code" is a link that opens the code field; the code joins by itself once its 4 letters are in, or on Enter
+  on('rJoinLink',()=>{$('rJoinLink').hidden=true;$('rJoinRow').hidden=false;$('rCode').focus()});
+  {const i=$('rCode'),go=()=>{const c=(i.value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4){i.blur();joinRoom(c)}};
+    if(i){i.oninput=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c!==i.value)i.value=c;if(c.length===4)go()};i.onkeydown=e=>{if(e.key==='Enter')go()}}}
   on('rRejoin',()=>joinRoom(save.room));
   on('rQuit',()=>leaveRoom());
   retryDaily();
@@ -64,7 +66,7 @@ export function boardHTML(res){
 }
 export async function showBoard(day){
   sheet.className='sheet';
-  sheet.innerHTML=`<span class="label">Daily puzzle #${day}</span><h2>Leaderboard</h2><div id="bBox"><p class="hint">Loading…</p></div><button class="big" id="bOk" type="button">Done</button>`;
+  sheet.innerHTML=`<span class="label">Daily puzzle #${day}</span><h2>Leaderboard</h2><div id="bBox"><p class="hint">Loading…</p></div><button class="big ui" id="bOk" type="button">Done</button>`;
   veil.hidden=false;$('bOk').onclick=()=>{veil.hidden=true;renderTitle()};
   try{const res=await getDaily(day,clientId());const rec=(save.meta.daily||{})[day];if(rec&&res.me){rec.rank=res.me.rank;rec.total=res.total;persist()}
     if($('bBox'))$('bBox').innerHTML=boardHTML(res)}

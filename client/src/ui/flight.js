@@ -139,7 +139,7 @@ export function frame(now){
         F.K=popBalloons(S,F.K,st)}}
     if(F.online){stepBots(n);sendPos(dt)}
     for(const e of S.events){
-      if(e==='coin'){{const k=F.coinT>0?(F.coinStreak||0)+2:1;$('coinPop').innerHTML=`+${k} coin${k>1?'s':''}, ${cm('+'+num(k*trickVal(F.ctx,'coin'))+'×')}`;$('coinPop').style.opacity=1;F.coinPopT=1.2}F.coinStreak=(F.coinT>0?(F.coinStreak||0)+1:0);F.coinT=1.2;sfx('coin',{pitch:Math.pow(2,Math.min(12,F.coinStreak)/12)});F.coinFlash=1;for(let j=0;j<8;j++){const a=j/8*6.283;F.parts.push({x:S.x,y:S.y,vx:Math.cos(a)*7+S.vx*.6,vy:Math.sin(a)*7+S.vy*.6,life:.7,r:.22,k:'gold'})}}
+      if(e==='coin'){{const k=F.coinT>0?(F.coinStreak||0)+2:1;$('coinPop').innerHTML=`<b class="cpill"><i class="cn"></i>+${k}</b>${cm('+'+num(k*trickVal(F.ctx,'coin'))+'×')}`;$('coinPop').style.opacity=1;F.coinPopT=1.2}F.coinStreak=(F.coinT>0?(F.coinStreak||0)+1:0);F.coinT=1.2;sfx('coin',{pitch:Math.pow(2,Math.min(12,F.coinStreak)/12)});F.coinFlash=1;for(let j=0;j<8;j++){const a=j/8*6.283;F.parts.push({x:S.x,y:S.y,vx:Math.cos(a)*7+S.vx*.6,vy:Math.sin(a)*7+S.vy*.6,life:.7,r:.22,k:'gold'})}}
       else if(e==='bounce')dust(S.x,S.y-1,8);
       else if(e==='loop')F.loopT=performance.now()/1000,F.cheer=1,sfx('loop'),sfx('cheer',{intensity:.5}),toast('Loop',nth(S.loops,trickVal(F.ctx,'loop')));
       else if(e==='pass')F.cheer=1,sfx('pass'),toast('Low pass',nth(S.passes,trickVal(F.ctx,'pass')));
