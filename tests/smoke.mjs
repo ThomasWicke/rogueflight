@@ -29,6 +29,9 @@ const visible = (page, sel) => page.locator(sel).first().isVisible();
 // a new main run first offers a free mod (one of three): take the first
 async function startRun(page) {
   await page.click('#start');
+  // 0.20: a new player's first run opens the How to play slides over the starting pick; close them
+  await page.waitForTimeout(400);
+  if (await visible(page, '#guide')) { await page.click('#grClose'); await page.locator('#guide').waitFor({ state: 'hidden' }); }
   await page.locator('#sheet .take').first().waitFor({ timeout: 5000 });
   if ((await page.locator('#sheet .take').count()) !== 3) fail('the starting pick does not offer three mods');
   await page.locator('#sheet .take').first().click();

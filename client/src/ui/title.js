@@ -13,6 +13,7 @@ import { openHangar } from './hangar.js';
 import { openLibrary } from './library.js';
 import { GEAR, PENCIL, addHistory, avatarURL, editName, showHistory, showSettings } from './profile.js';
 import { roomCard } from './rooms.js';
+import { tipDone, tipLeft } from './tips.js';
 
 // meta.lastCleared: contracts the last main run cleared; at least 1 makes the next run's starting pick better (sim.js rollStart)
 export function endRun(){if(ui.slot!=='run'){leaveMode();return}reportRun(save.run,true);addHistory(save.run);save.meta.runs=(save.meta.runs||0)+1;save.meta.lastCleared=save.run.stage;save.run=null;persist();veil.hidden=true;ui.armAbandon=false;show('title');renderTitle()}
@@ -61,7 +62,9 @@ export function renderTitle(){
     $('aband').onclick=()=>{if(!ui.armAbandon){ui.armAbandon=true;renderTitle();return}endRun()};
   }else{
     const lv=$('lvl');if(lv)lv.onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pickLevel=Math.max(0,Math.min(m.level||0,pickLevel+ +b.dataset.d));renderTitle()}};
-    $('start').onclick=()=>{ui.slot='run';save.run=newRun(pickLevel,save.meta);persist();ui.tab='build';ui.sel=null;ui.pick=null;openHangar()};
+    $('start').onclick=()=>{ui.slot='run';save.run=newRun(pickLevel,save.meta);persist();ui.tab='build';ui.sel=null;ui.pick=null;openHangar();
+      // a new player's first run opens the How to play slides over the starting pick, once (tips.js)
+      if(!save.meta.guideSeen&&tipLeft('guide')){tipDone('guide');openGuide()}};
   }
 }
 

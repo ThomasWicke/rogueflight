@@ -23,12 +23,16 @@ export function renderLibrary(focus){
       return `<div class="libmod ${M.r}${id===focus?' focus':''}" id="lib-${id}"><img class="decal" alt="" src="${DECAL?DECAL(id,96,L||1):ICON.wing}">
         <div><span class="rar r-${M.r}">${RARITY[M.r].name} · ${M.tag}${L?` · <b class="own">Yours, Lv ${L}</b>`:''}</span><h3>${M.name}</h3>
         <p class="eff">${tint(descAll(id))}</p><p class="how">${M.how}</p>${locked?`<p class="lock">Unlocks after clearing contract ${M.lock} in one run</p>`:''}</div></div>`}).join('')}</div>`;
-  const box=$('libBody');box.scrollTop=0;if(focus){const el=$('lib-'+focus);if(el)requestAnimationFrame(()=>{box.scrollTop=el.offsetTop-box.offsetTop-box.clientHeight/2+el.offsetHeight/2})}
+  const box=$('libBody');box.scrollTop=0;requestAnimationFrame(moreCue);if(focus){const el=$('lib-'+focus);if(el)requestAnimationFrame(()=>{box.scrollTop=el.offsetTop-box.offsetTop-box.clientHeight/2+el.offsetHeight/2})}
 }
 export function openLibrary(focus){
   if(focus)libTag='All';renderLibrary(focus);
-  lib.hidden=false;requestAnimationFrame(()=>lib.classList.add('open'));
+  lib.hidden=false;requestAnimationFrame(()=>{lib.classList.add('open');moreCue()});
 }
+// a bobbing arrow at the bottom while there is more below (0.20, Thomas); it goes once the end is in view, a tap scrolls a page
+const moreCue=()=>{const b=$('libBody');$('libMore').hidden=b.scrollTop+b.clientHeight>=b.scrollHeight-8};
+$('libBody').addEventListener('scroll',moreCue,{passive:true});
+$('libMore').onclick=()=>{const b=$('libBody');b.scrollBy({top:b.clientHeight*.8,behavior:'smooth'})};
 export function closeLibrary(){lib.classList.remove('open');setTimeout(()=>{lib.hidden=true},260)}
 $('libX').onclick=$('libScrim').onclick=closeLibrary;
 $('libBody').onclick=e=>{const b=e.target.closest('.libtags button');if(b){libTag=b.dataset.t;renderLibrary()}};

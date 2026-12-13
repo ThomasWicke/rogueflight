@@ -1024,3 +1024,23 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 .packs.under{z-index:4} /* the starting pick sheet (veil, z 5) sits on the packs backdrop */
 @media (max-width:639px){.ptip{top:calc(100% + 38px)}} /* upright: below the score bar, so the target stays readable */
 #hangar #bench>.card:first-child>.blurb>span.phint{display:inline-block;font:600 20px/1.05 var(--hand);background:var(--brass);box-shadow:3px 3px 0 var(--ink);padding:3px 11px 5px;text-align:left}
+
+/* desktop (0.20, Thomas): pop-ups float in the middle of the screen; on phones (upright, and sideways up to 560 tall) they
+   stay drawers and sheets rising from the bottom. Covers the veil sheets (starting pick, notices, lobby…) and the guide
+   and library drawers; the docked shop is not touched. */
+@media (min-width:900px) and (min-height:600px){
+  .veil{align-items:center}
+  .drawer:not(.docked){align-items:center}
+  .drawer:not(.docked) .dr-panel{height:auto;max-height:min(86%,760px);border-bottom:var(--ol) solid var(--ink);border-radius:10px;box-shadow:6px 6px 0 var(--ink);
+    padding-bottom:14px;transform:translateY(24px) scale(.97);opacity:0;transition:transform .28s cubic-bezier(.2,1.4,.4,1),opacity .2s}
+  .drawer.open:not(.docked) .dr-panel{transform:none;opacity:1}
+  .drawer:not(.docked) .dr-grab{display:none}
+}
+/* library: "more below" cue, a fade over the bottom edge and a bobbing arrow (0.20) */
+#library .dr-panel{position:relative}
+.dr-more{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:40px;height:40px;margin-left:-20px;padding:0;display:grid;place-items:center;z-index:3;
+  border:2px solid var(--ink);border-radius:50%;background:var(--brass);color:var(--ink);box-shadow:2px 3px 0 var(--ink);animation:morebob 1.4s ease-in-out infinite}
+.dr-more svg{width:22px;height:22px}
+#library .dr-panel:has(.dr-more:not([hidden]))::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64px;pointer-events:none;z-index:2;border-radius:0 0 10px 10px;background:linear-gradient(rgba(243,231,206,0),var(--paper) 80%)}
+@keyframes morebob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@media (prefers-reduced-motion: reduce){.dr-more{animation:none}}
