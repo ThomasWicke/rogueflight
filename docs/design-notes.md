@@ -220,6 +220,7 @@ Store assets live in `store/itch/` (cover rendered by `client/dev/cover.html`, p
   - Invite links: `/?room=CODE`. Friends-only beta: the server trusts client scores.
 
 ## Open items / ideas
+- More skills for veterans (shelved 2026-12-13): a Difficulty 10 winner can already own the whole tree (35 points), so a veteran save has nothing left to earn. Thomas liked a fifth branch, Storms: Three to pick (storm rewards offer 3, 4 points), Storm pay (+5 coins per storm contract cleared, 5), Forecast (once per run, swap one storm at the start, 8), Second chance (once per run, a failed contract gets one more flight, 15). Other ideas: a fifth row (Seventh mod slot, Pick your pack, Two starting mods, Hold an offer), the top skills as a pick-2-of-4 choice, or cosmetics as the priciest skills.
 - Solar panel part (itch idea, 0.19): makes a little fuel from light, better or worse in some storms. Overlaps Solar Wings (wings push without fuel above 1 km); bounded by the flight clock if built.
 - Multiplayer follow-ups: a public Elimination queue with bots topping up rooms, chat/emotes, showing ghosts' scores live, a proper HUD while spectating (the focused pilot's numbers), server-side validation (replay inputs) once strangers play.
 - Circus rework follow-ups: season postcards to share (render the craft at its best moment), decals stuck on the plane itself, liveries unlocked by milestones, a decal album. Tune the procedural audio by ear on a phone.
