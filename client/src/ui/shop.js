@@ -14,9 +14,9 @@ import { tipDone, tipLeft } from './tips.js';
 // L: the level shown (description and pips); up: shown as an upgrade offer
 export const pips=L=>`<span class="lvp" aria-label="Level ${L} of ${MODMAX}">${Array.from({length:MODMAX},(_,i)=>`<i class="${i<L?'on':''}"></i>`).join('')}</span>`;
 export function modCard(id,btn,L,up){const M=MODS[id];L=L||1;return `<div class="offer ${M.r}">${DECAL?`<img class="decal" alt="" src="${DECAL(id,96,L)}">`:`<div class="glyph ${M.r}" aria-hidden="true">${M.name[0]}</div>`}<div><span class="rar r-${M.r}">${up?'<b class="upg">Upgrade</b>, ':''}${RARITY[M.r].name}, ${M.tag}</span><h3>${M.name} ${pips(L)}<button class="qm" type="button" data-lib="${id}" aria-label="How ${M.name} works">?</button></h3><p>${tint(modDesc(id,L))}</p></div>${btn}</div>`}
-// the third hangar tip (tips.js, Thomas): from the first return to the hangar after a flight, while something in the shop
-// is affordable, until the first purchase
-export const shopTip=r=>{if(!r||r.phase!=='contract'||!(r.flight>0||r.stage>0)||!tipLeft('shop')||!r.shop)return false;const S=r.shop;
+// the third hangar tip (tips.js, Thomas): from the first hangar on, while something in the shop is affordable, until the
+// first purchase (0.20.2: it waited for the first flight, so a new player never saw it beside the other two)
+export const shopTip=r=>{if(!r||r.phase!=='contract'||!tipLeft('shop')||!r.shop)return false;const S=r.shop;
   const can=(kind,o)=>!o.sold&&offerPrice(r,kind,o)<=r.coins&&canBuy(r,kind,o);
   return S.parts.some(o=>can('part',o))||S.tunes.some(o=>can('tune',o))||S.mods.some(o=>can('mod',o))||!!(S.pack&&can('pack',S.pack))};
 export function renderShop(){

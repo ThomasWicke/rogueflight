@@ -11,7 +11,7 @@ export const TIPS = {
   tray:     { n: 1 },                                     // hangar, bench with only the cockpit: the parts tray pulses until a part is placed
   launch:   { n: 1 },                                     // hangar, something on the plane flies: LAUNCH pulses until the first launch
   flights:  { n: 1, t: '3 flights, scores add up' },      // poster, contract 1 before its first flight, beside the flight pips
-  shop:     { n: 1, t: 'Spend your coins here' },         // hangar after the first flight, when something is affordable: a note on the Shop button, which pulses, until the first purchase
+  shop:     { n: 1, t: 'Spend your coins here' },         // hangar, from the first one on, when something is affordable: a note on the Shop button, which pulses, until the first purchase
   controls: { n: 3 },                                     // flight run-up: UP and DOWN pulse until the first pitch input
   actions:  { n: 2 },                                     // flight: POP and DROP pulse until pressed
   fuel:     { n: 2, t: ['Out of fuel', 'Let go, it glides'] }, // flight: a toast the moment the tanks run dry (with an engine)
