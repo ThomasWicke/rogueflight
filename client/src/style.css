@@ -1025,6 +1025,7 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 .big.ui{border-radius:8px;background:var(--paper);color:var(--ink);text-shadow:none}
 .big.ui:disabled{background:var(--paper2);color:var(--muted)}
 .buy.reroll{font-size:19px}
+.buy.reroll .cn{margin-left:4px} /* the handwriting's space alone left the coin touching "Reroll" (Thomas) */
 .cpill{font-family:var(--display);font-weight:400;color:var(--ink);background:var(--brass);border:2px solid var(--ink);border-radius:999px;padding:0 8px 0 6px;text-shadow:none;display:inline-flex;align-items:center}
 .cpill .cn{width:.8em;height:.8em}
 .toast .cpill+.cm{margin-left:6px} /* a coin message: the two pills side by side, a little apart */
