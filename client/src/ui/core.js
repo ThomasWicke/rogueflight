@@ -77,7 +77,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 export const SUF=['','k','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
 export function fmt(n){n=Math.floor(n);if(n<1e4)return n.toLocaleString('en-US');let i=0,x=n;while(x>=1000&&i<SUF.length-1){x/=1000;i++}if(x>=1000)return n.toExponential(2).replace('+','');return (x<10?x.toFixed(2):x<100?x.toFixed(1):x.toFixed(0))+SUF[i]}
 export function fmtD(m){if(m<1000)return Math.floor(m)+' m';const km=m/1000;if(km<1000)return (km<10?km.toFixed(2):km<100?km.toFixed(1):km.toFixed(0))+' km';return fmt(km)+' km'}
-export function fmtV(v){const kmh=v*3.6;return (kmh<1e4?Math.round(kmh).toLocaleString('en-US'):fmt(kmh))+' km/h'+(v>343?' · Mach '+(v/343<100?(v/343).toFixed(1):fmt(v/343)):'')}
+export function fmtV(v){const kmh=v*3.6;return (kmh<1e4?Math.round(kmh).toLocaleString('en-US'):fmt(kmh))+' km/h'+(v>343?', Mach '+(v/343<100?(v/343).toFixed(1):fmt(v/343)):'')}
 export const mul=x=>x>=1000?fmt(x):x>=10?x.toFixed(1):x.toFixed(2);
 export const num=x=>{const r=Math.round(x*100)/100;return (r>=100?fmt(r):String(r))};
 export const plural=(n,w)=>n+' '+w+(n===1?'':'s');
@@ -171,4 +171,4 @@ export function confetti(){
     c.animate([{transform:'translate(0,-20px) rotate(0)',opacity:1},{transform:`translate(${dx}px,${window.innerHeight*.9}px) rotate(${rot}deg)`,opacity:.9}],{duration:d,delay:Math.random()*300,easing:'cubic-bezier(.3,.6,.5,1)',fill:'forwards'})}
   setTimeout(()=>box.remove(),3200);
 }
-export function notice(msg){sheet.className='sheet';sheet.innerHTML=`<p class="note">${esc(msg)}</p><button class="big" id="nOk" type="button">OK</button>`;veil.hidden=false;$('nOk').onclick=()=>{veil.hidden=true}}
+export function notice(msg){sheet.className='sheet';sheet.innerHTML=`<p class="note">${esc(msg)}</p><button class="big" id="nOk" type="button">Done</button>`;veil.hidden=false;$('nOk').onclick=()=>{veil.hidden=true}}

@@ -13,7 +13,7 @@ import { modCard } from './shop.js';
 export function showStart(){
   const r=R();if(!r||!r.startOffer||!r.startOffer.length)return;
   // shown over the packs' backdrop, not the hangar, so the shop behind it stays a surprise (0.20, Thomas)
-  $('pkLabel').textContent='New run';$('pkDone').hidden=true;pkStage.className='pk-stage';pkStage.innerHTML='<div class="pk-rays"><i></i></div>';$('packs').classList.add('under');$('packs').hidden=false;
+  $('pkLabel').textContent='Starting mod';$('pkDone').hidden=true;pkStage.className='pk-stage';pkStage.innerHTML='<div class="pk-rays"><i></i></div>';$('packs').classList.add('under');$('packs').hidden=false;
   sheet.className='sheet startsheet';
   sheet.innerHTML=`<span class="label">New run</span><h2>Starting mod</h2>
     <div class="offers">${r.startOffer.map((id,i)=>modCard(id,`<button class="buy take" type="button" data-i="${i}">Take</button>`,1)).join('')}</div>`;
@@ -60,7 +60,7 @@ export const anim=(el,kf,o)=>el.animate(kf,{fill:'both',...o,duration:ms(o.durat
 export function showPacks(){
   const r=R();if(PK||!r||!r.packs||!r.packs.length)return;
   PK={got:[],busy:false,state:'pack'};
-  $('pkLabel').textContent=`${r.packs.length>1?r.packs.length+' packs':'Pack'} · ${townOf(r.seed,r.stage).town}`;
+  $('pkLabel').textContent=r.stage===0&&!r.log.length&&!r.endless?'Starting parts':`${r.packs.length>1?r.packs.length+' packs':'Pack'}, ${townOf(r.seed,r.stage).town}`;
   $('pkDone').hidden=true;$('packs').hidden=false;
   dealPack();
 }

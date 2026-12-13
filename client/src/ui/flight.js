@@ -92,7 +92,7 @@ export function startFlight(o={}){
   tipDone('launch');for(const id of ['bUp','bDown','bPop','bDrop'])$(id).classList.remove('coach');
   if(!F.online&&!F.watch){F.tipCtl=tipLeft('controls');if(F.tipCtl){tipShown('controls');$('bUp').classList.add('coach');$('bDown').classList.add('coach')}
     F.tipAct=!!(K.counts.balloon||K.counts.joint||st.kick)&&tipLeft('actions');if(F.tipAct){tipShown('actions');$('bPop').classList.add('coach');$('bDrop').classList.add('coach')}}
-  const fw=$('fWx');fw.hidden=!w;if(w)fw.innerHTML=wxIcon(w)+'Storm · '+WEATHER[w].name;
+  const fw=$('fWx');fw.hidden=!w;if(w)fw.innerHTML=wxIcon(w)+WEATHER[w].name;
   resize();F.cam.sc=vh/40;
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(_){}
   sfx('creak',{amount:1});
@@ -335,7 +335,7 @@ export function drawFlyers(list,X,Y,sc,now,fo){
     const ds=Math.max(sc,12/ext),inView=px>-30&&px<vw+30&&py>RES+40&&py<vh+30;
     if(inView){ctx.save();ctx.globalAlpha=f.done?.35:.62;ctx.translate(px,py);ctx.scale(ds,ds);ctx.rotate(-f.th);
       for(const p of f.K.parts){ctx.save();ctx.translate(p.lx,-p.ly);drawPart(ctx,p.type,now/1000,{rare:p.rare,on:f.on,frac:.6,lw:clamp(ds*.06,.9,2.5)/ds,mood:f.mood,kin:kinOf(f.id)});ctx.restore()}
-      ctx.restore();tag(px,py-ext*ds-14,f.name+(f.s?' · '+fmt(f.s):''),fo&&fo.id===f.id)}
+      ctx.restore();tag(px,py-ext*ds-14,f.name+(f.s?': '+fmt(f.s):''),fo&&fo.id===f.id)}
     else if(!f.done){const ex=clamp(px,44,vw-44),ey=clamp(py,RES+110,vh-150);tag(ex,ey,(px<0?'◂ ':'')+f.name+(px>vw?' ▸':'')+(py<RES+40&&px>=0&&px<=vw?' ▴':''),false)}}
   ctx.restore();
 }

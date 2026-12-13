@@ -21,7 +21,7 @@ export function renderLibrary(focus){
     ${libTag==='All'||libTag==='Score'?`<details class="card tricks"><summary class="label">Tricks</summary><dl>${TRICKS.map(([n,d,v])=>`<dt>${n} ${v.endsWith('×')?cm(v):cb(v)}</dt><dd>${d}</dd>`).join('')}</dl></details>`:''}
     <div class="libmods">${ids.map(id=>{const M=MODS[id],L=lv[id],locked=!modUnlocked(id,meta);
       return `<div class="libmod ${M.r}${id===focus?' focus':''}" id="lib-${id}"><img class="decal" alt="" src="${DECAL?DECAL(id,96,L||1):ICON.wing}">
-        <div><span class="rar r-${M.r}">${RARITY[M.r].name} · ${M.tag}${L?` · <b class="own">Yours, Lv ${L}</b>`:''}</span><h3>${M.name}</h3>
+        <div><span class="rar r-${M.r}">${RARITY[M.r].name}, ${M.tag}${L?`, <b class="own">yours at Lv ${L}</b>`:''}</span><h3>${M.name}</h3>
         <p class="eff">${tint(descAll(id))}</p><p class="how">${M.how}</p>${locked?`<p class="lock">Unlocks after clearing contract ${M.lock} in one run</p>`:''}</div></div>`}).join('')}</div>`;
   const box=$('libBody');box.scrollTop=0;requestAnimationFrame(moreCue);if(focus){const el=$('lib-'+focus);if(el)requestAnimationFrame(()=>{box.scrollTop=el.offsetTop-box.offsetTop-box.clientHeight/2+el.offsetHeight/2})}
 }

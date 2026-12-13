@@ -103,7 +103,7 @@ export function showLobby(){
     ${host&&elim?`<div class="row2"><button class="ghost" id="rBot" type="button" ${R0.players.length>=8?'disabled':''}>+ Bot</button><button class="ghost" id="rKick" type="button" ${R0.players.some(isBotP)?'':'disabled'}>− Bot</button></div>`:''}
     <div class="namerow"><input id="rName" maxlength="16" placeholder="Your name" autocomplete="nickname" value="${esc(mine?mine.name:save.meta.name||'')}"></div>
     ${host?`<button class="big" id="rGo" type="button">Start</button>`:'<p class="hint">Waiting for the host…</p>'}
-    <button class="ghost" id="rLeave" type="button">Leave</button>`;
+    <button class="ghost" id="rLeave" type="button">Leave room</button>`;
   veil.hidden=false;
   $('rShare').onclick=()=>{const b=$('rShare');const done=()=>{b.textContent='Link copied'};
     try{if(navigator.share)navigator.share({title:'Wingnut Circus',text:'Fly with me! Room '+R0.code,url:link}).catch(()=>{});else navigator.clipboard.writeText(link).then(done,()=>{b.textContent=link})}catch(_){b.textContent=link}};
@@ -130,7 +130,7 @@ export function roomStrip(r){
   const alive=R0.players.filter(p=>p.alive).length;
   return `<div class="prow"><div class="ptown"><small>Round ${R0.round+1}</small>${t.town}</div><span class="hint">${alive} left</span></div><div class="rchips">${chips}</div>`;
 }
-export function readyLabel(){const R0=ROOM,m=me();if(!R0||!m)return 'READY';if(!m.alive)return 'OUT · WATCHING';const act=R0.players.filter(p=>p.alive&&p.connected),n=act.filter(p=>p.ready).length;
+export function readyLabel(){const R0=ROOM,m=me();if(!R0||!m)return 'READY';if(!m.alive)return 'OUT, WATCHING';const act=R0.players.filter(p=>p.alive&&p.connected),n=act.filter(p=>p.ready).length;
   return m.ready?`WAITING ${n}/${act.length}`:'READY'}
 export function toggleReady(){const m=me(),r=R();if(!m||!ROOM||ROOM.phase!=='build'||!m.alive)return;NET.send({t:'ready',ready:!m.ready,cells:r.cells});sfx(m.ready?'tap':'buy')}
 
@@ -200,7 +200,7 @@ export function updSpec(){
   if(!F.settled&&!F.watch){el.hidden=true;return}
   const list=F.fl||flyers(),fo=focusOf(list),mine=F.myOut?`Your score <b>${fmt(F.myOut.sc.total)}</b>`:'Watching';
   el.hidden=false;
-  el.innerHTML=`<span>${mine}</span>${fo?`<button type="button" id="specNext">${list.filter(f=>!f.done).length>1?'◂ ▸ ':''}${esc(fo.name)} · ${fmtD(Math.max(0,fo.x))}</button>`:'<span>Waiting for the others…</span>'}`;
+  el.innerHTML=`<span>${mine}</span>${fo?`<button type="button" id="specNext">${list.filter(f=>!f.done).length>1?'◂ ▸ ':''}${esc(fo.name)}, ${fmtD(Math.max(0,fo.x))}</button>`:'<span>Waiting for the others…</span>'}`;
   const b=$('specNext');if(b)b.onclick=()=>{const live=list.filter(f=>!f.done);if(live.length<2)return;const i=live.findIndex(f=>f.id===(fo&&fo.id));F.focus=live[(i+1)%live.length].id;updSpec()};
 }
 export function endOnlineFlight(){
@@ -220,7 +220,7 @@ export function showRound(keep){
   if(team){
     const before=res.teamScore-res.scores.reduce((t,s)=>t+s.score,0),q=res.target;
     verdict=`<div class="cbar${res.cleared?' done':''}"><i style="transform:scaleX(${Math.min(1,res.teamScore/q)})"></i><span>Team ${fmt(res.teamScore)} / ${fmt(q)}</span></div>`+
-      (res.cleared?`<div class="soldout">Contract cleared!${r.lastClear?` <small>+${r.lastClear.reward} coins</small>`:''}</div>`:res.failed?'<p class="tres warn">No flights left</p>':`<p class="tres">${fmt(q-res.teamScore)} to target · ${plural(FLIGHTS-res.flight,'flight')} left</p>`);
+      (res.cleared?`<div class="soldout">Contract cleared!${r.lastClear?` <small>+${r.lastClear.reward} coins</small>`:''}</div>`:res.failed?'<p class="tres warn">No flights left</p>':`<p class="tres">${fmt(q-res.teamScore)} to target, ${plural(FLIGHTS-res.flight,'flight')} left</p>`);
     if(ROOM.phase==='over'){btn='Run summary';next='over'}
   }else{
     const iOut=outIds.includes(clientId()),iHit=hitIds.includes(clientId()),win=ROOM.phase==='over'&&ROOM.over&&ROOM.over.winner===clientId();
@@ -229,7 +229,7 @@ export function showRound(keep){
     if(ROOM.phase==='over'){btn='Final results';next='over'}else if(r.out){btn='Keep watching'}
   }
   sheet.className='sheet roundsheet';
-  sheet.innerHTML=`<span class="label">${team?`${townOf(r.seed,res.stage).town} · flight ${res.flight} of ${FLIGHTS}`:'Round '+res.round}</span>
+  sheet.innerHTML=`<span class="label">${team?`${townOf(r.seed,res.stage).town}, flight ${res.flight} of ${FLIGHTS}`:'Round '+res.round}</span>
     ${keep&&keep.out?`<div class="eqn small"><span>${fmt(keep.out.sc.base)}${keep.out.sc.lines.filter(l=>l.t==='b').length===1?' m':''}</span><i>×</i><span>${num(keep.out.sc.mult*keep.out.sc.xm)}</span><i>=</i><b>${fmt(keep.out.sc.total)}</b></div>`:''}
     <ol class="board">${rows}</ol>${verdict}
     <button class="big" type="button" id="next">${btn}</button>`;

@@ -33,19 +33,19 @@ export function miniCraft(code){
 export function histEntry(e){
   const date=new Date(e.t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
   const rank=e.k==='daily'&&save.meta.daily&&save.meta.daily[e.day]&&save.meta.daily[e.day].rank;
-  const title=e.k==='run'?`Run${e.lv?' · Difficulty '+e.lv:''}`:e.k==='daily'?`Daily puzzle #${e.day}`:'Random puzzle';
-  const result=e.k!=='run'?`Total score <b>${fmt(e.total)}</b>${rank?` · rank ${rank}`:''}`
-    :e.cleared>=CONTRACTS?`<b>Won</b>${e.endless&&e.cleared>CONTRACTS?` · endless to contract ${e.cleared+(e.lost?1:0)}`:''}`
-    :`Reached contract <b>${e.cleared+1}</b> of ${CONTRACTS} · ${esc(e.town)}`;
+  const title=e.k==='run'?`Run${e.lv?', Difficulty '+e.lv:''}`:e.k==='daily'?`Daily puzzle #${e.day}`:'Random puzzle';
+  const result=e.k!=='run'?`Total score <b>${fmt(e.total)}</b>${rank?`, rank ${rank}`:''}`
+    :e.cleared>=CONTRACTS?`<b>Won</b>${e.endless&&e.cleared>CONTRACTS?`, Endless to contract ${e.cleared+(e.lost?1:0)}`:''}`
+    :`Reached contract <b>${e.cleared+1}</b> of ${CONTRACTS}, ${esc(e.town)}`;
   const mods=e.mods.map(x=>{const [id,l]=x.split(':');return MODS[id]?`<img alt="${esc(MODS[id].name)}" title="${esc(MODS[id].name)}${l?' Lv '+l:''}" src="${decalURL(id,40,+l||1)}">`:''}).join('');
-  const tune=Object.entries(e.tune).filter(([k,L])=>L>0&&TUNES[k]).map(([k,L])=>`${TUNES[k].name} ${L}`).join(' · ');
+  const tune=Object.entries(e.tune).filter(([k,L])=>L>0&&TUNES[k]).map(([k,L])=>`${TUNES[k].name} Lv ${L}`).join(', ');
   return `<div class="hentry"><div class="row"><b class="htitle">${title}</b><span class="hint">${date}</span></div>
     <div class="hbody">${miniCraft(e.cells)}<div class="hres"><div>${result}</div>${e.k==='run'?`<div>Best flight <b>${fmt(e.best)}</b></div>`:''}</div></div>
     ${mods?`<div class="hmods">${mods}</div>`:''}${tune?`<p class="hint">${tune}</p>`:''}</div>`;
 }
 export function showHistory(){
   const h=save.meta.history||[];
-  sheet.className='sheet histsheet';sheet.innerHTML=`<div class="hhead"><span class="label">History</span><button class="big" id="hOk" type="button">Close</button></div><div class="hlist">${h.map(histEntry).join('')}</div>`;
+  sheet.className='sheet histsheet';sheet.innerHTML=`<div class="hhead"><span class="label">History</span><button class="big" id="hOk" type="button">Done</button></div><div class="hlist">${h.map(histEntry).join('')}</div>`;
   veil.hidden=false;$('hOk').onclick=()=>{sheet.className='sheet';veil.hidden=true};
 }
 

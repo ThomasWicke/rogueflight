@@ -18,8 +18,8 @@ import { cardHead, renderTitle } from './title.js';
 export function dailyCard(){
   const n=dailyNumber(),m=save.meta,d=save.daily,rec=(m.daily||{})[n];
   let t,b;
-  if(d)t=`${d.ranked?'Daily #'+d.day:'Random puzzle'} · flight ${d.flight+1} of ${FLIGHTS} · score ${fmt(d.total)}`,b=`<button class="big alt" id="dCont" type="button">Continue puzzle</button>`;
-  else if(rec)t=`Your score <b>${fmt(rec.score)}</b>${rec.rank?` · #${rec.rank} of ${rec.total}`:''}`,b=`<div class="row2"><button class="ghost" id="dBoard" type="button">Leaderboard</button><button class="ghost" id="dRandom" type="button">Random puzzle</button></div>`;
+  if(d)t=`${d.ranked?'Daily #'+d.day:'Random puzzle'}, flight ${d.flight+1} of ${FLIGHTS}, score ${fmt(d.total)}`,b=`<button class="big alt" id="dCont" type="button">Continue puzzle</button>`;
+  else if(rec)t=`Your score <b>${fmt(rec.score)}</b>${rec.rank?`, #${rec.rank} of ${rec.total}`:''}`,b=`<div class="row2"><button class="ghost" id="dBoard" type="button">Leaderboard</button><button class="ghost" id="dRandom" type="button">Random puzzle</button></div>`;
   else t=`${DAILY_COINS} coins, ${FLIGHTS} flights, no storms`,b=`<button class="big alt" id="dPlay" type="button">Play daily #${n}</button>${m.dailyEver?'<button class="ghost" id="dRandom" type="button">Random puzzle</button>':''}`;
   return `<div class="card stack">${cardHead(`Daily puzzle #${n}`,t,CARD.daily)}${b}</div>`;
 }
@@ -64,7 +64,7 @@ export function boardHTML(res){
 }
 export async function showBoard(day){
   sheet.className='sheet';
-  sheet.innerHTML=`<span class="label">Daily puzzle #${day}</span><h2>Leaderboard</h2><div id="bBox"><p class="hint">Loading…</p></div><button class="big" id="bOk" type="button">Close</button>`;
+  sheet.innerHTML=`<span class="label">Daily puzzle #${day}</span><h2>Leaderboard</h2><div id="bBox"><p class="hint">Loading…</p></div><button class="big" id="bOk" type="button">Done</button>`;
   veil.hidden=false;$('bOk').onclick=()=>{veil.hidden=true;renderTitle()};
   try{const res=await getDaily(day,clientId());const rec=(save.meta.daily||{})[day];if(rec&&res.me){rec.rank=res.me.rank;rec.total=res.total;persist()}
     if($('bBox'))$('bBox').innerHTML=boardHTML(res)}

@@ -83,7 +83,7 @@ export function routeStrip(r){
 export function showStorms(r){
   const storms=[];for(let i=r.stage;i<CONTRACTS;i++){const w=weatherOf(r,i);if(w)storms.push(`<span><b>${i+1}</b>${wxIcon(w)}${WEATHER[w].name}: ${WEATHER[w].d(severity(r,i))}</span>`)}
   sheet.className='sheet';
-  sheet.innerHTML=`<span class="label">Storms ahead</span><div class="tstorms">${storms.join('')||'<span>None</span>'}</div><button class="big" type="button" id="stormsOk">OK</button>`;
+  sheet.innerHTML=`<span class="label">Storms ahead</span><div class="tstorms">${storms.join('')||'<span>None</span>'}</div><button class="big" type="button" id="stormsOk">Done</button>`;
   veil.hidden=false;$('stormsOk').onclick=()=>{veil.hidden=true};
 }
 export function forecast(r){const out=[];for(let i=r.stage+1;i<CONTRACTS;i++){const w=weatherOf(r,i);if(w)out.push(`<span title="${WEATHER[w].d(severity(r,i))}"><b>${i+1}</b>${wxIcon(w)}${WEATHER[w].name}</span>`)}
@@ -94,7 +94,7 @@ export function renderStrip(){
   if(isOnline(r)){$('cstrip').innerHTML=roomStrip(r);const rt=$('cstrip').querySelector('.route'),pn=$('cstrip').querySelector('.pnext');if(rt&&pn)rt.onclick=()=>{pn.hidden=!pn.hidden};return}
   if(r.mode==='daily'){const stubs=`<span class="fpips" aria-label="${FLIGHTS-r.flight} flights left">${Array.from({length:FLIGHTS},(_,i)=>`<i class="${i<r.flight?'used':''}"></i>`).join('')}</span>`;
     $('cstrip').innerHTML=`<div class="prow"><div class="ptown"><small>${r.ranked?'Daily #'+r.day:'Random puzzle'}</small>${t.town}</div>${stubs}</div><div class="cbar"><i style="transform:scaleX(0)"></i><span>Score ${fmt(r.score)}</span></div>`;return}
-  const sub=`Contract ${r.stage+1}${r.endless?' · endless':' of '+CONTRACTS}`;
+  const sub=`Contract ${r.stage+1}${r.endless?', Endless':' of '+CONTRACTS}`;
   const stubs=`<span class="fpips" aria-label="${FLIGHTS-r.flight} flights left">${Array.from({length:FLIGHTS},(_,i)=>`<i class="${i<r.flight?'used':''}"></i>`).join('')}</span>`;
   const storm=w?`<div class="pstorm"><b>${wxIcon(w)}${WEATHER[w].name}</b>${WEATHER[w].d(severity(r,r.stage))}</div>`:'';
   const p=r.phase==='shop'?0:Math.min(1,r.score/q);
@@ -169,7 +169,7 @@ export function renderBuild(){
   if(off!=null)rows.push(['Balance',balTxt,balCls]);
   if(n.prop)rows.push(['Thrust',ratio(propT),propT>.25?'ok':'']);
   if(n.rocket)rows.push(['Boost',ratio(rockT),'']);
-  rows.push(['Fuel',mul(K.fuelMax)+(burn?` \u00b7 ${mul(K.fuelMax/burn)} s`:''),'']);
+  rows.push(['Fuel',mul(K.fuelMax)+(burn?`, ${mul(K.fuelMax/burn)} s`:''),'']);
   if(n.wing)rows.push(['Lift',ratio(lift),lift>=1?'ok':'']);
   if(n.balloon)rows.push(['Balloons',ratio(bal),'']);
   if(n.nose)rows.push(['Drag','×0.85','ok']);

@@ -27,7 +27,7 @@ export function renderTitle(){
   let h='';
   if(r){
     const tw=townOf(r.seed,r.stage);
-    h+=`<div class="card stack">${cardHead('Current run',`Contract ${r.stage+1}${r.endless?' (endless)':' of '+CONTRACTS}: <strong>${tw.town}</strong> · ${r.coins} coins · ${plural(r.mods.length,'mod')}${r.level?' · Difficulty '+r.level:''}`,CARD.run)}
+    h+=`<div class="card stack">${cardHead('Current run',`Contract ${r.stage+1}${r.endless?' (Endless)':' of '+CONTRACTS}: <strong>${tw.town}</strong>, ${r.coins} coins, ${plural(r.mods.length,'mod')}${r.level?', Difficulty '+r.level:''}`,CARD.run)}
       <button class="big" id="cont" type="button">Continue run</button>
       <button class="ghost${ui.armAbandon?' armed':''}" id="aband" type="button">${ui.armAbandon?'Tap again':'Abandon run'}</button></div>`;
   }else{
@@ -49,7 +49,7 @@ export function renderTitle(){
     <div class="row" style="margin-top:12px"><span class="label">Unlocks</span><span class="hint">contracts in one run</span></div>
     <ul class="unl">${UNLOCKS.map(u=>{const d=m.bestStage>=u.at;return `<li class="${d?'done':''}"><i>${d?'\u2713':u.at}</i><span>${u.text}</span></li>`}).join('')}</ul></div>`;
   const legal=homeURL('/imprint-and-privacy-policy.html'); // .html so the dev server finds it too; Cloudflare Pages redirects it to the clean URL
-  h+=`<p class="ver">v${__VERSION__} · <a href="${legal}#imprint" target="_blank" rel="noopener">Imprint</a> · <a href="${legal}#privacy" target="_blank" rel="noopener">Privacy</a></p></div>`;
+  h+=`<p class="ver">v${__VERSION__}&emsp;<a href="${legal}#imprint" target="_blank" rel="noopener">Imprint</a>&emsp;<a href="${legal}#privacy" target="_blank" rel="noopener">Privacy</a></p></div>`;
   $('titleBody').innerHTML=h;
   startTitleScene();
   $('howto').onclick=openGuide;
