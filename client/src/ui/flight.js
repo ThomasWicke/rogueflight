@@ -374,7 +374,9 @@ export function hud(dt){
   {const fr=K.fuelMax?clamp(S.fuel/K.fuelMax,0,1):0;elF.style.width=(fr*100).toFixed(1)+'%';const p=Math.round(fr*100)+'%';if(elFP.textContent!==p)elFP.textContent=p}
   F.toastT-=dt;
   // every coin says what it is worth on its own line, a streak adding up (0.20, Thomas), so it never queues behind the stunt toasts
-  if(F.coinPopT>0){F.coinPopT-=dt;if(F.coinPopT<=0)$('coinPop').style.opacity=0}
+  if(F.coinPopT>0){F.coinPopT-=dt;const cp=$('coinPop');if(F.coinPopT<=0)cp.style.opacity=0;
+    // the coin line sits right under the message showing now, or in its place when there is none, so they never overlap
+    else{const on=elT.style.opacity==='1'&&elT.textContent;cp.style.top=(on?elT.offsetTop+elT.offsetHeight+6:elT.offsetTop)+'px'}}
   if(F.toastT<=0){if(F.toasts.length){const t=F.toasts.shift();elT.innerHTML=`${t.title}${t.sub?`<small>${t.sub}</small>`:''}`;elT.style.opacity=1;F.toastT=1.3}else elT.style.opacity=0}
 }
 export function finish(){
