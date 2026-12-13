@@ -143,7 +143,7 @@ export function frame(now){
       else if(e==='kick'){F.cheer=.6;sfx('launch');buzz(20);toast('Kick','');for(let j=0;j<10;j++)F.parts.push({x:S.x,y:S.y,vx:-S.vx*.2+(Math.random()-.5)*8,vy:-S.vy*.2+(Math.random()-.5)*8,life:.7,r:.3,k:'smoke'})}
       else if(e==='Redline'){F.boom=0;F.cheer=1;sfx('redline');sfx('cheer',{intensity:.9});buzz(40);toast('Redline',has('sonic')?cm(`×${num(mv('sonic'))}`)+' score':cm('+1×'))}
       else if(e==='Cloud nine')F.cheer=1,sfx('cheer',{intensity:.9}),toast('Cloud nine',has('escape')?cm(`×${num(mv('escape'))}`)+' score':cm('+2×'));
-      else if(e==='Downdraft!')toast('Downdraft','The storm pushes you down');
+      else if(e==='Downdraft!')toast('Downdraft','');
       else if(e==='thin'){sfx('stall');buzz([30,40,30]);toast('Thin air',`Propellers at ${S.thinPct}%`)}
       else if(e==='altitude'){const y=altReached(S.y);F.cheer=.7;sfx('pass');toast(`${y} m`,cb(`+${fmt(altBonus(S.y))}`)+' landing bonus')}
       else if(e==='distance'){F.cheer=.7;sfx('pass');toast(fmtD(distReached(S.maxX)),cb(`+${fmt(distBonus(S.maxX))}`)+' landing bonus')}

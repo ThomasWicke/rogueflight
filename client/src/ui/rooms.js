@@ -98,11 +98,11 @@ export function showLobby(){
     <button class="ghost" id="rShare" type="button">Invite friends</button>
     <div class="seg" id="rMode">${[['team','Team'],['elim','Elimination']].map(([k,n])=>`<button type="button" data-m="${k}" aria-pressed="${R0.mode===k}" ${host?'':'disabled'}>${n}</button>`).join('')}</div>
     ${elim&&R0.lives?`<div class="seg" id="rLives" aria-label="Lives">${[1,2,3].map(n=>`<button type="button" data-n="${n}" aria-pressed="${R0.lives===n}" aria-label="${n} ${n>1?'lives':'life'}" ${host?'':'disabled'}>${'\u2665'.repeat(n)}</button>`).join('')}</div>`:''}
-    <p class="hint">${elim?`One flight per round. The lowest scores ${R0.lives>1?'lose a life':'drop out'} until one pilot is left.`:'A full run together: all your scores add up toward each target.'}</p>
+    <p class="hint">${elim?`One flight per round. Lowest scores ${R0.lives>1?'lose a life':'drop out'}.`:'A full run together. Your scores add up.'}</p>
     <ul class="plist">${R0.players.map((p,i)=>`<li class="${p.connected?'':'off'}"><img class="kin" alt="" src="${kinFace(i%KINS.length)}"><span>${esc(roomName(p))}</span>${p.id===R0.host?'<b>host</b>':''}${p.id===clientId()?'<i>you</i>':''}</li>`).join('')}</ul>
     ${host&&elim?`<div class="row2"><button class="ghost" id="rBot" type="button" ${R0.players.length>=8?'disabled':''}>+ Bot</button><button class="ghost" id="rKick" type="button" ${R0.players.some(isBotP)?'':'disabled'}>− Bot</button></div>`:''}
     <div class="namerow"><input id="rName" maxlength="16" placeholder="Your name" autocomplete="nickname" value="${esc(mine?mine.name:save.meta.name||'')}"></div>
-    ${host?`<button class="big" id="rGo" type="button">Start</button>`:'<p class="hint">Waiting for the host to start…</p>'}
+    ${host?`<button class="big" id="rGo" type="button">Start</button>`:'<p class="hint">Waiting for the host…</p>'}
     <button class="ghost" id="rLeave" type="button">Leave</button>`;
   veil.hidden=false;
   $('rShare').onclick=()=>{const b=$('rShare');const done=()=>{b.textContent='Link copied'};

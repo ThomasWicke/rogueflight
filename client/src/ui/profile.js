@@ -57,7 +57,7 @@ export function avatarURL(){if(AVATAR)return AVATAR;const c=document.createEleme
 export function editName(){
   sheet.className='sheet';sheet.innerHTML=`<span class="label">Your name</span>
     <div class="namerow"><input id="pName" maxlength="16" placeholder="Pilot" autocomplete="nickname" value="${esc(save.meta.name||'')}"><button class="big" id="pOk" type="button">Save</button></div>
-    <p class="hint">Shown on the daily leaderboard and in live rooms.</p><button class="ghost" id="pNo" type="button">Cancel</button>`;
+    <p class="hint">Shown on the leaderboard and in rooms.</p><button class="ghost" id="pNo" type="button">Cancel</button>`;
   veil.hidden=false;const inp=$('pName');inp.focus();$('pNo').onclick=()=>{veil.hidden=true};
   const ok=()=>{const n=inp.value.trim().slice(0,16);if(!n){inp.focus();return}save.meta.name=n;persist();veil.hidden=true;renderTitle()};
   $('pOk').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};

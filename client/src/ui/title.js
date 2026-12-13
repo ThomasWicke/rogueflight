@@ -28,7 +28,7 @@ export function renderTitle(){
     const tw=townOf(r.seed,r.stage);
     h+=`<div class="card stack">${cardHead('Current run',`Contract ${r.stage+1}${r.endless?' (endless)':' of '+CONTRACTS}: <strong>${tw.town}</strong> · ${r.coins} coins · ${plural(r.mods.length,'mod')}${r.level?' · Difficulty '+r.level:''}`,CARD.run)}
       <button class="big" id="cont" type="button">Continue run</button>
-      <button class="ghost${ui.armAbandon?' armed':''}" id="aband" type="button">${ui.armAbandon?'Tap again to abandon':'Abandon run'}</button></div>`;
+      <button class="ghost${ui.armAbandon?' armed':''}" id="aband" type="button">${ui.armAbandon?'Tap again':'Abandon run'}</button></div>`;
   }else{
     h+=`<div class="card">${cardHead('New run','',CARD.run)}
       ${m.level>0?`<div style="margin-top:12px"><div class="row"><span class="label">Difficulty</span>
@@ -44,7 +44,7 @@ export function renderTitle(){
       <button class="icon" id="nameEdit" type="button" aria-label="Change name">${PENCIL}</button></div>
       <button class="icon" id="profSet" type="button" aria-label="Settings">${GEAR}</button></div>
     <div class="row" style="margin-top:14px"><span class="label">Stats</span>${(m.history||[]).length?'<button class="ghost hbtn" id="histBtn" type="button">History</button>':''}</div>
-    <dl class="stats"><dt>Runs</dt><dd>${m.runs}</dd><dt>Wins</dt><dd>${m.wins}</dd><dt>Most contracts in a run</dt><dd>${m.deepest||m.bestStage}</dd><dt>Best score</dt><dd>${fmt(m.bestFlight)}</dd>${m.level?`<dt>Highest Difficulty</dt><dd>${m.level}</dd>`:''}</dl>
+    <dl class="stats"><dt>Runs</dt><dd>${m.runs}</dd><dt>Wins</dt><dd>${m.wins}</dd><dt>Most contracts</dt><dd>${m.deepest||m.bestStage}</dd><dt>Best score</dt><dd>${fmt(m.bestFlight)}</dd>${m.level?`<dt>Highest Difficulty</dt><dd>${m.level}</dd>`:''}</dl>
     <div class="row" style="margin-top:12px"><span class="label">Unlocks</span><span class="hint">contracts in one run</span></div>
     <ul class="unl">${UNLOCKS.map(u=>{const d=m.bestStage>=u.at;return `<li class="${d?'done':''}"><i>${d?'\u2713':u.at}</i><span>${u.text}</span></li>`}).join('')}</ul></div>`;
   const legal=homeURL('/imprint-and-privacy-policy.html'); // .html so the dev server finds it too; Cloudflare Pages redirects it to the clean URL

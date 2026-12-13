@@ -20,7 +20,7 @@ export function dailyCard(){
   let t,b;
   if(d)t=`${d.ranked?'Daily #'+d.day:'Random puzzle'} · flight ${d.flight+1} of ${FLIGHTS} · score ${fmt(d.total)}`,b=`<button class="big alt" id="dCont" type="button">Continue puzzle</button>`;
   else if(rec)t=`Your score <b>${fmt(rec.score)}</b>${rec.rank?` · #${rec.rank} of ${rec.total}`:''}`,b=`<div class="row2"><button class="ghost" id="dBoard" type="button">Leaderboard</button><button class="ghost" id="dRandom" type="button">Random puzzle</button></div>`;
-  else t=`${DAILY_COINS} coins · ${FLIGHTS} flights · no storms. Highest score wins.`,b=`<button class="big alt" id="dPlay" type="button">Play daily #${n}</button>${m.dailyEver?'<button class="ghost" id="dRandom" type="button">Random puzzle</button>':''}`;
+  else t=`${DAILY_COINS} coins, ${FLIGHTS} flights, no storms`,b=`<button class="big alt" id="dPlay" type="button">Play daily #${n}</button>${m.dailyEver?'<button class="ghost" id="dRandom" type="button">Random puzzle</button>':''}`;
   return `<div class="card stack">${cardHead(`Daily puzzle #${n}`,t,CARD.daily)}${b}</div>`;
 }
 export function bindModeCards(){
@@ -29,7 +29,7 @@ export function bindModeCards(){
   on('dPlay',()=>startPuzzle(true));
   on('dRandom',()=>startPuzzle(false));
   on('dBoard',()=>showBoard(dailyNumber()));
-  on('rNew',async()=>{const b=$('rNew');b.disabled=true;try{joinRoom(await newRoomCode())}catch(e){b.disabled=false;notice('Could not reach the server. Try again in a moment.')}});
+  on('rNew',async()=>{const b=$('rNew');b.disabled=true;try{joinRoom(await newRoomCode())}catch(e){b.disabled=false;notice('No connection. Try again soon.')}});
   on('rJoin',()=>{const c=($('rCode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)joinRoom(c);else $('rCode').focus()});
   {const i=$('rCode');if(i)i.onkeydown=e=>{if(e.key==='Enter')$('rJoin').click()}}
   on('rRejoin',()=>joinRoom(save.room));

@@ -61,8 +61,8 @@ const SLIDES = [
     '8 contracts, 3 flights each. Your flights add up: reach the target or the run ends.',
     'Storm clouds on the route mark storm contracts, known from the start. Build for them early.'] },
   { t: 'Packs & shop', art: artPacks, p: [
-    'Each contract starts with packs of parts: 4 in the first (tank, wing, engine + 1), then 1, which can hold a rare part (brass sparkle). The shop sometimes sells a rare parts pack.',
-    'The shop is always open, but new stock only arrives after you clear a contract. A reroll restocks it now, for coins.'] },
+    'Each contract starts with parts packs: 4 in the first, then 1, sometimes a rare part (brass sparkle).',
+    'New shop stock arrives after each cleared contract. A reroll restocks it now, for coins.'] },
   { t: 'Building', art: artBuild, p: [
     'Drag parts from the tray onto the grid. Drag a placed part to move it, or off the grid to put it back. The arrows move the whole plane.',
     'Everything connects to the cockpit through frames and tanks. Propellers need a free square in front, rockets one behind.'] },
@@ -71,16 +71,16 @@ const SLIDES = [
     'Keep the thrust arrows level with the mass marker; red means the engine pitches the nose. The blue arrow shows where balloons pull.'] },
   { t: 'Flying', art: artFly, p: [
     'Wings need airspeed. Climb at about 30–35°; steeper bleeds speed until you stall.',
-    'Out of fuel? Let go and the craft glides on its own. Throttle down to make fuel last.'] },
+    'Out of fuel? Let go and it glides. Less throttle makes fuel last.'] },
   { t: 'Scoring', art: artScore, p: [
-    'Distance, plus a bonus for the height you reached and the distance marks you passed (500 m, 1.25 km, 2.5 km …), times your multiplier. The bonus only counts if you land: crash and it is gone.',
-    'Clean landings, loops, low passes, thermals and coins raise the multiplier. Repeated loops and low passes pay a little less each time.',
+    'Distance, plus a bonus for height and distance marks, times your multiplier. Land to keep the bonus.',
+    'Landings, loops, low passes, thermals and coins raise the multiplier. Repeats pay a little less.',
     'Coins are money for the shop. Each one you collect also adds +0.05× to that flight.'] },
   { t: 'Altitude & time', art: artAlt, p: [
     'Thin air up high: less drag, but weaker wings and props. Rockets push the same in any air, so they are the way up. Balloons rise until they burst at 2 km.',
-    'A flight lasts 2 minutes (Flight permits add more). Hanging in the air without power also ends it. The ▸▸ button plays it at double speed.'] },
+    'A flight lasts 2 minutes, more with Flight permits, and ends early if you hang in the air without power. ▸▸ doubles the speed.'] },
   { t: 'Mods & rewards', art: artMods, p: [
-    'Mods change the rules: up to 5 at once. Buy one you own again to level it up, up to Lv 3. Sell one to free its slot.',
+    'Mods change the rules, up to 5 at once. Buy one again to level it up (up to Lv 3). Sell one to free its slot.',
     'Clearing a storm contract earns a storm reward: pick 1 of 2.'] },
 ];
 

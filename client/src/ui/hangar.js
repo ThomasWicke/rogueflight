@@ -204,7 +204,7 @@ function shiftAll(dx,dy){const r=R();if(!canShift(r.cells,dx,dy))return;for(cons
 // the line under the tray: what the selected (or tapped) part does; on an empty bench, how to start
 function blurbPart(r){
   const p=ui.pick&&r.cells.find(x=>x.c===ui.pick.c&&x.r===ui.pick.r),t=ui.sel||(p&&keyOf(p));
-  if(!t)return r.cells.length<=1?'<span class="phint">Drag a part onto the grid, or tap it, then a square</span>':'';
+  if(!t)return r.cells.length<=1?'<span class="phint">Drag parts onto the grid</span>':'';
   const b=baseOf(t);
   return `<span class="pdesc"><b>${partName(t)}</b> ${isRare(t)?RARE[b].d:PARTS[b].d}</span>${p&&p.type!=='cockpit'&&!ui.sel?'<button class="ghost tiny" id="pickDel" type="button">Remove</button>':''}`}
 export function bindDrag(G,P){

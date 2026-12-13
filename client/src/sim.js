@@ -40,18 +40,18 @@ const seeded=(run,fn)=>{const prev=CUR;CUR=run;try{return fn()}finally{CUR=prev}
 
 /* ---------- parts ---------- */
 const PARTS={
-  cockpit:{name:'Cockpit',d:'The goat and a little fuel. Moves, never leaves',mass:1.0,price:0,mount:'all four sides',blurb:'Holds the pilot and a small fuel reserve. Drag it to move it; it works like a frame.'},
-  wing:{name:'Wing',d:'Lift that grows with speed',mass:0.4,price:4,mount:'left, right or bottom edge, to a frame, tank or the cockpit',blurb:'Lift grows with speed. Flies best with its lift just behind the center of mass. Useless in thin air.'},
-  prop:{name:'Propeller',d:'Steady push, weaker as the air thins up high',mass:0.7,price:5,mount:'left edge only, to a frame, tank or the cockpit, with a free square in front',blurb:'Steady thrust while fuel lasts. Needs air. Keep it level with the center of mass or it pitches the nose.'},
-  rocket:{name:'Rocket',d:'Strong push in any air: the way up, and height pays',mass:0.9,price:6,mount:'top, bottom or nose edge, to a frame, tank or the cockpit, with a free square behind for the exhaust',blurb:'Strong push that works in any air, where propellers fade: the way to height and its landing bonus. Hold Boost to fire; burns 4 fuel per second. Off-center rockets flip the craft.'},
-  tank:{name:'Fuel tank',d:'More fuel, and holds parts together',mass:0.6,price:4,mount:'all four sides, and passes connections on like a frame',blurb:'Adds fuel and weight, and works as structure. Use tanks to move the center of mass.'},
-  balloon:{name:'Balloon',d:'Lifts, weaker as the air thins, bursts at 2 km',mass:0.15,price:4,mount:'bottom edge only (the string), to a frame, tank or the cockpit',blurb:'Pulls upward where it is tied and weakens as the air thins. Bursts above 2 km.'},
+  cockpit:{name:'Cockpit',d:'The goat, plus a little fuel',mass:1.0,price:0,mount:'all four sides',blurb:'Holds the pilot and a small fuel reserve. Drag it to move it; it works like a frame.'},
+  wing:{name:'Wing',d:'Lift, grows with speed',mass:0.4,price:4,mount:'left, right or bottom edge, to a frame, tank or the cockpit',blurb:'Lift grows with speed. Flies best with its lift just behind the center of mass. Useless in thin air.'},
+  prop:{name:'Propeller',d:'Steady push, weaker up high',mass:0.7,price:5,mount:'left edge only, to a frame, tank or the cockpit, with a free square in front',blurb:'Steady thrust while fuel lasts. Needs air. Keep it level with the center of mass or it pitches the nose.'},
+  rocket:{name:'Rocket',d:'Strong push in any air, for height',mass:0.9,price:6,mount:'top, bottom or nose edge, to a frame, tank or the cockpit, with a free square behind for the exhaust',blurb:'Strong push that works in any air, where propellers fade: the way to height and its landing bonus. Hold Boost to fire; burns 4 fuel per second. Off-center rockets flip the craft.'},
+  tank:{name:'Fuel tank',d:'Fuel, holds parts together',mass:0.6,price:4,mount:'all four sides, and passes connections on like a frame',blurb:'Adds fuel and weight, and works as structure. Use tanks to move the center of mass.'},
+  balloon:{name:'Balloon',d:'Lift, weaker up high, bursts at 2 km',mass:0.15,price:4,mount:'bottom edge only (the string), to a frame, tank or the cockpit',blurb:'Pulls upward where it is tied and weakens as the air thins. Bursts above 2 km.'},
   frame:{name:'Frame',d:'Light, holds parts together',mass:0.45,price:3,mount:'all four sides, and passes connections on',blurb:'Light structure. Frames, tanks and the cockpit carry connections onward; everything else must bolt to one of them.'},
   // experimental parts (the parts branch): drop a stage, cut drag, earn coins. rareOnly: rare parts of their own, pulled
   // only where rare parts come from (RARE_W) and drawn with the rare look; the parts tray shows them once owned
-  joint:{name:'Breakaway',rareOnly:1,d:'DROP sheds it and what hangs on it',mass:0.3,price:4,mount:'all four sides, and passes connections on',blurb:'Structure that lets go: DROP sheds it and everything beyond it (away from the cockpit). Each press drops the outermost; equally far ones go together.'},
-  nose:{name:'Nose cone',rareOnly:1,d:'Drag ×0.85; one counts',mass:0.25,price:4,mount:'left edge only, to a frame, tank or the cockpit, with nothing in front',blurb:'Drag ×0.85 for the whole craft while nothing is in front of it. One counts.'},
-  banner:{name:'Banner',rareOnly:1,d:'+1 coin per 500 m; one counts',mass:0.2,price:4,mount:'right edge only (the rope), to a frame, tank or the cockpit',blurb:'A sponsor banner on a rope: +1 coin per 500 m flown, up to 6 a flight. Adds drag. One counts.'},
+  joint:{name:'Breakaway',rareOnly:1,d:'DROP sheds it and all beyond',mass:0.3,price:4,mount:'all four sides, and passes connections on',blurb:'Structure that lets go: DROP sheds it and everything beyond it (away from the cockpit). Each press drops the outermost; equally far ones go together.'},
+  nose:{name:'Nose cone',rareOnly:1,d:'Drag ×0.85, one counts',mass:0.25,price:4,mount:'left edge only, to a frame, tank or the cockpit, with nothing in front',blurb:'Drag ×0.85 for the whole craft while nothing is in front of it. One counts.'},
+  banner:{name:'Banner',rareOnly:1,d:'+1 coin per 500 m, one counts',mass:0.2,price:4,mount:'right edge only (the rope), to a frame, tank or the cockpit',blurb:'A sponsor banner on a rope: +1 coin per 500 m flown, up to 6 a flight. Adds drag. One counts.'},
 };
 const PALETTE=['wing','prop','rocket','tank','balloon','frame','joint','nose','banner'];
 // one letter per part type for cell codes (telemetry, ghosts, bots): 's' for the banner, since 'b' is the balloon
@@ -59,11 +59,11 @@ const CELL_L={cockpit:'c',frame:'f',prop:'p',wing:'w',tank:'t',rocket:'r',balloo
 // rare variants: same sockets and rules as the base part, one trait each. In the inventory they count as 'wing+' etc.,
 // on the bench a placed one is a normal cell with rare:1. They come from packs (RARE_CHANCE) and the shop's rare pack.
 const RARE={
-  prop:{name:'Brass Propeller',d:'+40% thrust, same fuel'},
+  prop:{name:'Brass Propeller',d:'+40% thrust'},
   rocket:{name:'Long-Burn Rocket',d:'40% less fuel'},
   wing:{name:'Silk Wing',d:'+30% lift, 30% lighter'},
   tank:{name:'Copper Tank',d:'+80% fuel'},
-  balloon:{name:'Zeppelin Cell',d:'+60% lift; all Zeppelin Cells burst 1 km higher'},
+  balloon:{name:'Zeppelin Cell',d:'+60% lift, all Zeppelin Cells burst 1 km higher'},
   frame:{name:'Balsa Frame',d:'Half the weight'},
 };
 // RARE_CHANCE: 18% of later packs are a rare pull (15% until 0.18: with the new rare parts taking their share, rare
@@ -76,15 +76,15 @@ const partName=t=>isRare(t)?RARE[baseOf(t)].name:PARTS[t].name;
 
 /* ---------- tuning (stackable shop upgrades) ---------- */
 const TUNES={
-  prop:{name:'Propeller tuning',d:'+30% propeller thrust',needs:'prop'},
-  rocket:{name:'Rocket tuning',d:'+25% rocket thrust',needs:'rocket'},
+  prop:{name:'Propeller tuning',d:'+30% thrust',needs:'prop'},
+  rocket:{name:'Rocket tuning',d:'+25% thrust',needs:'rocket'},
   fuel:{name:'Bigger tanks',d:'+35% fuel'},
-  wing:{name:'Wing flaps',d:'+15% wing lift',needs:'wing'},
+  wing:{name:'Wing flaps',d:'+15% lift',needs:'wing'},
   light:{name:'Featherweight',d:'−10% mass'},
   launch:{name:'Catapult spring',d:'+50% launch speed'},
-  balloon:{name:'Helium refill',d:'+25% balloon lift',needs:'balloon'},
+  balloon:{name:'Helium refill',d:'+25% lift',needs:'balloon'},
   // capped: the flight clock is what bounds fuel-free thrust (Solar Wings, Ram Scoop), so it may only stretch so far
-  time:{name:'Flight permit',d:'+1 min flight time',max:3},
+  time:{name:'Flight permit',d:'+1 minute',max:3},
 };
 const tuneCost=L=>4+2*L;
 
@@ -103,7 +103,7 @@ const MODS={
   burnoff:{name:'Burn-off',r:'U',tag:'Body',d:'Up to {v%} lighter as fuel burns.',v:[.2,.3,.4],how:'Your craft gets lighter as it burns fuel. Best with several tanks.'},
   slipstream:{name:'Slipstream',r:'U',tag:'Body',d:'Drag ×{v}.',v:[.75,.6,.5],how:'Always on: less air drag, so you keep your speed longer.'},
   antigrav:{name:'Antigravity Coil',r:'R',tag:'Body',d:'Gravity ×{v}.',v:[.8,.65,.55],lock:6,how:'Always on: lighter gravity. Easier climbs, longer glides.'},
-  gyro:{name:'Gyroscope',r:'C',tag:'Control',d:'Trim and steering +{v%}.',v:[.5,1,1.5],how:'Always on: a steadier nose and quicker response to NOSE UP / NOSE DOWN.'},
+  gyro:{name:'Gyroscope',r:'C',tag:'Control',d:'Trim and steering +{v%}.',v:[.5,1,1.5],how:'Always on: a steadier nose and quicker response to UP / DOWN.'},
   bounce:{name:'Rubber Hull',r:'U',tag:'Control',d:'No crashes. Bounces +{v}×.',v:[.1,.2,.3],how:'Hard landings bounce instead of crashing. Every big bounce adds to the multiplier.'},
   sling:{name:'Slingshot',r:'C',tag:'Launch',d:'Launch ×{v}, 10° steeper. One kick in the air.',v:[1.3,1.6,1.9],how:'The catapult throws you faster and a bit steeper, and once per flight the KICK button gives you another catapult shove in the air, the way your nose points.'},
   thermal:{name:'Thermal Rider',r:'C',tag:'Air',d:'Thermals lift ×{v}. +{w}× each.',v:[1.2,1.4,1.6],w:[.3,.45,.6],how:'Fly through the rising air columns (thermals). They lift you harder and each one adds to the multiplier, a little less for every repeat.'},
@@ -114,7 +114,7 @@ const MODS={
   altimeter:{name:'Altimeter',r:'U',tag:'Score',d:'+{v}× per km of altitude.',v:[.3,.5,.8],how:'Counts your highest point: every full km of height adds to the multiplier.'},
   speedtrap:{name:'Speed Trap',r:'C',tag:'Score',d:'+{v}× per 50 km/h over 150.',v:[.15,.25,.35],how:'Counts your top speed: every 50 km/h above 150 adds to the multiplier.'},
   duster:{name:'Crop Duster',r:'C',tag:'Score',d:'Low passes +{v}×.',v:[.5,.75,1],how:'Fly low (under 4 m) and fast for a second, then climb back above 8 m. That is a low pass.'},
-  stunt:{name:'Stunt Pilot',r:'U',tag:'Score',d:'Loops +{v}×.',v:[1,1.5,2],how:'Turn a full circle in the air: hold NOSE UP until you go over the top and come round. That is a loop.'},
+  stunt:{name:'Stunt Pilot',r:'U',tag:'Score',d:'Loops +{v}×.',v:[1,1.5,2],how:'Turn a full circle in the air: hold UP until you go over the top and come round. That is a loop.'},
   collector:{name:'Coin Collector',r:'C',tag:'Score',d:'Coins +{v}× each.',v:[.15,.25,.35],how:'Fly through the gold coins along the route.'},
   opening:{name:'Opening Act',r:'C',tag:'Score',d:'Flight 1 of a contract ×{v}.',v:[1.3,1.5,1.8],how:'Only counts on the first flight of each contract.'},
   third:{name:'Third Time Lucky',r:'U',tag:'Score',d:'Flight 3 of a contract ×{v}.',v:[2,2.5,3],how:'Only counts on the third flight of each contract. Save your best flight for last.'},
@@ -123,12 +123,12 @@ const MODS={
   sonic:{name:'Overdrive',r:'U',tag:'Score',d:'Redline ×{v} instead of +1.',v:[1.5,2,2.5],how:'Reach Redline (500 km/h) and the whole flight’s score is multiplied.'},
   escape:{name:'Escape Plan',r:'R',tag:'Score',d:'Cloud nine ×{v} instead of +2.',v:[2,2.5,3],lock:8,how:'Reach Cloud nine: climb to 5 km in one flight. Then the whole flight’s score is multiplied. Hard: think balloons with Weather Envelope, or Antigravity with lots of thrust.'},
   greaser:{name:'Greaser',r:'U',tag:'Score',d:'Touchdown also ×{v}.',v:[1.15,1.3,1.5],how:'Land without crashing: roll to a stop on the ground. The touchdown bonus to the multiplier still counts, and the whole flight’s score is multiplied on top.'},
-  crashtest:{name:'Crash Test',r:'U',tag:'Score',d:'A crash keeps the landing bonus and pays +{v}× per 100 km/h of impact, up to +{w}×.',v:[.5,.75,1],w:[3,5,8],how:'Crash instead of flying all the way back down: you keep the altitude and distance bonus, and the faster you hit the ground the more it adds to the multiplier. Climb, point the nose down and dive in.'},
+  crashtest:{name:'Crash Test',r:'U',tag:'Score',d:'Crashes keep the landing bonus, +{v}× per 100 km/h, up to +{w}×.',v:[.5,.75,1],w:[3,5,8],how:'Crash instead of flying all the way back down: you keep the altitude and distance bonus, and the faster you hit the ground the more it adds to the multiplier. Climb, point the nose down and dive in.'},
   logbook:{name:'Logbook',r:'R',tag:'Score',d:'×{v} more per contract cleared.',v:[.15,.25,.35],lock:8,how:'Grows with every contract cleared this run. Does nothing on contract 1, so daily puzzles never offer it.',noDaily:1},
   compound:{name:'Compound Interest',r:'R',tag:'Score',d:'×0.05 per coin held, up to ×{v}.',v:[2,3,4],lock:8,how:'Counts the coins you hold when the flight ends: 20 coins = ×2. Spend less, score more.'},
   piggy:{name:'Piggy Bank',r:'C',tag:'Coins',d:'+1 coin per 5 held after each flight, up to {v}.',v:[6,10,14],how:'After every flight you earn interest on the coins you hold.'},
   coupon:{name:'Coupon Book',r:'U',tag:'Coins',d:'Shop prices −{v}%.',v:[15,25,35],how:'Everything in the shop costs less.'},
-  magnet:{name:'Coin Magnet',r:'C',tag:'Coins',d:'Pulls in coins from ×{v} as far.',v:[2,2.5,3],how:'Grabs coins from farther away, so you can collect them without hitting them dead on.'},
+  magnet:{name:'Coin Magnet',r:'C',tag:'Coins',d:'Coin reach ×{v}.',v:[2,2.5,3],how:'Grabs coins from farther away, so you can collect them without hitting them dead on.'},
   // added in 0.4: niches for balloons, gliders, dives, rockets, frames and low flying, plus run-long mods
   silent:{name:'Silent Flight',r:'U',tag:'Score',d:'×{v} with no propeller or rocket.',v:[1.5,1.75,2],how:'Fly a craft with no propeller and no rocket bolted on: rise on balloons, pop them, glide down.'},
   bouquet:{name:'Balloon Bouquet',r:'C',tag:'Score',d:'+{v}× per balloon.',v:[.2,.3,.4],how:'Counts the balloons bolted to your craft at launch, even after they pop.'},
@@ -142,20 +142,20 @@ const MODS={
   divebomb:{name:'Dive Bomber',r:'U',tag:'Body',d:'Diving nose-down: drag ×{v}.',v:[.4,.3,.2],how:'Point the nose down steeper than 30° and you cut through the air. Climb high, then dive for speed.'},
   sailplane:{name:'Sailplane',r:'C',tag:'Body',d:'Engines off: drag ×{v}.',v:[.8,.7,.6],how:'Whenever no propeller or rocket is pushing (out of fuel, throttle at 0, or none bolted on), you glide farther.'},
   booster:{name:'Booster',r:'C',tag:'Engine',d:'Rockets ×{v} thrust for the first 3 s.',v:[2,2.5,3],how:'A big kick right off the catapult. Great for climbing steeply early.'},
-  supercharge:{name:'Supercharger',r:'U',tag:'Engine',d:'Props ×{v} thrust with the nose up.',v:[1.25,1.45,1.65],how:'Whenever the nose points up more than 15°, propellers pull harder at no extra fuel. Hold NOSE UP to climb, glide down later.'},
+  supercharge:{name:'Supercharger',r:'U',tag:'Engine',d:'Props ×{v} thrust with the nose up.',v:[1.25,1.45,1.65],how:'Whenever the nose points up more than 15°, propellers pull harder at no extra fuel. Hold UP to climb, glide down later.'},
   burner:{name:'Hot-Air Burner',r:'U',tag:'Air',d:'Balloons keep {v%} of their lift high up. Burns fuel.',v:[.5,.75,1],how:'Balloons normally stall around 1.7 km as the air thins. The burner keeps them rising while there is fuel. Burst height still applies.'},
   // added in 0.5
   longhaul:{name:'Long Haul',r:'U',tag:'Score',d:'+{v}× per full minute in the air, if you land.',v:[.3,.4,.5],how:'Every full minute between the catapult and the landing adds to the multiplier. Flight permits give you more minutes; a crash or running out of time pays nothing.'},
   investor:{name:'Investor',r:'U',tag:'Coins',d:'+1 coin per 1,000 points, up to {v} a flight.',v:[8,12,16],how:'After each flight, its score pays coins: one per full 1,000 points.'},
-  overachiever:{name:'Overachiever',r:'U',tag:'Coins',d:'Clearing a contract: +{v} coins per 10% over the target, up to {w}.',v:[1,2,3],w:[12,20,28],how:'When a contract clears, every full 10% your contract score is above the target pays coins. Not in daily puzzles or rooms.',noDaily:1},
-  magpie:{name:'Magpie',r:'R',tag:'Score',d:'+{v}× per coin collected this run.',v:[.02,.03,.04],how:'Every coin you fly through this run adds to it for good. Coins get rarer the farther out you fly.'},
+  overachiever:{name:'Overachiever',r:'U',tag:'Coins',d:'Clear a contract: +{v} coins per 10% over target, up to {w}.',v:[1,2,3],w:[12,20,28],how:'When a contract clears, every full 10% your contract score is above the target pays coins. Not in daily puzzles or rooms.',noDaily:1},
+  magpie:{name:'Magpie',r:'R',tag:'Score',d:'+{v}× per coin this run.',v:[.02,.03,.04],how:'Every coin you fly through this run adds to it for good. Coins get rarer the farther out you fly.'},
   sponsor:{name:'Sponsor Decal',r:'C',tag:'Coins',d:'+{v} coins per flight.',v:[2,3,4],how:'Extra coins after every flight, whatever happens.'},
   // added in 0.12: coins for the other builds (height, distance, speed, tricks), and a way to keep part of the landing bonus
   skywriter:{name:'Skywriter',r:'U',tag:'Coins',d:'+1 coin per altitude milestone, up to {v}, if you land.',v:[8,14,20],how:'Climb past 100, 250, 500, 750, 1000 m and on: every height you pass pays a coin after a landing.'},
   mileage:{name:'Mileage Club',r:'U',tag:'Coins',d:'+1 coin per distance milestone, up to {v}, if you land.',v:[8,14,20],how:'Fly past 500, 1250, 2500, 3750, 5000 m and on: every mark you pass pays a coin after a landing.'},
   bounty:{name:'Speed Bounty',r:'C',tag:'Coins',d:'+1 coin per 50 km/h over 150, up to {v}.',v:[6,10,16],how:'Counts your top speed: every full 50 km/h above 150 pays a coin, however the flight ends.'},
   tipjar:{name:'Tip Jar',r:'C',tag:'Coins',d:'+1 coin per trick, up to {v}.',v:[6,10,16],how:'The crowd tips for every loop, low pass, thermal and touch-and-go in a flight.'},
-  parachute:{name:'Golden Parachute',r:'R',tag:'Score',d:'Still flying when time runs out: keep {v%} of the landing bonus.',v:[.1,.2,.3],lock:6,how:'The altitude and distance bonus normally needs a landing. With this, a flight that ends in the air (out of time, or stuck hovering) keeps part of it. A crash still pays nothing.'},
+  parachute:{name:'Golden Parachute',r:'R',tag:'Score',d:'Out of time in the air: keep {v%} of the landing bonus.',v:[.1,.2,.3],lock:6,how:'The altitude and distance bonus normally needs a landing. With this, a flight that ends in the air (out of time, or stuck hovering) keeps part of it. A crash still pays nothing.'},
   // added in 0.13: a physics mod for low flying, a payoff for engines, storms, tunings and holding speed
   groundeffect:{name:'Ground Effect',r:'U',tag:'Body',d:'Below 10 m: drag ×{v}.',v:[.75,.6,.5],how:'Fly close to the ground (under 10 m) and the air cushion under your wings cuts drag. Low and long.'},
   engineroom:{name:'Engine Room',r:'C',tag:'Score',d:'+{v}× per propeller or rocket.',v:[.3,.45,.6],how:'Counts the propellers and rockets bolted to your craft.'},
@@ -173,9 +173,9 @@ function modDesc(id,L){const M=MODS[id];L=L||1;
 
 /* ---------- weather on storm contracts ---------- */
 const WEATHER={
-  headwind:{name:'Headwind',d:s=>`${Math.round((2+.8*s)*3.6)} km/h headwind`},
-  ceiling:{name:'Thunderheads',d:s=>`Cloud ceiling at ${250+120*s} m`},
-  thin:{name:'Thin air',d:()=>'Half-density air'},
+  headwind:{name:'Headwind',d:s=>`${Math.round((2+.8*s)*3.6)} km/h`},
+  ceiling:{name:'Thunderheads',d:s=>`Ceiling at ${250+120*s} m`},
+  thin:{name:'Thin air',d:()=>'Air at half density'},
   gusts:{name:'Gusts',d:()=>'Vertical gusts'},
   cargo:{name:'Mail run',d:s=>`+${(1+.25*s).toFixed(2)} t cargo`},
   ration:{name:'Fuel rationing',d:()=>'Tanks 60% full'},
@@ -243,7 +243,7 @@ function quotaFor(i,level){const q=i<CONTRACTS?QUOTA[i]:QUOTA[CONTRACTS-1]*Math.
 // what a Difficulty adds to the first and the last contract's target, in percent (for the title's level picker)
 const targetBoost=level=>[Math.round(25*(level||0)*levelW(0)),25*(level||0)];
 // even levels up to 10 also add a rule (cumulative); above 10 only the targets grow
-const CEILING_RULES={2:'Shop prices +1',4:'Contract 5 has a storm too',6:'Rare packs cost more',8:'Storms hit harder',10:'90-second flight clock'};
+const CEILING_RULES={2:'Shop prices +1',4:'Contract 5 has a storm too',6:'Rare packs cost more',8:'Storms hit harder',10:'90-second flights'};
 // the rare pack's markup by Difficulty (the rules list shows one line with the current step, not one line per step)
 const RARE_PACK_UP={6:.1,8:.25,10:.5};
 const rarePackUp=level=>Math.max(0,...Object.keys(RARE_PACK_UP).filter(k=>+k<=(level||0)).map(k=>RARE_PACK_UP[k]));
