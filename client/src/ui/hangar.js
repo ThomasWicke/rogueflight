@@ -24,6 +24,9 @@ import { TIPS, tipDone, tipLeft } from './tips.js';
 // a bench cell's icon: in a live room the cockpit shows this player's animal
 export const cellIcon=p=>p.type==='cockpit'&&ui.slot==='online'&&ROOM?kinIcon(kinOf(clientId())):ICON[keyOf(p)];
 export let armClear=false, clearTimer=0;
+// phones show the craft numbers behind a Stats button (0.21.6, Thomas: the hangar was crowded); desktops keep the card
+let statsOpen=false;
+document.addEventListener('pointerdown',e=>{if(!statsOpen||e.target.closest('.stwrap'))return;statsOpen=false;const w=document.querySelector('.stwrap');if(w)w.classList.remove('open')});
 let armLaunch=false, launchTimer=0;
 export const owned=t=>R().inv[t]||0, usedN=t=>R().cells.filter(x=>keyOf(x)===t).length, left=t=>Math.max(0,owned(t)-usedN(t));
 // the palette: the six parts, then any rare variants you own
@@ -140,7 +143,7 @@ export function renderBuild(){
   const off=K.lift, balF=off==null?0:balanceOf(off);
   const lift=(K.wingLift??n.wing)*st.wing*st.rhoMul*2500*.56*balF/W;
   const bal=(K.balLift??n.balloon)*st.balloon*st.rhoMul/W;
-  const ratio=x=>x>0?mul(x)+'×<span class="wt"> weight</span>':'none'; // "weight" is dropped on sideways phones (style.css)
+  const ratio=x=>x>0?mul(x)+'×<span class="wt"> weight</span>':'none';
   const lineOf=x=>x==null?null:Math.abs(x)<=GIMBAL?'in line':`${Math.abs(x).toFixed(2)} m ${x<0?'below':'above'} center`;
   let balTxt='',balCls='';
   if(off!=null){if(off>.1){balTxt='unstable';balCls='warn'}else if(off>=-.7){balTxt='good';balCls='ok'}else{balTxt='nose-heavy';balCls=off<-1.4?'warn':''}}
@@ -178,21 +181,23 @@ export function renderBuild(){
   if(n.joint)rows.push(['Stages',String(n.joint),'']);
   if(waitE.size){const names=[...new Set(r.cells.filter(c=>waitE.has(c.c+','+c.r)).map(c=>partName(keyOf(c))))];rows.push(['After DROP',names.join(', ')+(waitE.size>1?' start':' starts'),'ok'])}
   if(n.banner)rows.push(['Banner','+1 coin / 500 m','']);
+  const statDl=`<dl class="stats">${rows.map(([a,b,c])=>`<dt>${a}</dt><dd class="${c}">${b}</dd>`).join('')}</dl>`, statBad=rows.some(x=>x[2]==='warn');
   bench.innerHTML=`
   <div class="card">
-    <div class="row"><span class="label">Build</span><span class="shift" id="shift" aria-label="Move the whole plane">${SHIFTS.map(([dx,dy,lbl,path])=>`<button type="button" data-dx="${dx}" data-dy="${dy}" aria-label="${lbl}" ${canShift(r.cells,dx,dy)?'':'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`).join('')}</span><button class="ghost${armClear?' armed':''}" id="clear" type="button" ${r.cells.length<=1?'disabled':''}>${armClear?'Tap again':'Clear'}</button></div>
+    <div class="row"><span class="label">Build</span><span class="shift" id="shift" aria-label="Move the whole plane">${SHIFTS.map(([dx,dy,lbl,path])=>`<button type="button" data-dx="${dx}" data-dy="${dy}" aria-label="${lbl}" ${canShift(r.cells,dx,dy)?'':'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`).join('')}</span><span class="stwrap${statsOpen?' open':''}"><button class="ghost stbtn${statBad?' warn':''}" id="stBtn" type="button" aria-expanded="${statsOpen}">Stats</button><div class="stpop">${statDl}</div></span><button class="ghost${armClear?' armed':''}" id="clear" type="button" ${r.cells.length<=1?'disabled':''}>${armClear?'Tap again':'Clear'}</button></div>
     <div class="grid" id="grid">${cells}<svg class="ov" viewBox="0 0 7 5" preserveAspectRatio="none" aria-hidden="true">${ov}</svg></div>
     <div class="legend"><span><i class="lg-com"></i>Mass</span><span><i class="lg-col"></i>Lift</span>${K.propLine!=null||K.rocketLine!=null?`<span>${K.propLine!=null?'<i class="lg-thr"></i>':''}${K.rocketLine!=null?'<i class="lg-thr rk"></i>':''}Thrust</span>`:''}${K.balLine!=null?'<span><i class="lg-bln"></i>Balloons</span>':''}<span style="margin-left:auto">Nose \u2192</span></div>
     <div class="pal" id="pal">${palette().map(t=>`<button type="button" data-t="${t}" title="${partName(t)}" aria-pressed="${t===ui.sel}"${rarePart(t)?' class="rare"':''}><img alt="" src="${ICON[t]}"><span>${partName(t)}</span><small class="${left(t)?'':'none'}">${left(t)}/${owned(t)}</small></button>`).join('')}</div>
     <div class="blurb" id="blurb">${warns.length?`<span class="warn">${warns.join(', ')}</span>`:''}${blurbPart(r)}</div>
   </div>
-  <div class="card">
+  <div class="card craft">
     <span class="label">Craft</span>
-    <dl class="stats">${rows.map(([a,b,c])=>`<dt>${a}</dt><dd class="${c}">${b}</dd>`).join('')}</dl>
+    ${statDl}
   </div>`;
   $('grid').onclick=e=>{if(skipClick){skipClick=false;return}const b=e.target.closest('.cell');if(b)tapCell(+b.dataset.c,+b.dataset.r)};
   bindDrag($('grid'),$('pal'));
   $('pal').onclick=e=>{if(skipClick){skipClick=false;return}const b=e.target.closest('button');if(b){ui.sel=ui.sel===b.dataset.t?null:b.dataset.t;ui.pick=null;armClear=false;renderBuild()}};
+  $('stBtn').onclick=()=>{statsOpen=!statsOpen;$('stBtn').closest('.stwrap').classList.toggle('open',statsOpen);$('stBtn').setAttribute('aria-expanded',statsOpen)};
   $('shift').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)shiftAll(+b.dataset.dx,+b.dataset.dy)};
   if($('pickDel'))$('pickDel').onclick=()=>{if(ui.pick)removeCell(ui.pick.c,ui.pick.r)};
   // first-time tips: the tray pulses on an empty bench, LAUNCH once something on the plane flies (tips.js)

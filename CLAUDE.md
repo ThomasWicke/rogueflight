@@ -47,7 +47,7 @@ Other commands (itch build, game server deploy) are in `docs/design-notes.md` un
    by the flight clock (`FLIGHT_TIME` + at most 3 Flight permits), by the fuel proration in `step()` (`fk`), or by a
    per-flight cap. Ask "can I farm this forever?" and test it.
 3. **Plain game words in the UI**: Run, Contract, Flight, Score, Target, Coins, Shop, Packs, Mods, Tuning, Storm reward,
-   Difficulty, Endless, Skills, Skill points. The circus fiction stays in pictures, town names and headlines.
+   Difficulty, Endless, Skills, Skill points, Stats. The circus fiction stays in pictures, town names and headlines.
 4. **Minimal text.** Thomas asked to trim explainers. Prefer icons, markers, chips; one line per mod.
 5. **Fair randomness.** Random bad luck is fine only when the player could see it coming (storms are shown at run
    start). Never add hidden random penalties.

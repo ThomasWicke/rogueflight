@@ -95,6 +95,15 @@ async function portrait(browser, url) {
   const after = await page.locator('#grid .cell.on').count();
   if (after <= before) fail(`placing parts did nothing (${before} -> ${after} parts)`);
   step(`build (${after} parts)`);
+  // 0.21.6: phones show the craft numbers behind the Stats button (a tap anywhere closes them); desktops show the Craft card
+  if (await visible(page, '#stBtn')) {
+    await page.click('#stBtn');
+    await page.locator('.stwrap.open .stpop').waitFor();
+    if (!(await page.locator('.stwrap.open .stpop .stats dt').count())) fail('the Stats button shows no numbers');
+    await page.mouse.click(5, 5);
+    await page.locator('.stwrap.open').waitFor({ state: 'detached' });
+    step('stats behind the button');
+  }
   // 0.20 building: drag a tray part onto the grid, drag it to another square, drag it off the grid to put it back
   const count = () => page.locator('#grid .cell.on').count();
   if (await page.locator('#pal button[data-t="tank"] small:not(.none)').count()) {
