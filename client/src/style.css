@@ -747,11 +747,12 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
    column, under the right thumb (0.15 floated it over the shop list). Until 0.14 this was the upright layout drawn at
    66% (zoom), with a full-width launch bar and the craft stats below the fold. */
 @media (min-width:640px) and (orientation:landscape) and (max-height:560px){
-  :root{--side:clamp(230px,30vw,300px);--gap:10px;
+  /* 0.21.4 (Thomas): the shop column 10% wider, the blueprint 10% smaller (1.26 = 1.4 × .9), more padding in the bench */
+  :root{--side:clamp(253px,33vw,330px);--gap:10px;
     --gh:calc(var(--app-h,100dvh) - var(--reserve) - env(safe-area-inset-bottom,0px) - 152px);
-    --gw:min(calc(var(--gh) * 1.4),calc(100vw - var(--side) - 170px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
-  /* a tray of more than ten tiles goes to three columns (below); on narrow sideways phones the grid gives it the width */
-  :root:has(#pal>button:nth-child(11)){--gw:min(calc(var(--gh) * 1.4),calc(100vw - var(--side) - 205px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
+    --gw:min(calc(var(--gh) * 1.26),calc(100vw - var(--side) - 178px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
+  /* a tray of nine tiles or more goes to three columns (below); on narrow sideways phones the grid gives it the width */
+  :root:has(#pal>button:nth-child(9)){--gw:min(calc(var(--gh) * 1.26),calc(100vw - var(--side) - 213px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
   /* 4 columns so the poster can run over the shop column too: coins + Difficulty | poster | poster | sound + help,
      then bench | bench | shop | shop (columns 3 + 4 add up to --side), and LAUNCH under the shop */
   #hangar{grid-template-columns:auto minmax(0,1fr) calc(var(--side) - 61px - var(--gap)) 61px;grid-template-rows:auto minmax(0,1fr) auto;
@@ -781,20 +782,21 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
      out on its grid. Warnings and the rare part note sit as a tag on the grid's bottom edge. */
   #hangar #bench{grid-area:bench;display:grid;grid-template-columns:var(--gw) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
     grid-template-areas:"head head" "grid pal" "grid stats" "legend stats";column-gap:12px;row-gap:0;align-content:start;align-self:stretch;
-    min-height:0;overflow:auto;padding:6px 12px 8px;margin:0;border:var(--ol) solid var(--ink);border-radius:6px;box-shadow:var(--shadow);
+    min-height:0;overflow:auto;padding:10px 16px 12px;margin:0;border:var(--ol) solid var(--ink);border-radius:6px;box-shadow:var(--shadow);
     background-color:var(--paper);background-image:var(--grain),var(--halftone);background-size:160px 160px,6px 6px}
   #hangar #bench>*{max-width:none;width:auto;margin:0}
   #hangar #bench>.card:first-child{display:contents}
   #hangar #bench>.card:first-child>.row{grid-area:head}
   #hangar #bench>.card:first-child>.row .ghost{padding:3px 10px;font-size:12.5px}
-  #hangar #bench>.card:first-child>.grid{grid-area:grid;margin:6px 0 0;align-self:center}
+  #hangar #bench>.card:first-child>.grid{grid-area:grid;margin:14px 0 0;align-self:start} /* top edge level with the tray's first row (Thomas, 0.21.4) */
   #hangar #bench>.card:first-child>.legend{grid-area:legend;margin-top:4px;font-size:11px}
   #hangar #bench>.card:first-child>.blurb{grid-area:grid;align-self:end;justify-self:center;z-index:2;min-height:0;margin:0 0 12px;pointer-events:none}
   #hangar #bench>.card:first-child>.blurb:empty{display:none}
   #hangar #bench>.card:first-child>.blurb>span{display:block;font-size:12px;line-height:1.3;background:var(--paper);border:2px solid var(--ink);border-radius:5px;padding:2px 8px;box-shadow:2px 2px 0 var(--ink);text-align:center}
-  #hangar #bench>.card:first-child>.pal{grid-area:pal;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 7px;margin:8px 0 0;align-content:start}
-  /* more than ten tiles (the parts branch's new parts and a few rare ones): three columns, so the craft numbers stay in view */
-  #hangar #bench>.card:first-child>.pal:has(>button:nth-child(11)){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px}
+  #hangar #bench>.card:first-child>.pal{grid-area:pal;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 7px;margin:14px 0 0;align-content:start} /* room above for the count pills (they sat on the plane arrows) */
+  /* nine tiles or more (the parts branch's new parts and a few rare ones): three columns, so the craft numbers stay in view
+     (until 0.21.4 from eleven; a Pro Max sideways with ten cut the numbers off) */
+  #hangar #bench>.card:first-child>.pal:has(>button:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px}
   #hangar .pal button{padding:3px 2px}
   #hangar .pal button img{width:34px;height:34px}
   #hangar .pal button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* names stay for screen readers */
@@ -828,20 +830,22 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
    (0.21.3, Thomas: at 68% its text came out 1 to 3 px smaller than the bench's and looked scaled down beside it) */
 @media (min-width:640px) and (orientation:landscape) and (max-height:400px){
   :root{--gh:calc(var(--app-h,100dvh) - var(--reserve) - env(safe-area-inset-bottom,0px) - 136px);
-    /* 8px more for the craft numbers than on taller phones: "Balance unstable" needs 93px and got 88 on an iPhone 15 or an
+    /* more for the craft numbers than on taller phones: "Balance unstable" needs 93px and got 88 on an iPhone 15 or an
        SE (0.21.3), so "2.60 t" was cut off; the grid gives up those pixels only where the width limits it */
-    --gw:min(calc(var(--gh) * 1.4),calc(100vw - var(--side) - 178px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
+    --gw:min(calc(var(--gh) * 1.26),calc(100vw - var(--side) - 186px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
   #hangar>.htop .chips,#hangar .poster,.drawer.docked .dr-head,#hangar>.hbar{zoom:.85}
-  /* nine tiles or more go to three columns here (taller phones: eleven), or the craft numbers under the tray got
-     squeezed into a small scroll box */
-  :root:has(#pal>button:nth-child(9)){--gw:min(calc(var(--gh) * 1.4),calc(100vw - var(--side) - 205px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
-  #hangar #bench>.card:first-child>.pal:has(>button:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #hangar #bench{padding:8px 16px 10px}
+  #hangar .pal button{padding:2px}
   #hangar .pal button img{width:27px;height:27px}
-  #hangar #bench>.card:first-child>.pal{gap:7px 6px;margin-top:6px}
+  #hangar #bench>.card:first-child>.pal{gap:7px 6px;margin-top:10px}
+  #hangar #bench>.card:first-child>.grid{margin-top:10px}
   #hangar #bench>.card:first-child>.row .label{font-size:12px}
   #hangar #bench>.card:first-child>.row .ghost{padding:2px 8px;font-size:11.5px}
   #hangar #bench>.card:first-child>.legend{font-size:10px}
-  #hangar #bench>.card:nth-child(2) .stats{font-size:11px;column-gap:6px}
+  #hangar #bench>.card:nth-child(2){padding-top:4px}
+  /* tighter lines: eight tray tiles and five numbers fit. The label column may shrink below "Balance", so a short label
+     like Fuel leaves its value the room for "15.0, 10.7 s" on one line */
+  #hangar #bench>.card:nth-child(2) .stats{font-size:11px;line-height:1.2;column-gap:6px;grid-template-columns:minmax(0,auto) auto}
 }
 
 /* phones held sideways (0.15): the title, the guide, the mods library and the pop-ups get their own layout instead of
