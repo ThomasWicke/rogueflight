@@ -7,7 +7,7 @@
 import { persist, save, ui } from './core.js';
 
 export const TIPS = {
-  guide:    { n: 1 },                                     // first run: the How to play slides open over the starting pick (Thomas: show the tutorial too)
+  guide:    { n: 1 },                                     // first run: the How to play slides open at Start run, before the packs (Thomas: show the tutorial too)
   tray:     { n: 1 },                                     // hangar, bench with only the cockpit: the parts tray pulses until a part is placed
   launch:   { n: 1 },                                     // hangar, something on the plane flies: LAUNCH pulses until the first launch
   flights:  { n: 1, t: '3 flights, scores add up' },      // poster, contract 1 before its first flight, beside the flight pips

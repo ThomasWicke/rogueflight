@@ -15,7 +15,7 @@ export function showStart(){
   // shown over the packs' backdrop, not the hangar, so the shop behind it stays a surprise (0.20, Thomas)
   $('pkLabel').textContent='New run';$('pkDone').hidden=true;pkStage.className='pk-stage';pkStage.innerHTML='<div class="pk-rays"><i></i></div>';$('packs').classList.add('under');$('packs').hidden=false;
   sheet.className='sheet startsheet';
-  sheet.innerHTML=`<span class="label">New run</span><h2>Pick a mod</h2>
+  sheet.innerHTML=`<span class="label">New run</span><h2>Starting mod</h2>
     <div class="offers">${r.startOffer.map((id,i)=>modCard(id,`<button class="buy take" type="button" data-i="${i}">Take</button>`,1)).join('')}</div>`;
   veil.hidden=false;
   sheet.onclick=e=>{const q=e.target.closest('[data-lib]');if(q){openLibrary(q.dataset.lib);return}
@@ -112,4 +112,5 @@ export function showHaul(){
   $('pkDone').hidden=false;
 }
 pkStage.onclick=()=>{if(PK&&PK.state==='pack')tearPack()};
-$('pkDone').onclick=()=>{$('packs').hidden=true;PK=null;renderHangar()};
+// after the packs, a new run's starting mod (it keeps the packs' backdrop), otherwise the hangar
+$('pkDone').onclick=()=>{PK=null;const r=R();if(r&&r.startOffer&&r.startOffer.length){showStart();return}$('packs').hidden=true;renderHangar()};

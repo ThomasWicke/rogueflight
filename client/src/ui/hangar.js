@@ -55,7 +55,8 @@ export function setTab(t){const wide=dock();
   else if(open&&dealer.hidden){dealer.hidden=false;requestAnimationFrame(()=>dealer.classList.add('open'))}
   else if(!open&&!dealer.hidden){dealer.classList.remove('open');setTimeout(()=>{if(ui.tab==='build')dealer.hidden=true},260)}
   $('dtShop').setAttribute('aria-pressed',t==='shop');$('dtMods').setAttribute('aria-pressed',t==='mods');
-  renderHangar();const r=R();if(!r||r.phase==='won'||r.phase==='over')return;if(r.startOffer&&r.startOffer.length)showStart();else if(r.boonOffer)showBoons();else if(r.packs&&r.packs.length)showPacks()}
+  renderHangar();const r=R();if(!r||r.phase==='won'||r.phase==='over')return;// a new run opens its packs first, then the starting mod, so the pick can fit the parts (0.20, Thomas)
+  const packs=r.packs&&r.packs.length;if(r.startOffer&&r.startOffer.length&&!packs)showStart();else if(r.boonOffer)showBoons();else if(packs)showPacks()}
 $('tShop').onclick=()=>setTab('shop');$('tMods').onclick=()=>setTab('mods');
 $('dealerX').onclick=$('dealerScrim').onclick=()=>setTab('build');
 $('dtShop').onclick=()=>setTab('shop');$('dtMods').onclick=()=>setTab('mods');

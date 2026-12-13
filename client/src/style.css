@@ -381,23 +381,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .gr-pips i.done{background:var(--good);color:var(--paper)}
 .gr-pips i.now{box-shadow:0 0 0 3px var(--brass)}
 .gr-flights{display:flex;justify-content:space-between;align-items:center}
-.gr-packs{display:flex;align-items:center;justify-content:center;gap:12px}
-.gr-pack{position:relative;width:66px;height:94px;border-radius:4px;overflow:hidden;transform:rotate(-6deg);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
-.gr-pack .pk-face{box-shadow:inset 0 0 0 2px var(--ink),inset -5px -5px 0 rgba(34,40,58,.12)}
-.gr-pack .pk-str.v{width:6px;margin-left:-3px;border-width:1.5px}.gr-pack .pk-str.h{height:6px;margin-top:-3px;border-width:1.5px}
-.gr-pack .pk-seal{width:24px;height:24px;margin:-12px 0 0 -12px;border-width:2px;box-shadow:inset 0 0 0 3px #b8341f}
-.gr-arrow{width:36px;height:18px;fill:none;stroke:var(--paper);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.gr-four{display:grid;grid-template-columns:repeat(2,40px);gap:6px}
-.gr-four img,.gr-four span{width:40px;height:40px;border-radius:6px;background:var(--paper);border:2px solid var(--ink)}
-.gr-four span{display:grid;place-items:center;font-family:var(--display);font-size:20px;color:var(--red)}
 .gr-row{display:flex;justify-content:center;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:14px}
-.gr-grid{display:grid;grid-template-columns:repeat(5,44px);gap:3px;justify-content:center}
-.gr-grid i{aspect-ratio:1;border:1.5px dashed rgba(243,231,206,.28);border-radius:5px;display:grid;place-items:center}
-.gr-grid i.on{border-style:solid;border-color:rgba(243,231,206,.35);background:rgba(243,231,206,.09)}
-.gr-grid i.cock{border-color:var(--brass)}
-.gr-grid i.free{border-color:#9be07a;border-style:dashed;background:rgba(155,224,122,.1)}
-.gr-grid i.loose{border-style:solid;border-color:var(--red);opacity:.5}
-.gr-grid img{width:94%;height:94%}
 .gr-bals{display:flex;justify-content:center;gap:14px}
 .gr-bal{width:132px;height:auto}
 .gr-bal .col line{stroke:#9be07a;stroke-width:3}.gr-bal .col path{fill:#9be07a}
@@ -412,14 +396,6 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .gr-fly .ref{stroke-width:1;stroke-dasharray:3 3}
 .gr-fly text{font-size:11px;font-weight:800;fill:var(--mutedD)}
 .gr-fly text.lbl{fill:var(--paper)}.gr-fly text.bad{fill:#ff8a7a}
-.gr-alt{position:relative;height:150px;display:flex;gap:12px}
-.gr-altbar{width:22px;border-radius:6px;border:2px solid var(--ink);background:linear-gradient(0deg,#fde7c4,#7cc4dd 30%,#3b6aa0 62%,#0c1a2c)}
-.gr-altlbl{position:relative;flex:1}
-.gr-altlbl span{position:absolute;left:0;font-size:13px;color:var(--paper);white-space:nowrap}
-.gr-altlbl b{color:var(--brass);margin-right:6px;display:inline-block;min-width:52px}
-.gr-clock{display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--display);font-size:22px;color:var(--brass)}
-.gr-clock span{font-family:var(--body);font-size:12px;color:var(--mutedD);font-weight:800}
-.gr-clock svg{width:22px;height:22px}
 @media (prefers-reduced-motion: reduce){.dr-panel,.dr-scrim{transition:none}}
 .gr-run{display:grid;gap:12px}
 .gr-score{display:flex;align-items:baseline;justify-content:center;gap:8px;background:rgba(34,40,58,.55);border:2px solid var(--ink);border-radius:8px;padding:8px 12px}
@@ -432,13 +408,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .gr-mods img,.gr-mods i{width:46px;height:46px}
 .gr-mods i{border:2px dashed rgba(243,231,206,.35);border-radius:8px}
 .gr-run .cbar{background:var(--paper2)}
-.gr-bench{position:relative;width:232px;margin:0 auto}
-.gr-bolts{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.gr-bolts circle{fill:var(--brass);stroke:var(--ink);stroke-width:1.5}
 .gr-art .legend{color:var(--mutedD)}
-.legend i.gr-bolt{background:var(--brass)}
-.legend i.gr-loose{border:1.5px solid var(--red);border-radius:3px;opacity:.8}
-.legend i.gr-free{border:1.5px dashed #9be07a;border-radius:3px}
 /* mod levels */
 .lvp{display:inline-flex;gap:3px;vertical-align:2px;margin-left:4px}
 .lvp i{width:8px;height:8px;border-radius:2px;border:2px solid var(--ink);transform:rotate(45deg)}
@@ -973,7 +943,7 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 /* score colours (0.20): additions to the multiplier in teal, flat bonus points in brass (cm/cb in ui/core.js) */
 .cm{color:var(--teal2);font-weight:900}.cb{color:var(--brass2);font-weight:900}
 .toast .cm{color:#6fd0db}.toast .cb{color:var(--brass)}
-.gr-score .cm,.gr-altlbl .cm{color:#6fd0db;font-style:normal}
+.gr-score .cm{color:#6fd0db;font-style:normal}
 
 /* building (0.20): drag a placed part right away, drag tray parts onto the grid; shift arrows; the part line */
 .cell.on,.pal button{touch-action:none}

@@ -29,14 +29,11 @@ const visible = (page, sel) => page.locator(sel).first().isVisible();
 // a new main run first offers a free mod (one of three): take the first
 async function startRun(page) {
   await page.click('#start');
-  // 0.20: a new player's first run opens the How to play slides over the starting pick; close them
+  // 0.20: a new player's first run opens the How to play slides first; close them
   await page.waitForTimeout(400);
   if (await visible(page, '#guide')) { await page.click('#grClose'); await page.locator('#guide').waitFor({ state: 'hidden' }); }
-  await page.locator('#sheet .take').first().waitFor({ timeout: 5000 });
-  if ((await page.locator('#sheet .take').count()) !== 3) fail('the starting pick does not offer three mods');
-  await page.locator('#sheet .take').first().click();
-  await page.locator('#veil').waitFor({ state: 'hidden' });
 }
+// 0.20: a new run opens its packs first, then offers the starting mod (pick 1 of 3) on the packs' backdrop
 async function openPacks(page) {
   await page.locator('#packs').waitFor({ state: 'visible', timeout: 5000 });
   // one tap opens the whole bundle; then Continue
@@ -45,6 +42,12 @@ async function openPacks(page) {
   const got = await page.locator('#pkStage .pk-sum>div').count();
   if (!got) fail('the opened packs show no parts');
   await page.click('#pkDone');
+  await page.waitForTimeout(300);
+  if (await page.locator('#sheet .take').count()) {
+    if ((await page.locator('#sheet .take').count()) !== 3) fail('the starting mod does not offer three mods');
+    await page.locator('#sheet .take').first().click();
+    await page.locator('#veil').waitFor({ state: 'hidden' });
+  }
   await page.locator('#packs').waitFor({ state: 'hidden' });
 }
 // put the selected palette part on a cell (tap the palette, then the cell)

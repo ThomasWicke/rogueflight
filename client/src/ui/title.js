@@ -63,7 +63,7 @@ export function renderTitle(){
   }else{
     const lv=$('lvl');if(lv)lv.onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pickLevel=Math.max(0,Math.min(m.level||0,pickLevel+ +b.dataset.d));renderTitle()}};
     $('start').onclick=()=>{ui.slot='run';save.run=newRun(pickLevel,save.meta);persist();ui.tab='build';ui.sel=null;ui.pick=null;openHangar();
-      // a new player's first run opens the How to play slides over the starting pick, once (tips.js)
+      // a new player's first run opens the How to play slides first, once (tips.js)
       if(!save.meta.guideSeen&&tipLeft('guide')){tipDone('guide');openGuide()}};
   }
 }
