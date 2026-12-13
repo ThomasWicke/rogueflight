@@ -30,6 +30,7 @@ npm run build            # -> dist/
 npm run smoke -- --dist  # the same smoke test against the production build in dist/
 npm run balance          # balance check: the bot on the last commit vs your working copy, same seeds (~3 min)
 npm run bot -- 60 climb --seed=1   # the balance bot itself: 60 scripted runs; prints contracts reached and wins
+                                   # (--skills=all or --skills=content gives its profile skills; without it, no skills)
 ```
 
 To let Thomas try something before it goes live, push it on a branch: Cloudflare Pages builds it at
@@ -46,7 +47,7 @@ Other commands (itch build, game server deploy) are in `docs/design-notes.md` un
    by the flight clock (`FLIGHT_TIME` + at most 3 Flight permits), by the fuel proration in `step()` (`fk`), or by a
    per-flight cap. Ask "can I farm this forever?" and test it.
 3. **Plain game words in the UI**: Run, Contract, Flight, Score, Target, Coins, Shop, Packs, Mods, Tuning, Storm reward,
-   Difficulty, Endless. The circus fiction stays in pictures, town names and headlines.
+   Difficulty, Endless, Skills, Skill points. The circus fiction stays in pictures, town names and headlines.
 4. **Minimal text.** Thomas asked to trim explainers. Prefer icons, markers, chips; one line per mod.
 5. **Fair randomness.** Random bad luck is fine only when the player could see it coming (storms are shown at run
    start). Never add hidden random penalties.
@@ -91,7 +92,8 @@ client/src/sim.js        PURE game logic: data tables (PARTS, MODS, TUNES, WEATH
 client/src/ui.js         UI entry: imports the ui/ modules, wires hooks and sound, boots the title
 client/src/ui/core.js    shared by all screens: the save + cloud sync, `ui` screen state, formatting, part icons,
                          $/veil/sheet, telemetry, sfx/buzz, confetti, notice. Imports no other ui module.
-client/src/ui/title.js   title screen (run card, profile, stats, unlocks), ending a run
+client/src/ui/title.js   title screen (run card, Skills card, profile, stats), ending a run
+client/src/ui/skills.js  the skill tree sheet and the Skills card's small tree (the tree's rules are in sim.js)
 client/src/ui/hangar.js  hangar: drawer docking and tabs, poster, route (storms ahead), build grid, drag, launch button
 client/src/ui/shop.js    the drawer's contents: shop (buy, reroll) and your mods (sell, log)
 client/src/ui/rewards.js starting pick of a new run, storm reward picker, the parts packs (bundle, one tap opens all)
@@ -170,6 +172,6 @@ Score formula: `score = (distance + flat points) × (1 + Σ additive mult) × Π
 - UI: `npm run smoke`, then look at it: `npm run dev`, open http://localhost:5173 at phone size (390×844), sideways
   (844×390 **and** the small 667×375) and desktop. Check the browser console for errors.
 - Test layouts with the **biggest realistic content**, not a light mock-up: a cleared contract with a dozen stunt chips
-  and unlocks, a long history, long town names, three storms. In dev builds `window.__rf.results(out, S, f)` opens the
+  and skill points, a long history, long town names, three storms. In dev builds `window.__rf.results(out, S, f)` opens the
   score sheet with any made-up result. A sheet must fit or scroll; its main button must always be reachable.
 - Never claim something works on a phone if you only saw it in a desktop browser; say what you checked.

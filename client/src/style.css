@@ -918,6 +918,11 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
   .tallysheet .soldout small{display:block;margin:2px 0 0;font-size:12px}
   .tallysheet .clip{font-size:13px;padding:4px 8px 6px}
   .tallysheet .big{font-size:15px;padding:8px 12px}
+  /* run won (0.21): stats in two columns and the two buttons side by side (run over keeps one column: its torn line), so the sheet fits a 375-tall phone with its skill points line */
+  .endsheet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px}
+  .endsheet>*{grid-column:1/-1}
+  .endsheet>.big{grid-column:auto}.endsheet>.big:only-of-type{grid-column:1/-1}
+  .endsheet.win .stats{grid-template-columns:1fr auto 1fr auto;column-gap:14px}
 }
 @media (min-width:640px) and (orientation:landscape) and (max-height:560px) and (prefers-reduced-motion: reduce){.tallysheet .stamp{animation:none;transform:rotate(-2deg)}}
 
@@ -1048,14 +1053,18 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
   .sheet.joinsheet{max-width:384px}
   .soundsheet{max-width:456px}
   .drawer:not(.docked) .dr-panel{max-width:624px}
+}
+
 /* skills (0.21): the home row and the skill tree sheet (ui/skills.js) */
-.skbtn{display:inline-flex;align-items:center;gap:7px}
+.skbtn{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex:none}
 .skbadge{display:inline-flex;align-items:center;gap:2px;background:var(--red);color:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:0 7px;font-size:12px;line-height:16px}
 .skbadge .skstar{color:var(--paper)}
 .skstar{font-style:normal;color:var(--brass2)}
-.skmini{display:flex;gap:10px;margin-top:8px}
-.skmini span{display:flex;gap:3px}
-.skmini i{width:11px;height:11px;border-radius:2px;border:1.5px solid var(--ink);opacity:.3}
+.skmini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.skmini>span{display:grid;gap:4px;justify-items:start}
+.skmini b{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.skmini span span{display:flex;gap:3px}
+.skmini i{width:14px;height:14px;border-radius:2px;border:1.5px solid var(--ink);opacity:.3}
 .skmini i.on{background:var(--brass);opacity:1}
 .sheet.skillsheet{max-width:min(540px,100%)}
 .skillsheet .hhead{justify-content:flex-start}
@@ -1106,3 +1115,4 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
   .skg.skcoin{font-size:13px}.skcoin .cn{width:14px;height:14px}
   .skinfo{min-height:0}
 }
+@media (min-width:900px) and (min-height:600px){.sheet.skillsheet{max-width:648px}} /* desktop: 20% wider, like every pop-up (0.20.5) */

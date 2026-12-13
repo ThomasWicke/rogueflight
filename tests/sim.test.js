@@ -802,6 +802,17 @@ test('skills: a run keeps the skills it started with; one bought mid-run counts 
   assert.ok(speed(newRun(0, meta, { seed: 12 })), 'in the next one');
 });
 
+test('skills: a clear says how many points it earned (milestones once, a win at a new Difficulty 3, again 1)', () => {
+  const clear = (meta, stage, mode) => { const run = newRun(0, meta, { seed: 3, mode }); run.stage = stage; run.score = 1e9; return clearContract2(run, meta, {}).points; };
+  const meta = { bestStage: 1, wins: 0, level: 0, skills: {} };
+  assert.equal(clear(meta, 1), 1, 'second contract cleared the first time');
+  assert.equal(clear(meta, 1), 0, 'not twice');
+  assert.equal(clear(meta, 2), 0, 'third: no milestone');
+  meta.bestStage = 7; assert.equal(clear(meta, 7), 3, 'a win unlocks Difficulty 1');
+  assert.equal(clear(meta, 7), 1, 'another win at Difficulty 0');
+  assert.equal(clear({ bestStage: 1, skills: {} }, 1, 'daily'), 0, 'daily puzzles earn none');
+});
+
 test('skills: every buff does what it says, only in a main run', () => {
   const all = Object.fromEntries(Object.keys(SKILL).map((id) => [id, 1]));
   const base = newRun(0, { bestStage: 8, skills: { ...CONTENT_SKILLS } }, { seed: 5 }), full = newRun(0, { bestStage: 8, skills: all }, { seed: 5 });

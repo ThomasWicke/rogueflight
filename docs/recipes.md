@@ -12,7 +12,7 @@ is the most common way to break the game quietly. Finish every recipe with the r
    - `d`: one short line; `{v}` / `{w}` show this level's value, `{v%}` shows v×100 %.
    - `v` (and `w`): three values, for Lv 1 / 2 / 3. Lv 1 weaker than you would first pick, Lv 3 a bit stronger.
    - `how`: one plain sentence on how to trigger it (the mods library shows it).
-   - optional: `lock:N` (unlocked after clearing contract N in one run, then add it to `UNLOCKS` text), `noDaily:true`
+   - optional: `lock:N` (4, 6 or 8: which mod skill puts it in the shop, `LOCK_SKILL` in sim.js; add its name to that skill's text in `SKILL_BRANCHES`), `noDaily:true`
      (kept out of daily puzzles and rooms, for mods about storms or the run).
 2. Make it do something, in exactly one of these places:
    - physics: `stats()` turns it into a stat (`lowDrag:has('groundeffect')?mv('groundeffect'):1`), `step()` uses the stat;

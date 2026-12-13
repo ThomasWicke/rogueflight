@@ -225,11 +225,6 @@ const modSlots=run=>MAXMODS+boonN(run,'slot')+(hasSkill(run,'slot6')?1:0);
 
 /* ---------- every run starts the same: a bare cockpit, 12 coins and the opening packs ---------- */
 const START={coins:12,inv:{}};
-const UNLOCKS=[
-  {at:4,text:'Afterburner, Ram Scoop'},
-  {at:6,text:'Solar Wings, Antigravity Coil, Golden Parachute'},
-  {at:8,text:'4 rare mods, Difficulty 1'},
-];
 /* ---------- skills (0.21): a skill tree in place of the unlocks ---------- */
 // Skill points come from progress the save already records, so there is no counter to farm: 1 each for clearing 2, 4 and
 // 6 contracts in one run (meta.bestStage), 3 for each first win at a new Difficulty (meta.level), 1 for each repeat win.
@@ -279,6 +274,8 @@ function migrateSkills(meta){if(meta.skills)return false;const sk={},b=meta.best
 const hasSkill=(run,id)=>!!(run&&run.skills&&run.skills[id]);
 // a run keeps the skills it started with (copied in newRun), so a skill bought or reset mid-run changes the next run, mods
 // included; runs from before 0.21 have no copy and use the profile's
+// the skill that puts a locked mod in the shop (the Mods library names it)
+const modSkill=id=>MODS[id]&&MODS[id].lock?LOCK_SKILL[MODS[id].lock]:null;
 const runUnlocks=(run,meta)=>run&&run.skills?{skills:run.skills}:meta;
 const modUnlocked=(id,meta)=>!MODS[id].lock||(meta.skills?!!meta.skills[LOCK_SKILL[MODS[id].lock]]:(meta.bestStage||0)>=MODS[id].lock);
 
@@ -901,7 +898,7 @@ function clearContract(run,meta,out={}){
 export {
   GIMBAL, NEUT, PAR, VAC, VAC2, C_LIGHT, G0, COLS,
   ROWS, COCKPIT, CELL_L, MAXMODS, FLIGHTS, CONTRACTS, FLIGHT_TIME, clamp, PARTS, PALETTE,
-  TUNES, tuneCost, RARITY, MODS, WEATHER, weatherFx, START, UNLOCKS,
+  TUNES, tuneCost, RARITY, MODS, WEATHER, weatherFx, START,
   modUnlocked, QUOTA, quotaFor, isStorm, weatherOf, stats, DIRS,
   SOCK, STRUCT, linkage, connected, balanceOf, makeCraft, hs, groundY,
   COINSEG, COINR, PART_R, thermalSeg, coinAt, coinSalt, newFlight, segDist, flag, step, dropStage, stagesOf, stageFuel, waitingEngines, bannerCoins,
@@ -912,6 +909,6 @@ export {
   CEILING_RULES, ceilingRules, targetBoost, levelW, REDLINE, CLOUD9, RAM_V, HOT_V, ALT_STEP, altBonus, altMilestones, altReached,
   distBonus, distMilestones, distReached, landingShare, crashMult, flightCoins,
   BOONS, rollBoons, boonDesc, pickBoon, modSlots, rollStart, pickStart,
-  SKILL_BRANCHES, SKILL, CONTENT_SKILLS, skillPoints, skillSpent, skillLeft, canSkill, buySkill, resetSkills, migrateSkills, hasSkill,
+  SKILL_BRANCHES, SKILL, CONTENT_SKILLS, skillPoints, skillSpent, skillLeft, canSkill, buySkill, resetSkills, migrateSkills, hasSkill, modSkill,
   DAILY_COINS, dailyNumber, dailySeed, SIM_DT, isOnline, ONLINE_TIME, clearContract,
 };

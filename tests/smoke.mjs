@@ -153,6 +153,12 @@ async function portrait(browser, url) {
   await page.click('#hOk');
   step('abandon and history');
 
+  await page.click('#skBtn');
+  await page.locator('#sheet .sknode').first().waitFor();
+  await page.click('#skDone');
+  await page.locator('#title').waitFor({ state: 'visible' });
+  step('skill tree');
+
   await page.click('#dPlay');
   if (await visible(page, '#packs')) await openPacks(page);
   await page.locator('#hangar').waitFor({ state: 'visible' });
@@ -188,7 +194,7 @@ async function landscape(browser, url) {
   await page.context().close();
 }
 
-// the tallest score sheet (a cleared contract, many stunts, unlocks) on a small sideways phone: its button must be on
+// the tallest score sheet (a cleared contract, many stunts, skill points) on a small sideways phone: its button must be on
 // screen and the sheet must fit or scroll (dev server only: it opens the sheet through window.__rf)
 async function bigTally(browser, url) {
   console.log('small sideways phone 667x375');
@@ -200,7 +206,7 @@ async function bigTally(browser, url) {
   await page.evaluate(() => {
     const lines = [{ t: 'b', label: 'Distance 1234 m', v: 1234, dist: 1 }, { t: 'b', label: 'Altitude 500 m', v: 500 }, { t: 'b', label: 'Distance 1250 m', v: 300 }];
     for (const [l, v] of [['Clean touchdown', .5], ['Loop', 1.1], ['Low pass', .6], ['Thermal', .4], ['Coins', .6], ['Redline', 1], ['Greaser', 1.3], ['Showboat', 1], ['Speed Trap', .5], ['Engine Room', .9], ['Mechanic', .4]]) lines.push({ t: l === 'Greaser' ? 'x' : 'm', label: l, v });
-    window.__rf.results({ sc: { lines, base: 2034, mult: 8.4, xm: 1.3, total: 22211 }, stage: 0, quota: 500, prevScore: 0, contractScore: 22211, cleared: true, won: false, reward: 6, pay: 9, over: 0, unused: 2, unlocks: ['Afterburner, Ram Scoop'], flightNo: 1 },
+    window.__rf.results({ sc: { lines, base: 2034, mult: 8.4, xm: 1.3, total: 22211 }, stage: 0, quota: 500, prevScore: 0, contractScore: 22211, cleared: true, won: false, reward: 6, pay: 9, over: 0, unused: 2, points: 3, flightNo: 1 },
       { landed: true }, { dist: 1234, maxY: 520, maxV: 140, landed: true, loops: 3, coins: 12 });
   });
   await page.click('#sheet .eqn');

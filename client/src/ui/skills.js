@@ -15,8 +15,8 @@ const art=id=>{const a=ART[id]||'?';
   return `<b class="skg">${a}</b>`};
 const pts=n=>`${n} point${n===1?'':'s'}`;
 const state=(m,id)=>{const sk=m.skills||{},n=SKILL[id];return sk[id]?'owned':canSkill(m,id)?'ready':!n.prev||sk[n.prev]?'next':'locked'};
-// the home screen's small picture of the tree: one square per skill, filled when owned
-export const skillMini=m=>`<div class="skmini" aria-hidden="true">${SKILL_BRANCHES.map(b=>`<span>${b.nodes.map(n=>`<i${(m.skills||{})[n.id]?' class="on"':''}></i>`).join('')}</span>`).join('')}</div>`;
+// the Skills card's small picture of the tree: each branch's name over one square per skill, filled when owned
+export const skillMini=m=>`<div class="skmini" aria-hidden="true">${SKILL_BRANCHES.map(b=>`<span><b>${b.name}</b><span>${b.nodes.map(n=>`<i${(m.skills||{})[n.id]?' class="on"':''}></i>`).join('')}</span></span>`).join('')}</div>`;
 export const skillsSpendable=()=>Object.keys(SKILL).some(id=>canSkill(save.meta,id));
 // the points a finished run earned (run over and run won sheets): pts0 is what the profile had when it started
 export const runPoints=r=>r&&r.pts0!=null?Math.max(0,skillPoints(save.meta)-r.pts0):0;
@@ -31,7 +31,7 @@ export function showSkills(){
   const n=SKILL[sel],st=state(m,sel),run=!!save.run;
   const act=st==='owned'?`<span class="skown">✓ Owned</span>`
     :st==='ready'?`<button class="buy" id="skBuy" type="button"><i class="skstar">★</i>${n.cost}</button>${run?'<span class="hint">From the next run</span>':''}`
-    :st==='next'?`<span class="hint">Needs ${pts(n.cost)}</span>`:`<span class="hint">After ${SKILL[n.prev].name}</span>`;
+    :st==='next'?`<span class="hint">Needs ${pts(n.cost)}${skillPoints(m)?'':'. Points come from the first clears of contracts 2, 4 and 6, and from wins'}</span>`:`<span class="hint">After ${SKILL[n.prev].name}</span>`;
   const bought=Object.values(sk).some(v=>v===1);
   sheet.className='sheet skillsheet';
   sheet.innerHTML=`<div class="hhead"><span class="label">Skills</span><span class="skpts"><i class="skstar">★</i>${pts(skillLeft(m))}</span>

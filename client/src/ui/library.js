@@ -1,5 +1,5 @@
 // The mods library drawer: every mod with its values per level, plus the tricks the score mods refer to.
-import { MODS, RARITY, modLevels, modUnlocked } from '../sim.js';
+import { MODS, RARITY, SKILL, modLevels, modSkill, modUnlocked } from '../sim.js';
 import { $, DECAL, ICON, cb, cm, metaOf, save, tint, ui } from './core.js';
 
 /* ================= mods library ================= */
@@ -22,7 +22,7 @@ export function renderLibrary(focus){
     <div class="libmods">${ids.map(id=>{const M=MODS[id],L=lv[id],locked=!modUnlocked(id,meta);
       return `<div class="libmod ${M.r}${id===focus?' focus':''}" id="lib-${id}"><img class="decal" alt="" src="${DECAL?DECAL(id,96,L||1):ICON.wing}">
         <div><span class="rar r-${M.r}">${RARITY[M.r].name}, ${M.tag}${L?`, <b class="own">yours at Lv ${L}</b>`:''}</span><h3>${M.name}</h3>
-        <p class="eff">${tint(descAll(id))}</p><p class="how">${M.how}</p>${locked?`<p class="lock">Unlocks after clearing contract ${M.lock} in one run</p>`:''}</div></div>`}).join('')}</div>`;
+        <p class="eff">${tint(descAll(id))}</p><p class="how">${M.how}</p>${locked?`<p class="lock">Needs the skill ${SKILL[modSkill(id)].name}</p>`:''}</div></div>`}).join('')}</div>`;
   const box=$('libBody');box.scrollTop=0;requestAnimationFrame(moreCue);if(focus){const el=$('lib-'+focus);if(el)requestAnimationFrame(()=>{box.scrollTop=el.offsetTop-box.offsetTop-box.clientHeight/2+el.offsetHeight/2})}
 }
 export function openLibrary(focus){

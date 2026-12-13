@@ -1,6 +1,8 @@
 // Balance harness: plays whole runs from the universal start with a scripted shopper, builder and pilot, then prints
 // how far runs get and the score spread per contract against its quota.
-//   node tools/bot.js [runs=20] [policy=climb|hands] [--seed=N] [--ceiling=N] [--storm=<weather id>|none] [--verbose]
+//   node tools/bot.js [runs=20] [policy=climb|hands] [--seed=N] [--ceiling=N] [--storm=<weather id>|none] [--skills=all|content] [--verbose]
+// --skills (0.21): the bot's profile owns every skill (all), or only the ones that unlock mods and parts (content); without
+// it the profile has no skills and the old rules apply (all mods and parts in play, no buffs), as before 0.21.
 // --storm puts the same weather on every storm contract (3, 6, 8, and 5 from Difficulty 4), or none at all, to compare storms.
 // Pilots press the same buttons a player has: pitch is -1/0/+1, re-decided at most every 0.2 s, plus one throttle.
 //   climb  waits for flying speed, climbs at ~35° under power, then glides hands-off (a decent human).
@@ -10,7 +12,7 @@
 // so builds are sensible but not optimal. It opens its parts packs and shops before every flight.
 import {
   newRun, weatherOf, stats, weatherFx, makeCraft, newFlight, step, popBalloons, summaryOf, scoreFlight, settleFlight,
-  craftCounts, offerPrice, rerollCost, rerollShop, openPack, applyPurchase, canBuy, modLevels, flightStats, pickBoon, pickStart, MAXMODS, COLS, ROWS, COCKPIT, quotaFor, isStorm, CONTRACTS, WEATHER, SIM_DT,
+  SKILL, CONTENT_SKILLS, craftCounts, offerPrice, rerollCost, rerollShop, openPack, applyPurchase, canBuy, modLevels, flightStats, pickBoon, pickStart, MAXMODS, COLS, ROWS, COCKPIT, quotaFor, isStorm, CONTRACTS, WEATHER, SIM_DT,
   CELL_L,
 } from '../client/src/sim.js';
 import { tunePilot, makePilot, flyWith } from '../client/src/pilot.js';
@@ -23,6 +25,9 @@ const PN = pos[1] || 'climb';
 const VERBOSE = !!opt('verbose');
 const STORM = opt('storm');
 const CEIL = +opt('ceiling') || 0;
+const SKILLS = opt('skills');
+if (SKILLS && !['all', 'content'].includes(SKILLS)) throw new Error('--skills=all or --skills=content');
+const SKILLSET = SKILLS === 'all' ? Object.fromEntries(Object.keys(SKILL).map((id) => [id, 1])) : SKILLS ? { ...CONTENT_SKILLS } : null;
 if (STORM && STORM !== 'none' && !WEATHER[STORM]) throw new Error('unknown storm ' + STORM + ' (use: none, ' + Object.keys(WEATHER).join(', ') + ')');
 // sim.js rolls shops and weather with Math.random; a seed makes two balance runs comparable
 if (opt('seed') != null) {
@@ -244,7 +249,7 @@ const reach = [], stageScores = {}, stageCrash = {};
 let lastCleared = 0; // the previous run's contracts cleared: 1 or more makes the starting pick better
 const t0 = Date.now();
 for (let n = 0; n < RUNS; n++) {
-  const meta = { bestStage: 8, lastCleared };
+  const meta = { bestStage: 8, lastCleared, ...(SKILLSET ? { skills: { ...SKILLSET } } : {}) };
   const run = newRun(CEIL, meta);
   if (STORM && STORM !== 'none') for (let i = 0; i < CONTRACTS; i++) if (isStorm(i, CEIL)) run.weather[i] = STORM;
   lastFlightFrac = 0;

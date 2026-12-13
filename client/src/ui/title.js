@@ -2,7 +2,7 @@
 import { drawPart } from '../art.js';
 import { townOf } from '../fiction.js';
 import { openGuide } from '../guide.js';
-import { CONTRACTS, ceilingRules, newRun, skillLeft, targetBoost } from '../sim.js';
+import { CONTRACTS, ceilingRules, newRun, skillLeft, skillPoints, targetBoost } from '../sim.js';
 import { CARD } from '../troupe.js';
 import {
   $, esc, fmt, homeURL, persist, plural, reduceMotion, reportRun, save, show, ui,
@@ -39,6 +39,9 @@ export function renderTitle(){
       <div style="margin-top:12px"><button class="big" id="start" type="button">Start run</button></div></div>`;
   }
   // the games, then you (on landscape screens all cards sit in one column beside a big logo, style.css)
+  // skills (0.21, Thomas picked option B of three): a card of its own right under the run card, so the points badge and its
+  // pulse are on the first screen both ways (in the profile card they sat a screen or more below); hidden until the first run
+  if(m.runs||skillPoints(m))h+=`<div class="card skcard"><div class="row"><span class="label">Skills</span><button class="ghost skbtn${skillsSpendable()?' coach':''}" id="skBtn" type="button">Skill tree${skillLeft(m)?`<b class="skbadge"><i class="skstar">★</i>${skillLeft(m)}</b>`:''}</button></div>${skillMini(m)}</div>`;
   h=`<div class="tcol tgames">${h}`+dailyCard()+roomCard();
   h+=`<div class="row2"><button class="ghost howto" id="howto" type="button">How to play</button><button class="ghost" id="libBtn" type="button">Mods library</button></div>`;
   h+=`</div><div class="tcol tme"><div class="card"><span class="label">Profile</span>
@@ -47,14 +50,13 @@ export function renderTitle(){
       <button class="icon" id="profSet" type="button" aria-label="Settings">${GEAR}</button></div>
     <div class="row" style="margin-top:14px"><span class="label">Stats</span>${(m.history||[]).length?'<button class="ghost hbtn" id="histBtn" type="button">History</button>':''}</div>
     <dl class="stats"><dt>Runs</dt><dd>${m.runs}</dd><dt>Wins</dt><dd>${m.wins}</dd><dt>Most contracts</dt><dd>${m.deepest||m.bestStage}</dd><dt>Best score</dt><dd>${fmt(m.bestFlight)}</dd>${m.level?`<dt>Highest Difficulty</dt><dd>${m.level}</dd>`:''}</dl>
-    <div class="row" style="margin-top:12px"><span class="label">Skills</span><button class="ghost skbtn${skillsSpendable()?' coach':''}" id="skBtn" type="button">Skill tree${skillLeft(m)?`<b class="skbadge"><i class="skstar">★</i>${skillLeft(m)}</b>`:''}</button></div>
-    ${skillMini(m)}</div>`;
+    </div>`;
   const legal=homeURL('/imprint-and-privacy-policy.html'); // .html so the dev server finds it too; Cloudflare Pages redirects it to the clean URL
   h+=`<p class="ver">v${__VERSION__}&emsp;<a href="${legal}#imprint" target="_blank" rel="noopener">Imprint</a>&emsp;<a href="${legal}#privacy" target="_blank" rel="noopener">Privacy</a></p></div>`;
   $('titleBody').innerHTML=h;
   startTitleScene();
   $('howto').onclick=openGuide;
-  $('skBtn').onclick=showSkills;
+  if($('skBtn'))$('skBtn').onclick=showSkills;
   $('libBtn').onclick=()=>openLibrary();
   bindModeCards();
   {const hb=$('histBtn');if(hb)hb.onclick=showHistory}
