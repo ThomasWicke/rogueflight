@@ -823,12 +823,19 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
   #thr{height:150px}
   .toast{top:calc(var(--reserve) + 64px);font-size:24px}
 }
-/* short sideways phones (iPhone SE and the like, at most 400 tall): everything a notch smaller, so the hangar isn't
-   cramped: the top row, the tabs and LAUNCH at 85%, the shop list at 68%, smaller tray tiles and bench text */
+/* short sideways phones (most iPhones, at most 400 tall): everything a notch smaller, so the hangar isn't cramped: the
+   top row, the tabs and LAUNCH at 85%, smaller tray tiles and bench text. The shop list stays at 80% as on taller phones
+   (0.21.3, Thomas: at 68% its text came out 1 to 3 px smaller than the bench's and looked scaled down beside it) */
 @media (min-width:640px) and (orientation:landscape) and (max-height:400px){
-  :root{--gh:calc(var(--app-h,100dvh) - var(--reserve) - env(safe-area-inset-bottom,0px) - 136px)}
+  :root{--gh:calc(var(--app-h,100dvh) - var(--reserve) - env(safe-area-inset-bottom,0px) - 136px);
+    /* 8px more for the craft numbers than on taller phones: "Balance unstable" needs 93px and got 88 on an iPhone 15 or an
+       SE (0.21.3), so "2.60 t" was cut off; the grid gives up those pixels only where the width limits it */
+    --gw:min(calc(var(--gh) * 1.4),calc(100vw - var(--side) - 178px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
   #hangar>.htop .chips,#hangar .poster,.drawer.docked .dr-head,#hangar>.hbar{zoom:.85}
-  .drawer.docked .dr-body{zoom:.68}
+  /* nine tiles or more go to three columns here (taller phones: eleven), or the craft numbers under the tray got
+     squeezed into a small scroll box */
+  :root:has(#pal>button:nth-child(9)){--gw:min(calc(var(--gh) * 1.4),calc(100vw - var(--side) - 205px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
+  #hangar #bench>.card:first-child>.pal:has(>button:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr))}
   #hangar .pal button img{width:27px;height:27px}
   #hangar #bench>.card:first-child>.pal{gap:7px 6px;margin-top:6px}
   #hangar #bench>.card:first-child>.row .label{font-size:12px}
