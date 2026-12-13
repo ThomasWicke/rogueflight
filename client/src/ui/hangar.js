@@ -18,11 +18,13 @@ import { showBoons, showPacks, showStart } from './rewards.js';
 import { ROOM, kinOf, me, readyLabel, roomStrip, showRoomOver, toggleReady } from './rooms.js';
 import { renderMods, renderShop } from './shop.js';
 import { renderTitle } from './title.js';
+import { TIPS, tipDone, tipLeft } from './tips.js';
 
 /* ================= hangar ================= */
 // a bench cell's icon: in a live room the cockpit shows this player's animal
 export const cellIcon=p=>p.type==='cockpit'&&ui.slot==='online'&&ROOM?kinIcon(kinOf(clientId())):ICON[keyOf(p)];
 export let armClear=false, clearTimer=0;
+let armLaunch=false, launchTimer=0;
 export const owned=t=>R().inv[t]||0, usedN=t=>R().cells.filter(x=>keyOf(x)===t).length, left=t=>Math.max(0,owned(t)-usedN(t));
 // the palette: the six parts, then any rare variants you own
 // the base parts, then the rare ones you have: rare variants, then the rare parts of their own (parts branch)
@@ -95,8 +97,11 @@ export function renderStrip(){
   const stubs=`<span class="fpips" aria-label="${FLIGHTS-r.flight} flights left">${Array.from({length:FLIGHTS},(_,i)=>`<i class="${i<r.flight?'used':''}"></i>`).join('')}</span>`;
   const storm=w?`<div class="pstorm"><b>${wxIcon(w)}${WEATHER[w].name}</b>${WEATHER[w].d(severity(r,r.stage))}</div>`:'';
   const p=r.phase==='shop'?0:Math.min(1,r.score/q);
-  $('cstrip').innerHTML=`<div class="prow"><div class="ptown">${r.phase==='shop'?'<small>Next</small>':''}${t.town}</div>${r.phase==='shop'?'':stubs}</div>
+  if(r.stage>0||r.flight>0)tipDone('flights');
+  const tip=r.phase!=='shop'&&r.stage===0&&r.flight===0&&tipLeft('flights')?`<button class="ptip" id="ptip" type="button">${TIPS.flights.t}</button>`:'';
+  $('cstrip').innerHTML=`<div class="prow"><div class="ptown">${r.phase==='shop'?'<small>Next</small>':''}${t.town}</div>${r.phase==='shop'?'':`<span class="fpw">${stubs}${tip}</span>`}</div>
     <div class="cbar"><i style="transform:scaleX(${p})"></i><span>Score ${r.phase==='shop'?'target '+fmt(q):fmt(r.score)+' / '+fmt(q)}</span></div>${storm}${routeStrip(r)}`;
+  if($('ptip'))$('ptip').onclick=()=>{tipDone('flights');renderStrip()};
   {const rt=$('cstrip').querySelector('.route');if(rt){rt.onclick=()=>showStorms(r);rt.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showStorms(r)}}}}
 }
 export function renderHangar(){
@@ -187,6 +192,9 @@ export function renderBuild(){
   $('pal').onclick=e=>{if(skipClick){skipClick=false;return}const b=e.target.closest('button');if(b){ui.sel=ui.sel===b.dataset.t?null:b.dataset.t;ui.pick=null;armClear=false;renderBuild()}};
   $('shift').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)shiftAll(+b.dataset.dx,+b.dataset.dy)};
   if($('pickDel'))$('pickDel').onclick=()=>{if(ui.pick)removeCell(ui.pick.c,ui.pick.r)};
+  // first-time tips: the tray pulses on an empty bench, LAUNCH once something on the plane flies (tips.js)
+  if(r.cells.length<=1&&tipLeft('tray'))$('pal').querySelectorAll('button').forEach(b=>{if(left(b.dataset.t)>0)b.classList.add('coach')});
+  $('launch').classList.toggle('coach',r.phase==='contract'&&!!(n.wing||n.balloon||n.prop||n.rocket)&&!K.loose&&tipLeft('launch'));
   $('clear').onclick=()=>{if(!armClear){armClear=true;renderBuild();clearTimeout(clearTimer);clearTimer=setTimeout(()=>{armClear=false;if(R())renderBuild()},3000);return}
     armClear=false;r.cells=r.cells.filter(x=>x.type==='cockpit');persist();renderBuild()};
 }
@@ -246,7 +254,7 @@ export function placePart(t,c,y){
   const type=baseOf(t),rare=isRare(t);
   if(i>=0){r.cells[i].type=type;if(rare)r.cells[i].rare=1;else delete r.cells[i].rare}
   else r.cells.push(rare?{c,r:y,type,rare:1}:{c,r:y,type});
-  ui.sel=null;ui.pick={c,r:y};sfx('tap');persist();renderBuild();
+  ui.sel=null;ui.pick={c,r:y};tipDone('tray');sfx('tap');persist();renderBuild();
 }
 function tapCell(c,y){const r=R(),p=r.cells.find(x=>x.c===c&&x.r===y);
   if(ui.sel){placePart(ui.sel,c,y);return}
@@ -254,7 +262,12 @@ function tapCell(c,y){const r=R(),p=r.cells.find(x=>x.c===c&&x.r===y);
 $('launch').onclick=()=>{const r=R();if(!r)return;
   if(isOnline(r)){toggleReady();return}
   if(r.phase==='shop'){r.phase='contract';persist();setTab('build');return}
-  if(r.phase==='contract')startFlight()};
+  if(r.phase==='contract'){
+    // nothing on the plane flies (no wing, balloon or engine): the first tap only warns, so a flight is not lost by accident
+    const n=makeCraft(r.cells,curStats()).counts;
+    if(!(n.wing||n.balloon||n.prop||n.rocket)&&!armLaunch){armLaunch=true;$('launch').textContent='TAP AGAIN';if($('blurb'))$('blurb').innerHTML='<span class="warn">Nothing on it flies</span>';
+      clearTimeout(launchTimer);launchTimer=setTimeout(()=>{armLaunch=false;if(R()&&!$('hangar').hidden)renderHangar()},3000);return}
+    armLaunch=false;startFlight()}};
 
 initGuide(ICON,()=>{if(!save.meta.guideSeen){save.meta.guideSeen=true;persist();if(!$('title').hidden)renderTitle()}});
 $('hHelp').onclick=openGuide;

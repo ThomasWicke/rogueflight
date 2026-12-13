@@ -38,7 +38,7 @@ export function renderTitle(){
   }
   // the games, then you (on landscape screens all cards sit in one column beside a big logo, style.css)
   h=`<div class="tcol tgames">${h}`+dailyCard()+roomCard();
-  h+=`<div class="row2"><button class="ghost howto${m.guideSeen?'':' new'}" id="howto" type="button">How to play</button><button class="ghost" id="libBtn" type="button">Mods library</button></div>`;
+  h+=`<div class="row2"><button class="ghost howto" id="howto" type="button">How to play</button><button class="ghost" id="libBtn" type="button">Mods library</button></div>`;
   h+=`</div><div class="tcol tme"><div class="card"><span class="label">Profile</span>
     <div class="profile"><img class="avatar" alt="" src="${avatarURL()}"><div class="pname"><strong>${esc(m.name||'Pilot')}</strong>
       <button class="icon" id="nameEdit" type="button" aria-label="Change name">${PENCIL}</button></div>

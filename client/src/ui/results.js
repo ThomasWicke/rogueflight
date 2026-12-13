@@ -8,6 +8,7 @@ import {
 import { showDailyEnd } from './daily.js';
 import { setTab } from './hangar.js';
 import { endRun } from './title.js';
+import { TIPS, tipLeft, tipShown } from './tips.js';
 
 /* ================= results ================= */
 // which mod a score line came from, so the tally can show its decal
@@ -30,13 +31,15 @@ export function showResults(out,S,f){
   else if(out.dailyDone){btn='See results';next='daily';result=`<p class="tres">Puzzle complete · +${out.pay} coins</p>`}
   else{const left=FLIGHTS-out.flightNo;btn='Continue';next='hangar';result=`<p class="tres">${isFinite(q)?fmt(q-out.contractScore)+' to target · ':''}${plural(left,'flight')} left · +${out.pay} coins</p>`}
   const news=headline({...f,cleared:!!out.cleared},{town:town.town,pilot:'Goat'},r.seed+out.stage*7+out.flightNo);
+  // first-time tip: what the equation is made of, on a player's first score sheets (tips.js)
+  const legend=tipLeft('sheet')?(tipShown('sheet'),`<p class="eqlg">${TIPS.sheet.t.replace('multiplier','<b class="cm">multiplier</b>')}</p>`):'';
   sheet.className='sheet tallysheet';
   // tc1 / tc2: the score and the outcome; plain stacks upright, side by side on a sideways phone (style.css)
   sheet.innerHTML=`<div class="tc1"><div class="stamp ${kind}">${title}</div>
     <span class="label">${town.town} · flight ${out.flightNo} of ${FLIGHTS}</span>
-    <div class="eqn"><span class="drum" id="tyBase">0</span><i>×</i><span id="tyM">1</span><i>=</i><b id="tyT">0</b></div>
+    <div class="eqn"><span class="drum" id="tyBase">0</span><i>×</i><span id="tyM">1</span><i>=</i><b id="tyT">0</b></div>${legend}
     ${extra.length?`<div class="hype bpts">${extra.map(l=>`<span class="hc b in">${l.label}<b>+${fmt(l.v)}</b></span>`).join('')}</div>`:''}
-    <div class="hype" id="tyHype">${hype.map((l,k)=>{const m=lineMod(l.label);return `<span class="hc ${l.t}" data-k="${k}">${m&&DECAL?`<img alt="" src="${DECAL(m,48,modLevels(r)[m]||1)}">`:''}${l.label}<b>${l.t==='x'?'×':'+'}${num(l.v)}</b></span>`}).join('')||'<span class="hc none">No stunts this time</span>'}</div></div>
+    <div class="hype" id="tyHype">${hype.map((l,k)=>{const m=lineMod(l.label);return `<span class="hc ${l.t}" data-k="${k}">${m&&DECAL?`<img alt="" src="${DECAL(m,48,modLevels(r)[m]||1)}">`:''}${l.label}<b>${l.t==='x'?'×'+num(l.v):'+'+num(l.v)+'×'}</b></span>`}).join('')||'<span class="hc none">No stunts this time</span>'}</div></div>
     <div class="tc2"><div class="cbar${out.cleared?' done':''}"><i id="rbar" style="transform:scaleX(${p0})"></i><span id="rbarT">${barT(out.prevScore)}</span></div>
     ${result}
     <div class="clip" id="tyNews" hidden><small>The ${town.town} Gazette</small>${news}</div>

@@ -65,6 +65,8 @@ async function launch(page) {
   const label = (await page.textContent('#launch')).trim();
   if (!/^LAUNCH/.test(label)) fail(`launch button says "${label}"`);
   await page.click('#launch');
+  // 0.20: a plane where nothing flies (a bare cockpit) needs a second tap
+  if ((await page.textContent('#launch')).trim() === 'TAP AGAIN') await page.click('#launch');
   await page.locator('#flight').waitFor({ state: 'visible' });
 }
 const coins = async page => +((await page.textContent('#hCoins')) || '0').replace(/\D/g, '');

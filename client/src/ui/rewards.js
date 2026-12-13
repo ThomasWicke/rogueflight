@@ -12,13 +12,15 @@ import { modCard } from './shop.js';
 // a new run starts with a free mod, one of three (rolled in sim.js rollStart and saved, so a reload shows the same three)
 export function showStart(){
   const r=R();if(!r||!r.startOffer||!r.startOffer.length)return;
+  // shown over the packs' backdrop, not the hangar, so the shop behind it stays a surprise (0.20, Thomas)
+  $('pkLabel').textContent='New run';$('pkDone').hidden=true;pkStage.className='pk-stage';pkStage.innerHTML='<div class="pk-rays"><i></i></div>';$('packs').classList.add('under');$('packs').hidden=false;
   sheet.className='sheet startsheet';
   sheet.innerHTML=`<span class="label">New run</span><h2>Pick a mod</h2>
     <div class="offers">${r.startOffer.map((id,i)=>modCard(id,`<button class="buy take" type="button" data-i="${i}">Take</button>`,1)).join('')}</div>`;
   veil.hidden=false;
   sheet.onclick=e=>{const q=e.target.closest('[data-lib]');if(q){openLibrary(q.dataset.lib);return}
     const b=e.target.closest('.take');if(!b||!pickStart(r,+b.dataset.i))return;
-    persist();sfx('gift');buzz(20);sheet.onclick=null;sheet.className='sheet';veil.hidden=true;setTab(ui.tab)};
+    persist();sfx('gift');buzz(20);sheet.onclick=null;sheet.className='sheet';veil.hidden=true;$('packs').hidden=true;$('packs').classList.remove('under');setTab(ui.tab)};
 }
 
 /* ================= storm rewards ================= */

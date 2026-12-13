@@ -995,3 +995,25 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 .soundsheet{display:grid;gap:12px;max-width:min(380px,100%)}
 .vrow{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:10px;font-weight:900}
 .vrow input{width:100%;accent-color:var(--red)}
+
+/* multiplier in toasts: the same teal pill as the multiplier on the score ticket (0.20, Thomas) */
+.toast .cm,.coinpop .cm{color:var(--canvas);background:var(--teal2);border:2px solid var(--ink);border-radius:999px;padding:0 7px;text-shadow:none;font-family:var(--display);font-weight:400}
+/* every coin, on its own line under the toasts; a streak adds up */
+.coinpop{position:absolute;left:16px;right:16px;top:calc(var(--reserve) + 205px);text-align:center;pointer-events:none;font:900 17px/1.4 var(--body);color:var(--paper);text-shadow:2px 2px 0 var(--ink);opacity:0;transition:opacity .25s}
+@media (min-width:640px) and (orientation:landscape){.coinpop{top:calc(var(--reserve) + 140px)}}
+@media (min-width:640px) and (orientation:landscape) and (max-height:560px){.coinpop{top:calc(var(--reserve) + 104px);font-size:15px}}
+
+/* first-time tips (ui/tips.js): a brass ring pulses on the control to use */
+@keyframes coach{0%,100%{box-shadow:0 0 0 0 rgba(233,169,59,.0),0 4px 0 var(--ink)}50%{box-shadow:0 0 0 6px rgba(233,169,59,.85),0 4px 0 var(--ink)}}
+.coach{animation:coach 1.1s ease-in-out infinite}
+.pal button.coach{animation-name:coach-sm}
+@keyframes coach-sm{0%,100%{box-shadow:2px 2px 0 var(--ink)}50%{box-shadow:0 0 0 4px rgba(233,169,59,.9),2px 2px 0 var(--ink)}}
+@media (prefers-reduced-motion: reduce){.coach{animation:none;outline:3px solid var(--brass);outline-offset:2px}}
+/* the "3 flights" note hangs under the flight pips on the poster; a tap puts it away */
+.fpw{position:relative;display:inline-flex}
+.ptip{position:absolute;top:calc(100% + 8px);right:-6px;z-index:5;white-space:nowrap;font:900 12px/1.3 var(--body);color:var(--ink);background:var(--canvas);border:2px solid var(--ink);border-radius:6px;padding:3px 8px;box-shadow:2px 2px 0 var(--ink)}
+.ptip::before{content:"";position:absolute;top:-7px;right:14px;width:10px;height:10px;background:var(--canvas);border-left:2px solid var(--ink);border-top:2px solid var(--ink);transform:rotate(45deg)}
+/* score sheet legend on the first sheets */
+.eqlg{margin:2px 0 6px;text-align:center;font-size:12.5px;font-weight:900;color:var(--muted)}
+.packs.under{z-index:4} /* the starting pick sheet (veil, z 5) sits on the packs backdrop */
+@media (max-width:639px){.ptip{top:calc(100% + 38px)}} /* upright: below the score bar, so the target stays readable */

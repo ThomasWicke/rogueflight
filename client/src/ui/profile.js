@@ -10,6 +10,7 @@ import {
   store, veil,
 } from './core.js';
 import { renderTitle } from './title.js';
+import { tipsReset } from './tips.js';
 
 /* ---------- history: finished runs and puzzles ----------
    save.meta.history, newest first, at most HIST_MAX (it rides along in the cloud save). Each entry keeps the build, mods
@@ -65,8 +66,9 @@ export function editName(){
 export function showSettings(){
   sheet.className='sheet';sheet.innerHTML=`<span class="label">Your progress</span><p class="hint" id="cloudState">${cloudLabel()}</p>
     <div class="row2"><button class="ghost" id="cloudOut" type="button">Use on another device</button><button class="ghost" id="cloudIn" type="button">Enter a code</button></div>
+    <button class="ghost" id="tipsAgain" type="button">Show tips again</button>
     <button class="big" id="sOk" type="button">Done</button>`;
-  veil.hidden=false;$('sOk').onclick=()=>{veil.hidden=true};$('cloudOut').onclick=showLinkCode;$('cloudIn').onclick=showClaim;
+  veil.hidden=false;$('sOk').onclick=()=>{veil.hidden=true};$('tipsAgain').onclick=()=>{tipsReset();$('tipsAgain').textContent='Tips are back';$('tipsAgain').disabled=true};$('cloudOut').onclick=showLinkCode;$('cloudIn').onclick=showClaim;
 }
 
 // a code for another device: it signs that device into this account (10 minutes, single use)
