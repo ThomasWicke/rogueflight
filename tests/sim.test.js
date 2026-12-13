@@ -7,6 +7,7 @@ import {
   isStorm, grantPacks, flightStats, MODMAX, pickBoon, rollBoons, modSlots, dailySeed, clearContract, ONLINE_TIME, SIM_DT,
   craftCounts, flightCtx, dropRemovedMods, MODS, trickVal, coinAt, coinSalt, COINR, PART_R, distBonus, distMilestones, altBonus, flightCoins, landingShare,
   kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage, stagesOf, waitingEngines, stageFuel, rareWeights, RARE_W,
+  SKILL, CONTENT_SKILLS, skillPoints, skillLeft, canSkill, buySkill, resetSkills, migrateSkills, rollStart, rerollCost, rerollShop as rerollShop2, modUnlocked, MODS as MODS2, clearContract as clearContract2,
 } from '../client/src/sim.js';
 import { makePilot } from '../client/src/pilot.js';
 import { botFlight, planBot, BUILDS, cellsOf } from '../client/src/bots.js';
@@ -750,4 +751,78 @@ test('thin air: a propeller plane gets one alert once its props run in air below
     let n = 0; while (!S.done && n < 240 * 20) { step(S, K, st, 1 / 240, { pitch: 0, throttle: 1 }); seen.push(...S.events); S.events.length = 0; n++; } return seen.filter((e) => e === 'thin').length; };
   assert.equal(events('thin'), 1, 'the Thin Air storm: once, not every step');
   assert.equal(events(null), 0, 'low flight in normal air: no alert');
+});
+
+test('skills: points come from progress already in the save, and an old save turns into skills it can afford', () => {
+  assert.equal(skillPoints({}), 0);
+  assert.equal(skillPoints({ bestStage: 2 }), 1, 'clearing 2 contracts');
+  assert.equal(skillPoints({ bestStage: 6 }), 3, 'clearing 2, 4 and 6');
+  assert.equal(skillPoints({ bestStage: 8, level: 1, wins: 1 }), 6, 'a first win adds 3');
+  assert.equal(skillPoints({ bestStage: 8, level: 2, wins: 5 }), 3 + 6 + 3, 'two first wins and three repeats');
+  for (const [m, has] of [[{ bestStage: 4, runs: 3 }, ['mods1']], [{ bestStage: 6, runs: 5 }, ['mods1', 'mods2']], [{ bestStage: 8, level: 1, wins: 1, runs: 9 }, ['mods1', 'mods2', 'mods3']]]) {
+    migrateSkills(m);
+    for (const id of has) assert.equal(m.skills[id], 1, id);
+    assert.equal(m.skills.nose, 2, 'a player keeps the 0.17 parts as a gift');
+    assert.ok(skillLeft(m) >= 0 && skillPoints(m) >= has.reduce((t, id) => t + SKILL[id].cost, 0), 'the points always cover the mods they had');
+  }
+  const fresh = { runs: 0, bestStage: 0 };
+  migrateSkills(fresh);
+  assert.deepEqual(fresh.skills, {}, 'a brand-new player starts with nothing');
+  assert.equal(migrateSkills(fresh), false, 'only once');
+});
+
+test('skills: bought top down with points, a reset gives the points back and keeps gifts', () => {
+  const meta = { bestStage: 6, runs: 2, skills: { nose: 2 } }; // 3 points
+  assert.ok(!canSkill(meta, 'mods2'), 'the branch goes top down');
+  assert.ok(buySkill(meta, 'mods1') && buySkill(meta, 'mods2'));
+  assert.equal(skillLeft(meta), 0);
+  assert.ok(!buySkill(meta, 'pick4'), 'no points left');
+  assert.ok(buySkill(meta, 'joint') === false && skillLeft(meta) === 0);
+  resetSkills(meta);
+  assert.deepEqual(meta.skills, { nose: 2 });
+  assert.equal(skillLeft(meta), 3);
+});
+
+test('skills: a new player has the locked mods and the 0.17 parts out of the pools until bought', () => {
+  const meta = { bestStage: 0, skills: {} };
+  assert.ok(!modUnlocked('afterburner', meta) && modUnlocked('stunt', meta));
+  assert.ok(modUnlocked('afterburner', { bestStage: 0, skills: { mods1: 1 } }), 'Speed mods opens it');
+  assert.ok(modUnlocked('afterburner', { bestStage: 8 }), 'an old save without skills keeps the old rule');
+  const w = rareWeights({}, {});
+  assert.ok(!('nose' in w) && !('banner' in w) && !('joint' in w) && 'wing+' in w);
+  assert.ok('nose' in rareWeights({}, { nose: 1 }) && 'nose' in rareWeights({}), 'bought, or no skills at all: in');
+});
+
+test('skills: a run keeps the skills it started with; one bought mid-run counts from the next run', () => {
+  const meta = { bestStage: 3, wins: 0, level: 0, skills: {} };
+  const speed = (run) => { const seen = new Set(); for (let i = 0; i < 80; i++) { rerollShop2(run, meta); for (const o of run.shop.mods) seen.add(o.id); } return seen.has('afterburner') || seen.has('ramscoop'); };
+  const run = newRun(0, meta, { seed: 11 });
+  meta.bestStage = 4; assert.ok(buySkill(meta, 'mods1'));
+  assert.ok(!speed(run), 'not in the run that was going when it was bought');
+  assert.ok(speed(newRun(0, meta, { seed: 12 })), 'in the next one');
+});
+
+test('skills: every buff does what it says, only in a main run', () => {
+  const all = Object.fromEntries(Object.keys(SKILL).map((id) => [id, 1]));
+  const base = newRun(0, { bestStage: 8, skills: { ...CONTENT_SKILLS } }, { seed: 5 }), full = newRun(0, { bestStage: 8, skills: all }, { seed: 5 });
+  assert.equal(full.coins, base.coins + 3, 'Pocket money');
+  assert.equal(full.startOffer.length, 4, 'Four to pick');
+  const r = (id) => MODS2[id].r;
+  assert.ok(full.startOffer.some((id) => r(id) === 'U') && full.startOffer.some((id) => r(id) === 'R'), 'Uncommon and Rare start: ' + full.startOffer.map(r));
+  assert.equal(base.startOffer.length, 3);
+  assert.equal(full.packs.length, base.packs.length + 1, 'Fifth pack');
+  assert.equal(full.shop.mods.length, 4, 'Wide shop');
+  assert.equal(rerollCost(full), 0, 'Free reroll');
+  rerollShop2(full, { bestStage: 8, skills: all });
+  assert.equal(rerollCost(full), 3, 'only the first');
+  assert.equal(modSlots(full), 6, 'Sixth mod slot');
+  full.score = 1e9; full.packs = []; clearContract2(full, { bestStage: 8, skills: all }, {});
+  assert.equal(full.packs.length, 2, 'Double packs');
+  // Rare stock: the shop's rare parts pack about twice as often
+  const often = (sk) => { let n = 0; for (let i = 0; i < 600; i++) { const run = newRun(0, { bestStage: 8, skills: sk }, { seed: 900 + i }); if (run.shop.pack) n++; } return n; };
+  const a = often({ ...CONTENT_SKILLS }), b = often({ ...CONTENT_SKILLS, rare2: 1 });
+  assert.ok(b > a * 1.6 && b < a * 2.4, a + ' then ' + b);
+  // daily puzzles: no buffs, whatever the player owns (the fixed meta has content only)
+  const d = newRun(0, { bestStage: 8, skills: { ...CONTENT_SKILLS } }, { seed: 5, mode: 'daily' });
+  assert.equal(d.coins, 100);
 });

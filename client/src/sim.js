@@ -221,7 +221,7 @@ function pickBoon(run,i){
   if(o.id==='coins')run.coins+=15;
   if(o.id==='upgrade'&&run.mods.includes(o.mod)){run.modLv=run.modLv||{};run.modLv[o.mod]=Math.min(MODMAX,(run.modLv[o.mod]||1)+1)}
   run.boonOffer=null;return true}
-const modSlots=run=>MAXMODS+boonN(run,'slot');
+const modSlots=run=>MAXMODS+boonN(run,'slot')+(hasSkill(run,'slot6')?1:0);
 
 /* ---------- every run starts the same: a bare cockpit, 12 coins and the opening packs ---------- */
 const START={coins:12,inv:{}};
@@ -230,7 +230,57 @@ const UNLOCKS=[
   {at:6,text:'Solar Wings, Antigravity Coil, Golden Parachute'},
   {at:8,text:'4 rare mods, Difficulty 1'},
 ];
-const modUnlocked=(id,meta)=>!MODS[id].lock||(meta.bestStage||0)>=MODS[id].lock;
+/* ---------- skills (0.21): a skill tree in place of the unlocks ---------- */
+// Skill points come from progress the save already records, so there is no counter to farm: 1 each for clearing 2, 4 and
+// 6 contracts in one run (meta.bestStage), 3 for each first win at a new Difficulty (meta.level), 1 for each repeat win.
+// Four branches, each bought top down. Content (mods and parts that join the pools) and buffs (the start, the shop).
+// newRun copies the owned skills into run.skills, so a run never changes under the player; daily puzzles and rooms use
+// a fixed meta with the content skills only. A save without meta.skills (before 0.21, the bot, tests) keeps the old
+// rules: mods unlocked by contracts cleared, every part in the pools, no buffs. migrateSkills turns an old save into one.
+const SKILL_BRANCHES=[
+  {id:'mods',name:'Mods',nodes:[
+    {id:'mods1',cost:1,name:'Speed mods',d:'Afterburner and Ram Scoop in the shop',content:1},
+    {id:'mods2',cost:2,name:'Sky mods',d:'Solar Wings, Antigravity Coil and Golden Parachute in the shop',content:1},
+    {id:'mods3',cost:3,name:'Rare score mods',d:'Minimalist, Escape Plan, Logbook and Compound Interest in the shop',content:1},
+    {id:'slot6',cost:5,name:'Sixth mod slot',d:'Hold 6 mods'}]},
+  {id:'parts',name:'Parts',nodes:[
+    {id:'nose',cost:1,name:'Nose cone',d:'Nose cones come in rare packs',content:1,part:'nose'},
+    {id:'joint',cost:1,name:'Breakaway',d:'Breakaways come in rare packs',content:1,part:'joint'},
+    {id:'banner',cost:1,name:'Banner',d:'Banners come in rare packs',content:1,part:'banner'},
+    {id:'packs2',cost:3,name:'Double packs',d:'Two parts packs after every contract'}]},
+  {id:'start',name:'Start',nodes:[
+    {id:'pick4',cost:1,name:'Four to pick',d:'The starting mod offers 4'},
+    {id:'pickU',cost:2,name:'Uncommon start',d:'One starting mod is Uncommon'},
+    {id:'pack5',cost:2,name:'Fifth pack',d:'One more pack in the starting parts'},
+    {id:'pickR',cost:4,name:'Rare start',d:'One starting mod is Rare'}]},
+  {id:'shop',name:'Shop',nodes:[
+    {id:'coins3',cost:1,name:'Pocket money',d:'Start every run with 3 more coins'},
+    {id:'reroll1',cost:2,name:'Free reroll',d:'The first reroll in each town is free'},
+    {id:'rare2',cost:3,name:'Rare stock',d:'The shop has a rare parts pack twice as often'},
+    {id:'mods4',cost:3,name:'Wide shop',d:'4 mods on offer instead of 3'}]},
+];
+const SKILL=Object.fromEntries(SKILL_BRANCHES.flatMap(b=>b.nodes.map((n,i)=>[n.id,{...n,branch:b.id,prev:i?b.nodes[i-1].id:null}])));
+const CONTENT_SKILLS=Object.fromEntries(Object.values(SKILL).filter(n=>n.content).map(n=>[n.id,1]));
+const LOCK_SKILL={4:'mods1',6:'mods2',8:'mods3'}; // a mod's lock (contracts cleared before 0.21) to the skill that opens it
+const skillPoints=meta=>{const b=meta.bestStage||0,l=meta.level||0;return (b>=2)+(b>=4)+(b>=6)+3*l+Math.max(0,(meta.wins||0)-l)};
+const skillSpent=meta=>Object.entries(meta.skills||{}).reduce((t,[id,v])=>t+(v===1&&SKILL[id]?SKILL[id].cost:0),0);
+const skillLeft=meta=>Math.max(0,skillPoints(meta)-skillSpent(meta));
+const canSkill=(meta,id)=>{const n=SKILL[id],sk=meta.skills||{};return !!n&&!sk[id]&&(!n.prev||!!sk[n.prev])&&skillLeft(meta)>=n.cost};
+function buySkill(meta,id){if(!canSkill(meta,id))return false;meta.skills={...(meta.skills||{}),[id]:1};return true}
+// a reset gives every bought point back; gifts (2: what an old save already had, see migrateSkills) stay
+function resetSkills(meta){meta.skills=Object.fromEntries(Object.entries(meta.skills||{}).filter(([,v])=>v===2))}
+// the first load of 0.21: the mods a player had unlocked become bought skills (their points always cover them: clearing 4
+// gives 2 points for a 1-point skill, 6 gives 3 for 3, a win 6 for 6), and anyone who has played keeps the three 0.17
+// parts as gifts; a brand-new player starts with none
+function migrateSkills(meta){if(meta.skills)return false;const sk={},b=meta.bestStage||0;
+  if(b>=4)sk.mods1=1;if(b>=6)sk.mods2=1;if(b>=8)sk.mods3=1;
+  if(meta.runs||b)for(const id of ['nose','joint','banner'])sk[id]=2;
+  meta.skills=sk;return true}
+const hasSkill=(run,id)=>!!(run&&run.skills&&run.skills[id]);
+// a run keeps the skills it started with (copied in newRun), so a skill bought or reset mid-run changes the next run, mods
+// included; runs from before 0.21 have no copy and use the profile's
+const runUnlocks=(run,meta)=>run&&run.skills?{skills:run.skills}:meta;
+const modUnlocked=(id,meta)=>!MODS[id].lock||(meta.skills?!!meta.skills[LOCK_SKILL[MODS[id].lock]]:(meta.bestStage||0)>=MODS[id].lock);
 
 /* ---------- contracts ---------- */
 const QUOTA=[500,1300,2500,5000,9500,20000,38000,68000];
@@ -672,13 +722,14 @@ const RARE_W={...Object.fromEntries(Object.keys(RARE).map(k=>[k+'+',PART_W[k]]))
 // weight by this (0.17.4-parts, Thomas: "if I already have 5 rare frames I don't want more"; only one nose cone and one
 // banner count). Copper Tank and Zeppelin Cell keep their odds.
 const OWN_DECAY={nose:.5,banner:.5,joint:.8,'wing+':.8,'frame+':.8,'prop+':.9,'rocket+':.9};
-const rareWeights=inv=>Object.fromEntries(Object.entries(RARE_W).map(([k,w])=>[k,w*Math.pow(OWN_DECAY[k]||1,(inv&&inv[k])||0)]));
+// sk: the run's skills; the three 0.17 parts stay out of rare pulls until their skill is bought (no sk: all of them, as before 0.21)
+const rareWeights=(inv,sk)=>Object.fromEntries(Object.entries(RARE_W).filter(([k])=>!sk||!SKILL[k]||sk[k]).map(([k,w])=>[k,w*Math.pow(OWN_DECAY[k]||1,(inv&&inv[k])||0)]));
 // owned mods below MODMAX come back as upgrades, a bit less often than new mods
 function rollMods(run,meta,n,exclude){return seeded(run,()=>_rollMods(run,meta,n,exclude))}
 function _rollMods(run,meta,n,exclude){
   const lv=modLevels(run);
   // noDaily: mods that cannot work in a one-contract daily puzzle stay out of its shop
-  const pool=Object.keys(MODS).filter(k=>modUnlocked(k,meta)&&!(run.mode==='daily'&&MODS[k].noDaily)&&(!lv[k]||lv[k]<MODMAX)&&!exclude.includes(k)),out=[];
+  const um=runUnlocks(run,meta),pool=Object.keys(MODS).filter(k=>modUnlocked(k,um)&&!(run.mode==='daily'&&MODS[k].noDaily)&&(!lv[k]||lv[k]<MODMAX)&&!exclude.includes(k)),out=[];
   while(out.length<n&&pool.length){const w={};for(const k of pool)w[k]=RARITY[MODS[k].r].w*(lv[k]?.7:1);const k=wpick(w);out.push(k);pool.splice(pool.indexOf(k),1)}
   return out}
 function rollTunes(run,n,exclude){return seeded(run,()=>_rollTunes(run,n,exclude))}
@@ -691,16 +742,17 @@ function _rollTunes(run,n,exclude){
   return pool.slice(0,n)}
 // each new shop notes its mods in the run's events (telemetry: what was offered, not only what was bought)
 function genShop(run,meta){const S=seeded(run,()=>_genShop(run,meta));note(run,'offer',...S.mods.map(o=>o.id));return S}
-function _genShop(run,meta){return {parts:[0,1,2].map(()=>({t:wpick(PART_W)})),tunes:rollTunes(run,2,[]).map(k=>({k})),mods:rollMods(run,meta,3,[]).map(id=>({id})),rerolls:0,pack:rollRarePack(run)}}
+const shopMods=run=>hasSkill(run,'mods4')?4:3; // the Wide shop skill: one more mod on offer
+function _genShop(run,meta){return {parts:[0,1,2].map(()=>({t:wpick(PART_W)})),tunes:rollTunes(run,2,[]).map(k=>({k})),mods:rollMods(run,meta,shopMods(run),[]).map(id=>({id})),rerolls:0,pack:rollRarePack(run)}}
 // sometimes the shop has a rare parts pack: a guaranteed rare part of a random type (rolled now, revealed when opened)
-const rollRarePack=run=>rnd()<RARE_PACK_CHANCE?{t:wpick(rareWeights(run.inv))}:null;
+const rollRarePack=run=>rnd()<RARE_PACK_CHANCE*(hasSkill(run,'rare2')?2:1)?{t:wpick(rareWeights(run.inv,run.skills))}:null;
 // a reroll is a whole new shop, sold slots included; only the mods on offer right now are kept out of the new picks
 function rerollShop(run,meta){note(run,'reroll',run.shop.rerolls);return seeded(run,()=>_rerollShop(run,meta))}
 function _rerollShop(run,meta){
   const S=run.shop;
   S.parts=[0,1,2].map(()=>({t:wpick(PART_W)}));
   S.tunes=rollTunes(run,2,[]).map(k=>({k}));
-  S.mods=rollMods(run,meta,3,S.mods.map(o=>o.id)).map(id=>({id}));
+  S.mods=rollMods(run,meta,shopMods(run),S.mods.map(o=>o.id)).map(id=>({id}));
   S.pack=rollRarePack(run);
   S.rerolls++;note(run,'offer',...S.mods.map(o=>o.id))}
 const priceOf=(run,p)=>{const lv=modLevels(run);if(lv.coupon)p=Math.max(1,Math.floor(p*(1-modVal(lv,'coupon')/100)));return p+((run.level||0)>=2?1:0)};
@@ -709,7 +761,7 @@ const modPrice=(run,id)=>RARITY[MODS[id].r].price+2*(modLevels(run)[id]||0);
 // Difficulty 6 / 8 / 10: rare packs cost 10% / 25% / 50% more (RARE_PACK_UP; they used to vanish from Difficulty 6)
 const rarePackPrice=run=>Math.round(RARE_PACK_PRICE*(1+rarePackUp(run.level)));
 function offerPrice(run,kind,o){return priceOf(run,kind==='part'?PARTS[o.t].price:kind==='pack'?rarePackPrice(run):kind==='tune'?tuneCost(run.tune[o.k]||0):modPrice(run,o.id))}
-const rerollCost=run=>2+run.shop.rerolls;
+const rerollCost=run=>hasSkill(run,'reroll1')&&!run.shop.rerolls?0:2+run.shop.rerolls; // Free reroll: the first in each town
 const sellValue=(id,L)=>Math.floor(RARITY[MODS[id].r].price/2)+2*((L||1)-1);
 // mods taken out of the game (Bullseye in 0.12.1: you cannot brake on the ground, so landing on a target was luck). A run
 // that owns one gets it removed and refunded at its rarity's price plus 2 per level above 1; offers of it disappear.
@@ -749,6 +801,9 @@ function newRun(level,meta,opts={}){
   const seed=opts.seed!=null?opts.seed>>>0:Math.floor(Math.random()*4294967296);
   const run={seed,rs:seed,mode:opts.mode||'run',level:level||0,stage:0,flight:0,score:0,total:0,best:0,bestDist:0,coins:START.coins,inv:{...START.inv},
     cells:[{...COCKPIT,type:'cockpit'}],mods:[],modLv:{},boons:{},boonOffer:null,tune:{},weather:{},shop:null,phase:'contract',log:[],endless:false,unlocks:[],packs:[]};
+  // the skills this run plays with (a copy: buying more later does not change a run), and the points it started with
+  if(meta.skills){run.skills={...meta.skills};run.pts0=skillPoints(meta)}
+  if(hasSkill(run,'coins3'))run.coins+=3;
   if(run.mode==='daily')run.coins=DAILY_COINS;
   // the weather comes first, so it depends on the seed alone (players in a room share it whatever their shops do)
   for(let i=0;i<CONTRACTS;i++)weatherOf(run,i);
@@ -760,9 +815,11 @@ function newRun(level,meta,opts={}){
 // Uncommon when the last run cleared its first contract (meta.lastCleared; Slay the Spire's Neow does the same), so
 // abandoning a run to fish for a better start gains nothing. Never a Rare. Main runs only: in a ranked daily it would
 // depend on each player's last run.
-function rollStart(run,meta){return seeded(run,()=>{const out=[];
-  for(const rr of ((meta.lastCleared||0)>=1?['C','C','U']:['C','C','C'])){
-    const pool=Object.keys(MODS).filter(k=>MODS[k].r===rr&&modUnlocked(k,meta)&&!out.includes(k));if(pool.length)out.push(pool[Math.floor(rnd()*pool.length)])}
+// skills (0.21): Four to pick offers 4, Uncommon start makes one Uncommon, Rare start one Rare
+function rollStart(run,meta){return seeded(run,()=>{const out=[],rs=Array(hasSkill(run,'pick4')?4:3).fill('C');
+  if((meta.lastCleared||0)>=1||hasSkill(run,'pickU'))rs[rs.length-1]='U';if(hasSkill(run,'pickR'))rs[0]='R';
+  for(const rr of rs){
+    const pool=Object.keys(MODS).filter(k=>MODS[k].r===rr&&modUnlocked(k,runUnlocks(run,meta))&&!out.includes(k));if(pool.length)out.push(pool[Math.floor(rnd()*pool.length)])}
   return out})}
 function pickStart(run,i){const id=run.startOffer&&run.startOffer[i];if(!id)return false;
   run.mods.push(id);run.modLv={...(run.modLv||{}),[id]:1};note(run,'start',id);run.startOffer=null;return true}
@@ -773,13 +830,15 @@ const PACKS=1, FIRST_PACKS=4; // 0.5: later contracts give 1 pack (was 2), which
 const DAILY_EPOCH=Date.UTC(2026,9,11);
 const dailyNumber=(ms=Date.now())=>Math.floor((ms-DAILY_EPOCH)/86400000)+1;
 function dailySeed(n){let h=(n*2654435761)>>>0;h^=h>>>16;h=Math.imul(h,0x45d9f3b)>>>0;h^=h>>>16;return h>>>0}
-function rollPacks(first,rareOk=true,inv){
-  if(!first){const t=wpick(PART_W);return [rareOk&&rnd()<RARE_CHANCE?wpick(rareWeights(inv)):t]}
+function rollPacks(first,rareOk=true,inv,sk){
+  if(!first){const t=wpick(PART_W);return [rareOk&&rnd()<RARE_CHANCE?wpick(rareWeights(inv,sk)):t]}
   const out=first?['tank','wing',wpick({prop:PART_W.prop,rocket:PART_W.rocket}),wpick(PART_W)]:Array.from({length:PACKS},()=>wpick(PART_W));
+  if(sk&&sk.pack5)out.push(wpick(PART_W)); // the Fifth pack skill
   for(let i=out.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
   return out}
 function grantPacks(run){return seeded(run,()=>_grantPacks(run))}
-function _grantPacks(run){const first=run.stage===0&&!run.endless;(run.packs=run.packs||[]).push(...rollPacks(first,true,run.inv))}
+function _grantPacks(run){const first=run.stage===0&&!run.endless;(run.packs=run.packs||[]).push(...rollPacks(first,true,run.inv,run.skills));
+  if(!first&&hasSkill(run,'packs2'))run.packs.push(...rollPacks(false,true,run.inv,run.skills))} // Double packs
 function openPack(run){const t=run.packs&&run.packs.shift();if(t){run.inv[t]=(run.inv[t]||0)+1;note(run,'pack',t)}return t}
 function craftCounts(cells){const l=connected(cells);const n=t=>l.filter(c=>c.type===t).length;
   return {parts:l.length,wings:n('wing'),tanks:n('tank'),balloons:n('balloon'),frames:n('frame'),engines:n('prop')+n('rocket')}}
@@ -831,12 +890,12 @@ function clearContract(run,meta,out={}){
   run.coins+=reward;
   Object.assign(out,{cleared:true,reward,unused,perFlight,storm});
   run.stage++;run.flight=0;run.score=0;
-  const before=meta.bestStage||0;meta.bestStage=Math.max(before,run.stage);meta.deepest=Math.max(meta.deepest||0,run.stage);
-  out.unlocks=isOnline(run)?[]:UNLOCKS.filter(u=>u.at>before&&u.at<=meta.bestStage).map(u=>u.text);
-  run.unlocks.push(...out.unlocks);
+  const before=meta.bestStage||0,p0=skillPoints(meta);meta.bestStage=Math.max(before,run.stage);meta.deepest=Math.max(meta.deepest||0,run.stage);
+  out.unlocks=[]; // 0.21: skill points instead (out.points, counted below once the win is in)
   if(run.stage>=CONTRACTS&&!run.endless){run.phase='won';out.won=true;
     if(!isOnline(run)){meta.wins=(meta.wins||0)+1;if(run.level>=(meta.level||0)){meta.level=run.level+1;out.newLevel=meta.level}}}
   else{run.phase=isOnline(run)?'contract':'shop';run.shop=genShop(run,meta);weatherOf(run,run.stage);grantPacks(run);if(storm){run.boonOffer=rollBoons(run);out.boons=true}}
+  out.points=isOnline(run)||run.mode!=='run'?0:skillPoints(meta)-p0; // skill points this clear earned (a milestone or a win)
   return out}
 
 export {
@@ -853,5 +912,6 @@ export {
   CEILING_RULES, ceilingRules, targetBoost, levelW, REDLINE, CLOUD9, RAM_V, HOT_V, ALT_STEP, altBonus, altMilestones, altReached,
   distBonus, distMilestones, distReached, landingShare, crashMult, flightCoins,
   BOONS, rollBoons, boonDesc, pickBoon, modSlots, rollStart, pickStart,
+  SKILL_BRANCHES, SKILL, CONTENT_SKILLS, skillPoints, skillSpent, skillLeft, canSkill, buySkill, resetSkills, migrateSkills, hasSkill,
   DAILY_COINS, dailyNumber, dailySeed, SIM_DT, isOnline, ONLINE_TIME, clearContract,
 };

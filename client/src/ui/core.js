@@ -4,7 +4,7 @@ import { drawParachute, drawPart, drawPilot } from '../art.js';
 import { audio } from '../audio.js';
 import { decalURL } from '../decals.js';
 import { cloudGet, cloudPut } from '../net.js';
-import { CELL_L, CONTRACTS, PARTS, RARE, WEATHER, dropRemovedMods, flightStats, modLevels, weatherOf } from '../sim.js';
+import { CELL_L, CONTENT_SKILLS, CONTRACTS, PARTS, RARE, WEATHER, dropRemovedMods, flightStats, migrateSkills, modLevels, weatherOf } from '../sim.js';
 
 /* ================= persistence ================= */
 export const KEY='rogueflight-1'; // storage keys keep the game's original id (RogueFlight) so saves survive the rename
@@ -21,7 +21,7 @@ export let save=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||'null');
 // Difficulty stopped at 10 until 0.15: a player who already won at 10 (the history keeps won runs with their level) gets 11
 export function liftCap(meta){if(meta.level===10&&(meta.history||[]).some(e=>e.k==='run'&&e.lv===10&&e.cleared>=CONTRACTS))meta.level=11}
 for(const k of ['run','daily','online'])dropRemovedMods(save[k]);
-liftCap(save.meta);
+liftCap(save.meta);migrateSkills(save.meta); // 0.21: unlocks become skills (sim.js)
 if(save.daily&&save.daily.phase==='done')save.daily=null;
 export function persist(){save.t=Date.now();store();cloudSoon()}
 export const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
@@ -39,7 +39,7 @@ export const cloudLabel=()=>({ok:'Saved to the cloud ✓',saving:'Saving…',off
 // take the cloud's save: it replaces this device's progress (rooms and the current flight stay as they are)
 export function adoptCloud(data,rev,t){
   save={...save,meta:{...META0,...(data.meta||{})},run:data.run||null,daily:data.daily||null,t:t||Date.now(),cloud:{rev}};
-  dropRemovedMods(save.run);dropRemovedMods(save.daily);liftCap(save.meta);
+  dropRemovedMods(save.run);dropRemovedMods(save.daily);liftCap(save.meta);migrateSkills(save.meta);
   if(ui.slot!=='online')ui.slot='run';store();
   hooks.refresh();
 }
@@ -110,7 +110,8 @@ export const ui={slot:'run',tab:'build',sel:null,pick:null,armAbandon:false,armS
 export const hooks={flying:()=>false,refresh:()=>{}};
 export const R=()=>save[ui.slot];
 // puzzles and rooms use the same shop pool for everyone (all unlocks), and never touch the player's records
-export const metaOf=r=>r&&r.mode&&r.mode!=='run'?{bestStage:CONTRACTS,level:0}:save.meta;
+// daily puzzles and rooms: the same fixed progress for everyone, all content and no buffs (skills, 0.21)
+export const metaOf=r=>r&&r.mode&&r.mode!=='run'?{bestStage:CONTRACTS,level:0,skills:{...CONTENT_SKILLS}}:save.meta;
 export const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export function runCode(r){if(!r)return '';
   return JSON.stringify({lvl:r.level,cleared:r.stage,boons:r.boons||{},endless:!!r.endless,coins:r.coins,mods:r.mods.map(id=>{const L=modLevels(r)[id];return L>1?id+':'+L:id}),tune:r.tune,inv:r.inv,

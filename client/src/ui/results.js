@@ -8,6 +8,7 @@ import {
 import { showDailyEnd } from './daily.js';
 import { setTab } from './hangar.js';
 import { endRun } from './title.js';
+import { runPoints } from './skills.js';
 import { TIPS, tipLeft, tipShown } from './tips.js';
 
 /* ================= results ================= */
@@ -26,7 +27,7 @@ export function showResults(out,S,f){
   let btn='',next='',result='';
   // one result line: sold out (with the bonus), or what is still needed; the gate cash rides along
   if(out.cleared){btn=out.won?'Continue':'Next contract';next=out.won?'won':'shop';
-    result=`<div id="tySold" class="soldout" hidden>Contract cleared! <small>+${out.reward+out.pay+(out.over||0)} coins${out.unused?`, ${plural(out.unused,'flight')} to spare`:''}</small></div>`+(out.unlocks&&out.unlocks.length?`<p class="hint">Unlocked: <strong>${out.unlocks.join(', ')}</strong></p>`:'');}
+    result=`<div id="tySold" class="soldout" hidden>Contract cleared! <small>+${out.reward+out.pay+(out.over||0)} coins${out.unused?`, ${plural(out.unused,'flight')} to spare`:''}</small></div>`+(out.points?`<p class="skgain"><i class="skstar">★</i>+${out.points} skill point${out.points>1?'s':''}</p>`:'');}
   else if(out.failed){btn='Run summary';next='over';result=`<p class="tres warn">No flights left, +${out.pay} coins</p>`}
   else if(out.dailyDone){btn='See results';next='daily';result=`<p class="tres">Puzzle complete, +${out.pay} coins</p>`}
   else{const left=FLIGHTS-out.flightNo;btn='Continue';next='hangar';result=`<p class="tres">${isFinite(q)?fmt(q-out.contractScore)+' to target, ':''}${plural(left,'flight')} left, +${out.pay} coins</p>`}
@@ -87,7 +88,7 @@ export function showVictory(){
     <h2>Run complete!</h2>
     <p class="note">All ${CONTRACTS} contracts cleared.</p>
     ${runStats(r)}
-    ${r.unlocks.length?`<p class="note">Unlocked: <b>${r.unlocks.join(', ')}</b></p>`:''}
+    ${runPoints(r)?`<p class="skgain"><i class="skstar">★</i>+${runPoints(r)} skill point${runPoints(r)>1?'s':''} this run</p>`:''}
     ${m.level>r.level?`<p class="note">Difficulty <b>${r.level+1}</b> unlocked</p>`:''}
     <button class="big win" type="button" id="endless">Endless mode</button>
     <button class="big alt" type="button" id="retire">Retire</button>`;
@@ -103,7 +104,7 @@ export function showRunOver(){
     <h2>${r.endless?'Endless run over':'Run over'}</h2>
     <p class="note">Contracts cleared: <b>${n}${r.endless?'':' / '+CONTRACTS}</b></p>
     ${runStats(r)}
-    ${r.unlocks.length?`<p class="note">Unlocked: <b>${r.unlocks.join(', ')}</b></p>`:''}
+    ${runPoints(r)?`<p class="skgain"><i class="skstar">★</i>+${runPoints(r)} skill point${runPoints(r)>1?'s':''} this run</p>`:''}
     <button class="big" type="button" id="again">New run</button>`;
   veil.hidden=false;sfx('sad');
   $('again').onclick=()=>{sheet.className='sheet';endRun()};

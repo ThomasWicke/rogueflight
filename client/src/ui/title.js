@@ -2,7 +2,7 @@
 import { drawPart } from '../art.js';
 import { townOf } from '../fiction.js';
 import { openGuide } from '../guide.js';
-import { CONTRACTS, UNLOCKS, ceilingRules, newRun, targetBoost } from '../sim.js';
+import { CONTRACTS, ceilingRules, newRun, skillLeft, targetBoost } from '../sim.js';
 import { CARD } from '../troupe.js';
 import {
   $, esc, fmt, homeURL, persist, plural, reduceMotion, reportRun, save, show, ui,
@@ -14,6 +14,7 @@ import { openLibrary } from './library.js';
 import { GEAR, PENCIL, addHistory, avatarURL, editName, showHistory, showSettings } from './profile.js';
 import { roomCard } from './rooms.js';
 import { tipDone, tipLeft } from './tips.js';
+import { showSkills, skillMini, skillsSpendable } from './skills.js';
 
 // meta.lastCleared: contracts the last main run cleared; at least 1 makes the next run's starting pick better (sim.js rollStart)
 export function endRun(){if(ui.slot!=='run'){leaveMode();return}reportRun(save.run,true);addHistory(save.run);save.meta.runs=(save.meta.runs||0)+1;save.meta.lastCleared=save.run.stage;save.run=null;persist();veil.hidden=true;ui.armAbandon=false;show('title');renderTitle()}
@@ -46,13 +47,14 @@ export function renderTitle(){
       <button class="icon" id="profSet" type="button" aria-label="Settings">${GEAR}</button></div>
     <div class="row" style="margin-top:14px"><span class="label">Stats</span>${(m.history||[]).length?'<button class="ghost hbtn" id="histBtn" type="button">History</button>':''}</div>
     <dl class="stats"><dt>Runs</dt><dd>${m.runs}</dd><dt>Wins</dt><dd>${m.wins}</dd><dt>Most contracts</dt><dd>${m.deepest||m.bestStage}</dd><dt>Best score</dt><dd>${fmt(m.bestFlight)}</dd>${m.level?`<dt>Highest Difficulty</dt><dd>${m.level}</dd>`:''}</dl>
-    <div class="row" style="margin-top:12px"><span class="label">Unlocks</span><span class="hint">contracts in one run</span></div>
-    <ul class="unl">${UNLOCKS.map(u=>{const d=m.bestStage>=u.at;return `<li class="${d?'done':''}"><i>${d?'\u2713':u.at}</i><span>${u.text}</span></li>`}).join('')}</ul></div>`;
+    <div class="row" style="margin-top:12px"><span class="label">Skills</span><button class="ghost skbtn${skillsSpendable()?' coach':''}" id="skBtn" type="button">Skill tree${skillLeft(m)?`<b class="skbadge"><i class="skstar">★</i>${skillLeft(m)}</b>`:''}</button></div>
+    ${skillMini(m)}</div>`;
   const legal=homeURL('/imprint-and-privacy-policy.html'); // .html so the dev server finds it too; Cloudflare Pages redirects it to the clean URL
   h+=`<p class="ver">v${__VERSION__}&emsp;<a href="${legal}#imprint" target="_blank" rel="noopener">Imprint</a>&emsp;<a href="${legal}#privacy" target="_blank" rel="noopener">Privacy</a></p></div>`;
   $('titleBody').innerHTML=h;
   startTitleScene();
   $('howto').onclick=openGuide;
+  $('skBtn').onclick=showSkills;
   $('libBtn').onclick=()=>openLibrary();
   bindModeCards();
   {const hb=$('histBtn');if(hb)hb.onclick=showHistory}

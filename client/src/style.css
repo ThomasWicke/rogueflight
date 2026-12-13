@@ -1048,4 +1048,61 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
   .sheet.joinsheet{max-width:384px}
   .soundsheet{max-width:456px}
   .drawer:not(.docked) .dr-panel{max-width:624px}
+/* skills (0.21): the home row and the skill tree sheet (ui/skills.js) */
+.skbtn{display:inline-flex;align-items:center;gap:7px}
+.skbadge{display:inline-flex;align-items:center;gap:2px;background:var(--red);color:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:0 7px;font-size:12px;line-height:16px}
+.skbadge .skstar{color:var(--paper)}
+.skstar{font-style:normal;color:var(--brass2)}
+.skmini{display:flex;gap:10px;margin-top:8px}
+.skmini span{display:flex;gap:3px}
+.skmini i{width:11px;height:11px;border-radius:2px;border:1.5px solid var(--ink);opacity:.3}
+.skmini i.on{background:var(--brass);opacity:1}
+.sheet.skillsheet{max-width:min(540px,100%)}
+.skillsheet .hhead{justify-content:flex-start}
+.skillsheet .hhead .big{margin-left:auto}
+.skpts{display:inline-flex;align-items:center;gap:4px;font-weight:900;font-size:15px}
+.skillsheet .textlink{margin:0 0 0 auto;padding:4px 6px}
+.skillsheet .textlink+.big{margin-left:4px}
+.skillsheet .textlink.armed{color:var(--red)}
+.skbody{display:grid;gap:14px}
+.sktree{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.skcol{display:flex;flex-direction:column;align-items:center;gap:14px}
+.skbr{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:-4px}
+.sknode{position:relative;width:56px;height:56px;padding:6px;border-radius:8px;border:2px solid var(--ink);background:var(--paper2);display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink);cursor:pointer}
+.sknode img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.skg{font-family:var(--display);font-weight:400;font-size:22px;line-height:1;color:var(--ink);display:inline-flex;align-items:center;gap:1px}
+.skg .cn{width:.65em;height:.65em}
+.skg.skcoin{flex-direction:column;gap:1px;font-size:15px}.skcoin .cn{width:18px;height:18px}
+/* the line up to the skill above: green once both are owned */
+.sknode+.sknode::before{content:"";position:absolute;left:50%;bottom:calc(100% + 2px);width:4px;height:12px;margin-left:-2px;background:var(--line);border-radius:2px}
+.sknode.owned+.sknode.owned::before{background:var(--good)}
+.skcost{position:absolute;right:-8px;bottom:-8px;min-width:22px;height:22px;padding:0 4px;border-radius:999px;background:var(--paper);border:2px solid var(--ink);font-style:normal;font-size:12px;font-weight:900;line-height:18px;text-align:center;color:var(--ink)}
+.sknode.ready .skcost{background:var(--brass)}
+.sknode.ready{animation:coach-ring 1.1s ease-in-out infinite}
+.sknode.owned{background:var(--brass)}
+.sknode.owned .skcost{background:var(--good);color:var(--paper)}
+.sknode.locked{opacity:.4;box-shadow:none}
+.sknode.locked img{filter:grayscale(1)}
+.sknode.sel{outline:3px solid var(--ink);outline-offset:3px}
+.sknode.just{animation:sk-stamp .4s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes sk-stamp{0%{transform:scale(1.3) rotate(-8deg)}100%{transform:none}}
+@media (prefers-reduced-motion: reduce){.sknode.ready,.sknode.just{animation:none}}
+.skinfo{display:grid;align-content:start;gap:4px;min-height:104px;background:var(--paper2);border:2px solid var(--ink);border-radius:8px;padding:10px 12px}
+.skname{font-family:var(--display);font-weight:400;font-size:20px;line-height:1.05}
+.skd{font-size:14.5px;line-height:1.35;font-weight:700}
+.skact{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-top:6px;min-height:36px}
+.skact .buy{display:inline-flex;align-items:center;gap:4px}
+.skact .buy .skstar{color:var(--ink)}
+.skown{font-weight:900;color:var(--good)}
+.skgain{display:flex;align-items:center;justify-content:center;gap:5px;font-weight:900;margin:2px 0 0}
+/* sideways: the tree on the left, what the chosen skill does on the right */
+@media (orientation:landscape) and (max-height:560px){
+  .sheet.skillsheet{max-width:min(720px,100%)}
+  .skbody{grid-template-columns:auto minmax(0,1fr);align-items:start}
+  .sktree{grid-template-columns:repeat(4,62px);gap:6px}
+  .sknode{width:46px;height:46px;padding:5px}
+  .skcol{gap:12px}
+  .skg{font-size:19px}
+  .skg.skcoin{font-size:13px}.skcoin .cn{width:14px;height:14px}
+  .skinfo{min-height:0}
 }
