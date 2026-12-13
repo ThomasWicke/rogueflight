@@ -332,7 +332,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 @keyframes pk-bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}
 @keyframes pk-sheen{0%{background-position:120% 0}60%,100%{background-position:-20% 0}}
 @media (prefers-reduced-motion: reduce){.pack,.pk-sheen,.pk-hint,.pk-rays i{animation:none}}
-.pk-sum{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 10px;max-width:460px;pointer-events:none}
+.pk-sum{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 10px;max-width:660px;pointer-events:none} /* all starting parts in one row where it fits: four, five with the Fifth pack skill (Thomas) */
 .pk-sum>div{width:100px;display:grid;justify-items:center;gap:2px;padding:12px 6px 10px;border-radius:6px;border:var(--ol) solid var(--ink);box-shadow:var(--shadow);background:var(--paper)}
 .pk-sum>div.gold{background:var(--brass)}
 .pk-sum img{width:64px;height:64px}
