@@ -83,7 +83,7 @@ export function runStats(r){return `<dl class="stats"><dt>Total score</dt><dd>${
 // end of a season: a won season is a sold-out poster with confetti; a lost one is the torn "tour cancelled" poster
 export function showVictory(){
   const r=R(),m=save.meta;
-  sheet.className='sheet endsheet win';
+  sheet.className='sheet endsheet win runwon';
   sheet.innerHTML=`<span class="label">${r.level?'Difficulty '+r.level:'Run'}</span>
     <h2>Run complete!</h2>
     <p class="note">All ${CONTRACTS} contracts cleared.</p>

@@ -245,9 +245,9 @@ const SKILL_BRANCHES=[
     {id:'packs2',cost:3,name:'Double packs',d:'Two parts packs after every contract'}]},
   {id:'start',name:'Start',nodes:[
     {id:'pick4',cost:1,name:'Four to pick',d:'The starting mod offers 4'},
-    {id:'pickU',cost:2,name:'Uncommon start',d:'One starting mod is Uncommon'},
+    {id:'pickU',cost:2,name:'Uncommon start',d:'One more starting mod is Uncommon'},
     {id:'pack5',cost:2,name:'Fifth pack',d:'One more pack in the starting parts'},
-    {id:'pickR',cost:4,name:'Rare start',d:'One starting mod is Rare'}]},
+    {id:'pickR',cost:4,name:'Rare start',d:'One starting mod is Rare, even a locked one'}]},
   {id:'shop',name:'Shop',nodes:[
     {id:'coins3',cost:1,name:'Pocket money',d:'Start every run with 3 more coins'},
     {id:'reroll1',cost:2,name:'Free reroll',d:'The first reroll in each town is free'},
@@ -270,6 +270,8 @@ function resetSkills(meta){meta.skills=Object.fromEntries(Object.entries(meta.sk
 function migrateSkills(meta){if(meta.skills)return false;const sk={},b=meta.bestStage||0;
   if(b>=4)sk.mods1=1;if(b>=6)sk.mods2=1;if(b>=8)sk.mods3=1;
   if(meta.runs||b)for(const id of ['nose','joint','banner'])sk[id]=2;
+  // a save whose points fall short (a win before Difficulty was recorded) keeps the mods as gifts, so it never starts in debt
+  for(const id of ['mods3','mods2','mods1'])if(sk[id]===1&&skillSpent({skills:sk})>skillPoints(meta))sk[id]=2;
   meta.skills=sk;return true}
 const hasSkill=(run,id)=>!!(run&&run.skills&&run.skills[id]);
 // a run keeps the skills it started with (copied in newRun), so a skill bought or reset mid-run changes the next run, mods
@@ -799,7 +801,8 @@ function newRun(level,meta,opts={}){
   const run={seed,rs:seed,mode:opts.mode||'run',level:level||0,stage:0,flight:0,score:0,total:0,best:0,bestDist:0,coins:START.coins,inv:{...START.inv},
     cells:[{...COCKPIT,type:'cockpit'}],mods:[],modLv:{},boons:{},boonOffer:null,tune:{},weather:{},shop:null,phase:'contract',log:[],endless:false,unlocks:[],packs:[]};
   // the skills this run plays with (a copy: buying more later does not change a run), and the points it started with
-  if(meta.skills){run.skills={...meta.skills};run.pts0=skillPoints(meta)}
+  // daily puzzles and rooms get the content skills whatever meta is passed: the same pools for everyone, no buffs
+  if(meta.skills){run.skills=run.mode==='run'?{...meta.skills}:{...CONTENT_SKILLS};run.pts0=skillPoints(meta)}
   if(hasSkill(run,'coins3'))run.coins+=3;
   if(run.mode==='daily')run.coins=DAILY_COINS;
   // the weather comes first, so it depends on the seed alone (players in a room share it whatever their shops do)
@@ -810,13 +813,15 @@ function newRun(level,meta,opts={}){
   return run}
 // the starting pick (0.15): a free mod at the start of a run, one of three. Three Commons, or two Commons and an
 // Uncommon when the last run cleared its first contract (meta.lastCleared; Slay the Spire's Neow does the same), so
-// abandoning a run to fish for a better start gains nothing. Never a Rare. Main runs only: in a ranked daily it would
-// depend on each player's last run.
-// skills (0.21): Four to pick offers 4, Uncommon start makes one Uncommon, Rare start one Rare
+// abandoning a run to fish for a better start gains nothing. No Rare without the Rare start skill. Main runs only: in a
+// ranked daily it would depend on each player's last run.
+// skills (0.21): Four to pick offers 4; Uncommon start makes one more Uncommon (on top of the one for clearing contract 1,
+// or it would do nothing for most players); Rare start makes one Rare, from every Rare mod: the unlocked Rares alone are
+// only Magpie until the Mods branch is bought, so it would offer the same mod every run
 function rollStart(run,meta){return seeded(run,()=>{const out=[],rs=Array(hasSkill(run,'pick4')?4:3).fill('C');
-  if((meta.lastCleared||0)>=1||hasSkill(run,'pickU'))rs[rs.length-1]='U';if(hasSkill(run,'pickR'))rs[0]='R';
+  const u=((meta.lastCleared||0)>=1?1:0)+(hasSkill(run,'pickU')?1:0);for(let i=0;i<u;i++)rs[rs.length-1-i]='U';if(hasSkill(run,'pickR'))rs[0]='R';
   for(const rr of rs){
-    const pool=Object.keys(MODS).filter(k=>MODS[k].r===rr&&modUnlocked(k,runUnlocks(run,meta))&&!out.includes(k));if(pool.length)out.push(pool[Math.floor(rnd()*pool.length)])}
+    const pool=Object.keys(MODS).filter(k=>MODS[k].r===rr&&(rr==='R'||modUnlocked(k,runUnlocks(run,meta)))&&!out.includes(k));if(pool.length)out.push(pool[Math.floor(rnd()*pool.length)])}
   return out})}
 function pickStart(run,i){const id=run.startOffer&&run.startOffer[i];if(!id)return false;
   run.mods.push(id);run.modLv={...(run.modLv||{}),[id]:1};note(run,'start',id);run.startOffer=null;return true}

@@ -40,10 +40,11 @@ export function showSkills(){
       <div class="skinfo"><b class="skname">${n.name}</b><span class="skd">${n.d}</span><div class="skact">${act}</div></div></div>`;
   veil.hidden=false;
   sheet.querySelectorAll('.sknode').forEach(b=>b.onclick=()=>{sel=b.dataset.id;armReset=0;sfx('tap');showSkills()});
-  const buy=$('skBuy');if(buy)buy.onclick=()=>{if(buySkill(m,sel)){sfx('stamp');buzz(15);persist();const was=n.id,col=SKILL_BRANCHES.find(b=>b.id===n.branch).nodes;
+  // handlers read save.meta when tapped: a cloud save arriving while the sheet is open replaces it
+  const buy=$('skBuy');if(buy)buy.onclick=()=>{if(buySkill(save.meta,sel)){sfx('stamp');buzz(15);persist();const was=n.id,col=SKILL_BRANCHES.find(b=>b.id===n.branch).nodes;
     sel=(col[col.findIndex(c=>c.id===was)+1]||{}).id||null;showSkills(); // then shows the next one down the same column
     const el=sheet.querySelector(`.sknode[data-id="${was}"]`);if(el)el.classList.add('just')}else sfx('error')};
   // a reset gives every point back; it takes a second tap so a stray one costs nothing
-  const rs=$('skReset');if(rs)rs.onclick=()=>{if(armReset>Date.now()){resetSkills(m);armReset=0;sel=null;persist();sfx('reroll')}else armReset=Date.now()+3000;showSkills()};
+  const rs=$('skReset');if(rs)rs.onclick=()=>{if(armReset>Date.now()){resetSkills(save.meta);armReset=0;sel=null;persist();sfx('reroll')}else armReset=Date.now()+3000;showSkills()};
   $('skDone').onclick=()=>{sheet.className='sheet';veil.hidden=true;sel=null;armReset=0;renderTitle()};
 }

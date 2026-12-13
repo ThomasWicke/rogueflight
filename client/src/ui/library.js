@@ -13,7 +13,8 @@ export const lib=$('library');let libTag='All';
 export function descAll(id){const M=MODS[id],j=a=>a.map(x=>String(Math.round(x*100)/100)).join(' / ');
   return M.d.replace('{v%}',M.v?M.v.map(x=>Math.round(x*100)).join(' / ')+'%':'').replace('{v}',M.v?j(M.v):'').replace('{w}',M.w?j(M.w):'')}
 export function renderLibrary(focus){
-  const r=save[ui.slot],lv=r?modLevels(r):{},meta=r?metaOf(r):save.meta;
+  // a run judges locks by the skills it started with (sim.js runUnlocks), like its shop
+  const r=save[ui.slot],lv=r?modLevels(r):{},meta=r?(r.skills?{skills:r.skills}:metaOf(r)):save.meta;
   const tags=['All',...new Set(Object.values(MODS).map(M=>M.tag))];
   const ids=Object.keys(MODS).filter(id=>libTag==='All'||MODS[id].tag===libTag);
   $('libBody').innerHTML=`<div class="libtags seg">${tags.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===libTag}">${t}</button>`).join('')}</div>
@@ -22,7 +23,7 @@ export function renderLibrary(focus){
     <div class="libmods">${ids.map(id=>{const M=MODS[id],L=lv[id],locked=!modUnlocked(id,meta);
       return `<div class="libmod ${M.r}${id===focus?' focus':''}" id="lib-${id}"><img class="decal" alt="" src="${DECAL?DECAL(id,96,L||1):ICON.wing}">
         <div><span class="rar r-${M.r}">${RARITY[M.r].name}, ${M.tag}${L?`, <b class="own">yours at Lv ${L}</b>`:''}</span><h3>${M.name}</h3>
-        <p class="eff">${tint(descAll(id))}</p><p class="how">${M.how}</p>${locked?`<p class="lock">Needs the skill ${SKILL[modSkill(id)].name}</p>`:''}</div></div>`}).join('')}</div>`;
+        <p class="eff">${tint(descAll(id))}</p><p class="how">${M.how}</p>${locked?`<p class="lock">${(save.meta.skills||{})[modSkill(id)]?'From your next run':`Needs the skill ${SKILL[modSkill(id)].name}`}</p>`:''}</div></div>`}).join('')}</div>`;
   const box=$('libBody');box.scrollTop=0;requestAnimationFrame(moreCue);if(focus){const el=$('lib-'+focus);if(el)requestAnimationFrame(()=>{box.scrollTop=el.offsetTop-box.offsetTop-box.clientHeight/2+el.offsetHeight/2})}
 }
 export function openLibrary(focus){

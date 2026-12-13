@@ -7,7 +7,7 @@ import {
   isStorm, grantPacks, flightStats, MODMAX, pickBoon, rollBoons, modSlots, dailySeed, clearContract, ONLINE_TIME, SIM_DT,
   craftCounts, flightCtx, dropRemovedMods, MODS, trickVal, coinAt, coinSalt, COINR, PART_R, distBonus, distMilestones, altBonus, flightCoins, landingShare,
   kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage, stagesOf, waitingEngines, stageFuel, rareWeights, RARE_W,
-  SKILL, CONTENT_SKILLS, skillPoints, skillLeft, canSkill, buySkill, resetSkills, migrateSkills, rollStart, rerollCost, rerollShop as rerollShop2, modUnlocked, MODS as MODS2, clearContract as clearContract2,
+  SKILL, CONTENT_SKILLS, skillPoints, skillSpent, skillLeft, canSkill, buySkill, resetSkills, migrateSkills, rollStart, rerollCost, rerollShop as rerollShop2, modUnlocked, MODS as MODS2, clearContract as clearContract2,
 } from '../client/src/sim.js';
 import { makePilot } from '../client/src/pilot.js';
 import { botFlight, planBot, BUILDS, cellsOf } from '../client/src/bots.js';
@@ -769,6 +769,11 @@ test('skills: points come from progress already in the save, and an old save tur
   migrateSkills(fresh);
   assert.deepEqual(fresh.skills, {}, 'a brand-new player starts with nothing');
   assert.equal(migrateSkills(fresh), false, 'only once');
+  // a win without a recorded Difficulty: 4 points for 6 points of mods; the shortfall becomes gifts, never a debt
+  const short = { bestStage: 8, wins: 1, level: 0, runs: 4 };
+  migrateSkills(short);
+  assert.ok(short.skills.mods1 && short.skills.mods2 && short.skills.mods3, 'keeps every mod it had');
+  assert.ok(skillSpent(short) <= skillPoints(short), 'spent ' + skillSpent(short) + ' of ' + skillPoints(short));
 });
 
 test('skills: bought top down with points, a reset gives the points back and keeps gifts', () => {
@@ -820,6 +825,14 @@ test('skills: every buff does what it says, only in a main run', () => {
   assert.equal(full.startOffer.length, 4, 'Four to pick');
   const r = (id) => MODS2[id].r;
   assert.ok(full.startOffer.some((id) => r(id) === 'U') && full.startOffer.some((id) => r(id) === 'R'), 'Uncommon and Rare start: ' + full.startOffer.map(r));
+  // Uncommon start adds to the Uncommon a cleared first contract gives, or it would do nothing for most players
+  const uOf = (sk) => newRun(0, { bestStage: 8, lastCleared: 1, skills: sk }, { seed: 5 }).startOffer.filter((id) => r(id) === 'U').length;
+  assert.equal(uOf({ ...CONTENT_SKILLS, pick4: 1 }), 1);
+  assert.equal(uOf({ ...CONTENT_SKILLS, pick4: 1, pickU: 1 }), 2, 'one more');
+  // Rare start draws from every Rare, not only the unlocked ones (only Magpie without the Mods branch)
+  const rares = new Set();
+  for (let i = 0; i < 40; i++) rares.add(newRun(0, { bestStage: 0, skills: { pick4: 1, pickU: 1, pack5: 1, pickR: 1 } }, { seed: 50 + i }).startOffer.find((id) => r(id) === 'R'));
+  assert.ok(rares.size > 3, [...rares].join(', '));
   assert.equal(base.startOffer.length, 3);
   assert.equal(full.packs.length, base.packs.length + 1, 'Fifth pack');
   assert.equal(full.shop.mods.length, 4, 'Wide shop');
@@ -833,7 +846,10 @@ test('skills: every buff does what it says, only in a main run', () => {
   const often = (sk) => { let n = 0; for (let i = 0; i < 600; i++) { const run = newRun(0, { bestStage: 8, skills: sk }, { seed: 900 + i }); if (run.shop.pack) n++; } return n; };
   const a = often({ ...CONTENT_SKILLS }), b = often({ ...CONTENT_SKILLS, rare2: 1 });
   assert.ok(b > a * 1.6 && b < a * 2.4, a + ' then ' + b);
-  // daily puzzles: no buffs, whatever the player owns (the fixed meta has content only)
-  const d = newRun(0, { bestStage: 8, skills: { ...CONTENT_SKILLS } }, { seed: 5, mode: 'daily' });
+  // daily puzzles: no buffs, whatever the player owns (newRun gives every non-main run the content skills)
+  const d = newRun(0, { bestStage: 8, skills: all }, { seed: 5, mode: 'daily' }), d0 = newRun(0, { bestStage: 8, skills: { ...CONTENT_SKILLS } }, { seed: 5, mode: 'daily' });
   assert.equal(d.coins, 100);
+  assert.deepEqual(d.skills, CONTENT_SKILLS);
+  assert.equal(d.packs.length, d0.packs.length, 'no Fifth pack');
+  assert.equal(d.shop.mods.length, 3, 'no Wide shop');
 });
