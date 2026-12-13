@@ -224,8 +224,8 @@ export function showRound(keep){
     if(ROOM.phase==='over'){btn='Run summary';next='over'}
   }else{
     const iOut=outIds.includes(clientId()),iHit=hitIds.includes(clientId()),win=ROOM.phase==='over'&&ROOM.over&&ROOM.over.winner===clientId();
-    const left=(me()||{}).lives,coins=r.lastClear?` · +${r.lastClear.reward} coins`:'';
-    verdict=win?'<div class="soldout">You win!</div>':iOut?'<p class="tres warn">You are out</p>':r.out?'':iHit?`<p class="tres warn">Lost a life${left!=null?` · ${left} left`:''}${coins}</p>`:`<p class="tres">You made the cut${coins}</p>`;
+    const left=(me()||{}).lives,coins=r.lastClear?`, +${r.lastClear.reward} coins`:'';
+    verdict=win?'<div class="soldout">You win!</div>':iOut?'<p class="tres warn">You are out</p>':r.out?'':iHit?`<p class="tres warn">Lost a life${left!=null?`, ${left} left`:''}${coins}</p>`:`<p class="tres">You made the cut${coins}</p>`;
     if(ROOM.phase==='over'){btn='Final results';next='over'}else if(r.out){btn='Keep watching'}
   }
   sheet.className='sheet roundsheet';

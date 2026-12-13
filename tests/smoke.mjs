@@ -52,6 +52,13 @@ async function place(page, type, c, r) {
   await page.click(`#grid .cell[data-c="${c}"][data-r="${r}"]`);
   return true;
 }
+// press on one element and release on another, in small steps (the grid starts a drag after 8 px)
+async function dragTo(page, from, to) {
+  const a = await page.locator(from).boundingBox(), b = await page.locator(to).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(450); // the drag's click guard
+}
 // between contracts the button says START CONTRACT n (opens the contract), then LAUNCH!
 async function launch(page) {
   if (/START CONTRACT/.test(await page.textContent('#launch'))) await page.click('#launch');
@@ -80,6 +87,18 @@ async function portrait(browser, url) {
   const after = await page.locator('#grid .cell.on').count();
   if (after <= before) fail(`placing parts did nothing (${before} -> ${after} parts)`);
   step(`build (${after} parts)`);
+  // 0.20 building: drag a tray part onto the grid, drag it to another square, drag it off the grid to put it back
+  const count = () => page.locator('#grid .cell.on').count();
+  if (await page.locator('#pal button[data-t="tank"] small:not(.none)').count()) {
+    await dragTo(page, '#pal button[data-t="tank"]', '#grid .cell[data-c="2"][data-r="3"]');
+    if (!(await page.locator('#grid .cell[data-c="2"][data-r="3"].on').count())) fail('dragging a tray part onto the grid did nothing');
+    await dragTo(page, '#grid .cell[data-c="2"][data-r="3"]', '#grid .cell[data-c="1"][data-r="3"]');
+    if (!(await page.locator('#grid .cell[data-c="1"][data-r="3"].on').count())) fail('dragging a placed part did not move it');
+    const n = await count();
+    await dragTo(page, '#grid .cell[data-c="1"][data-r="3"]', '#tShop');
+    if ((await count()) !== n - 1) fail('dragging a part off the grid did not remove it');
+    step('drag to place, move and remove');
+  }
 
   await page.click('#tShop');
   await page.locator('#dealer.open').waitFor();

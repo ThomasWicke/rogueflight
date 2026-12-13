@@ -61,7 +61,7 @@ export function renderTitle(){
     $('aband').onclick=()=>{if(!ui.armAbandon){ui.armAbandon=true;renderTitle();return}endRun()};
   }else{
     const lv=$('lvl');if(lv)lv.onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pickLevel=Math.max(0,Math.min(m.level||0,pickLevel+ +b.dataset.d));renderTitle()}};
-    $('start').onclick=()=>{ui.slot='run';save.run=newRun(pickLevel,save.meta);persist();ui.tab='build';ui.sel='wing';openHangar()};
+    $('start').onclick=()=>{ui.slot='run';save.run=newRun(pickLevel,save.meta);persist();ui.tab='build';ui.sel=null;ui.pick=null;openHangar()};
   }
 }
 

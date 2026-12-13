@@ -9,7 +9,7 @@ import {
 } from '../sim.js';
 import { drawGrain, drawWorld } from '../world.js';
 import {
-  $, ART, R, buzz, clientId, curStats, curWx, fmt, fmtD, fmtV, metaOf, num,
+  $, ART, R, buzz, cb, clientId, cm, curStats, curWx, fmt, fmtD, fmtV, metaOf, num,
   persist, reduceMotion, reportRun, save, setAppH, sfx, show, themeTint, wxIcon,
 } from './core.js';
 import { completeDaily } from './daily.js';
@@ -54,20 +54,25 @@ export function dropMarks(){const bar=$('fFuelBox'),stage=$('fStage');bar.queryS
   if(!F.K.fuelMax)return;const fs=stageFuel(F.K.cells,F.st);
   for(const f of fs){const b=document.createElement('b');b.className='fdrop';b.style.left=(100*f/F.K.fuelMax).toFixed(1)+'%';bar.appendChild(b)}
   if(fs.length){stage.hidden=false;stage.style.left=(100*fs[0]/F.K.fuelMax).toFixed(1)+'%'}}
-export const DROP_HTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7M15 5h5M12 10v10M7 15l5 5 5-5"/></svg>DROP<kbd class="kcap" aria-hidden="true">Space</kbd>';
+export const DROP_HTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7M15 5h5M12 10v10M7 15l5 5 5-5"/></svg>DROP<kbd class="kcap" aria-hidden="true">E</kbd>';
+// two action buttons (0.20): bPop pops the balloons or kicks (Space), bDrop drops a stage (E). Until then one button did
+// all three in turn, so a player with a balloon and a Breakaway popped the balloon when she meant to drop the stage.
 export function act(){if(!F)return;if(F.K.counts.balloon&&!F.S.burst){F.S.burst=true;F.S.events.push('burst')}
-  else if(F.K.counts.joint&&!F.S.done){if(F.pre<=0)F.dropReq=true}else if(F.pre<=0)kick(F.S,F.st)}
-export function syncAct(){const b=$('bPop'),pop=F.K.counts.balloon&&!F.S.burst,m=pop?'pop':F.K.counts.joint&&!F.S.done?'drop':F.st.kick&&!F.S.kicked&&!F.S.done?'kick':'';
-  if(m===b.dataset.m)return;b.dataset.m=m;b.style.visibility=m?'visible':'hidden';if(m){b.innerHTML=m==='pop'?POP_HTML:m==='drop'?DROP_HTML:KICK_HTML;b.setAttribute('aria-label',m==='pop'?'Pop balloons':m==='drop'?'Drop a stage':'Kick')}}
-hold('bPop',act,()=>{});
+  else if(F.pre<=0&&F.st.kick&&!F.S.kicked)kick(F.S,F.st)}
+export function drop(){if(F&&F.K.counts.joint&&!F.S.done&&F.pre<=0)F.dropReq=true}
+export function syncAct(){const b=$('bPop'),pop=F.K.counts.balloon&&!F.S.burst,m=pop?'pop':F.st.kick&&!F.S.kicked&&!F.S.done?'kick':'';
+  const d=$('bDrop'),dm=F.K.counts.joint&&!F.S.done?'drop':'';if(dm!==d.dataset.m){d.dataset.m=dm;d.style.display=dm?'':'none'}
+  if(m===b.dataset.m)return;b.dataset.m=m;b.style.visibility=m?'visible':'hidden';if(m){b.innerHTML=m==='pop'?POP_HTML:KICK_HTML;b.setAttribute('aria-label',m==='pop'?'Pop balloons':'Kick')}}
+$('bDrop').innerHTML=DROP_HTML;hold('bPop',act,()=>{});hold('bDrop',drop,()=>{});
 export const keys={};
-// keyboard (desktop, itch): arrows or W/S pitch, left/right or A/D throttle, Space pops balloons (or drops a stage, or kicks), F fast-forward.
+// keyboard (desktop, itch): arrows or W/S pitch, left/right or A/D throttle, Space pops balloons (or kicks), E drops a stage, F fast-forward.
 // The throttle slider handles its own arrows while it has focus, so those are skipped here.
 window.addEventListener('keydown',e=>{if(!F||e.metaKey||e.ctrlKey||e.altKey)return;keys[e.key]=1;sync(e);if(e.repeat&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
   const k=e.key.length===1?e.key.toLowerCase():e.key,onThr=document.activeElement===$('thr');
   if(!onThr&&(k==='ArrowRight'||k==='d')){setThr(ctl.throttle+.1);e.preventDefault()}
   else if(!onThr&&(k==='ArrowLeft'||k==='a')){setThr(ctl.throttle-.1);e.preventDefault()}
   else if(k===' '&&$('bPop').style.visibility!=='hidden')act()
+  else if(k==='e')drop()
   else if(k==='f'&&!F.online)$('bFF').click()});
 window.addEventListener('keyup',e=>{keys[e.key]=0;sync(e)});
 export function sync(e){if(!F)return;const up=keys.ArrowUp||keys.w||keys.W,dn=keys.ArrowDown||keys.s||keys.S;ctl.pitch=up?1:dn?-1:0;if(e&&[' ','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault()}
@@ -79,7 +84,7 @@ export function startFlight(o={}){
     ctx:flightCtx(r),quota:r.mode==='daily'||o.online?null:quotaFor(r.stage,r.level),already:r.score,bestDist:r.bestDist||0};
   $('flight').classList.remove('watching');$('fSpec').hidden=true;
   ctl.pitch=0;ctl.boost=false;
-  show('flight');setThr(1);$('thr').style.visibility=K.parts.some(p=>p.type==='rocket'||p.type==='prop')?'visible':'hidden';$('bPop').dataset.m='-';syncAct();$('fMark').hidden=!F.ctx.lv.frugal;dropMarks(); // the throttle shows for an engine a DROP will start, too
+  show('flight');setThr(1);$('thr').style.visibility=K.parts.some(p=>p.type==='rocket'||p.type==='prop')?'visible':'hidden';$('bPop').dataset.m='-';$('bDrop').dataset.m='-';save.meta.ff=false;syncAct();$('fMark').hidden=!F.ctx.lv.frugal;dropMarks(); // the throttle shows for an engine a DROP will start, too
   $('toast').innerHTML='';$('toast').style.opacity=0;syncFF();
   const fw=$('fWx');fw.hidden=!w;if(w)fw.innerHTML=wxIcon(w)+'Storm · '+WEATHER[w].name;
   resize();F.cam.sc=vh/40;
@@ -98,7 +103,7 @@ export function frame(now){
   const dt=clamp((now-last)/1000,0,.05);last=now; // a frame stamped before startFlight's clock reading would run time backwards
   const {S,st}=F, lv=F.ctx.lv, has=k=>!!lv[k], mv=(k,key)=>modVal(lv,k,key);
   // what the n-th repeat of a trick adds, after the diminishing returns in scoreFlight
-  const nth=(n,per)=>`+${num((repeats(n)-repeats(n-1))*per)} mult`;
+  const nth=(n,per)=>cm(`+${num((repeats(n)-repeats(n-1))*per)}×`);
   // the wind-up: the plane sits pulled back on the ramp, then the catapult fires
   if(F.pre>0){F.pre-=dt;if(F.pre<=0){F.stretch=1;F.cheer=1;sfx('launch');sfx('cheer',{intensity:.7});buzz(30);if(F.online){elT.style.opacity=0}}
     else if(F.online&&F.pre0>1.2){const c=Math.ceil(F.pre);if(c!==F.cd){F.cd=c;elT.innerHTML=c;elT.style.opacity=1;sfx('tap')}}
@@ -128,7 +133,7 @@ export function frame(now){
         F.K=popBalloons(S,F.K,st)}}
     if(F.online){stepBots(n);sendPos(dt)}
     for(const e of S.events){
-      if(e==='coin'){F.coinStreak=(F.coinT>0?(F.coinStreak||0)+1:0);F.coinT=1.2;sfx('coin',{pitch:Math.pow(2,Math.min(12,F.coinStreak)/12)});F.coinFlash=1;for(let j=0;j<8;j++){const a=j/8*6.283;F.parts.push({x:S.x,y:S.y,vx:Math.cos(a)*7+S.vx*.6,vy:Math.sin(a)*7+S.vy*.6,life:.7,r:.22,k:'gold'})}}
+      if(e==='coin'){if(!F.coinTold&&(save.meta.coinTips||0)<5){F.coinTold=1;save.meta.coinTips=(save.meta.coinTips||0)+1;toast('Coin',`+1 coin, ${cm('+'+num(trickVal(F.ctx,'coin'))+'×')}`)}F.coinStreak=(F.coinT>0?(F.coinStreak||0)+1:0);F.coinT=1.2;sfx('coin',{pitch:Math.pow(2,Math.min(12,F.coinStreak)/12)});F.coinFlash=1;for(let j=0;j<8;j++){const a=j/8*6.283;F.parts.push({x:S.x,y:S.y,vx:Math.cos(a)*7+S.vx*.6,vy:Math.sin(a)*7+S.vy*.6,life:.7,r:.22,k:'gold'})}}
       else if(e==='bounce')dust(S.x,S.y-1,8);
       else if(e==='loop')F.loopT=performance.now()/1000,F.cheer=1,sfx('loop'),sfx('cheer',{intensity:.5}),toast('Loop',nth(S.loops,trickVal(F.ctx,'loop')));
       else if(e==='pass')F.cheer=1,sfx('pass'),toast('Low pass',nth(S.passes,trickVal(F.ctx,'pass')));
@@ -136,11 +141,12 @@ export function frame(now){
       else if(e==='burst')sfx('pop'),toast('Balloons burst','');
       else if(e==='drop'){sfx('tap');buzz(20);toast(F.lit||'Stage dropped',F.lit?'Stage dropped':'');if(F.lit){sfx('launch');F.lit=null}for(let j=0;j<8;j++)F.parts.push({x:S.x,y:S.y,vx:S.vx*.6+(Math.random()-.5)*6,vy:S.vy*.6+(Math.random()-.5)*6,life:.6,r:.25,k:'smoke'})}
       else if(e==='kick'){F.cheer=.6;sfx('launch');buzz(20);toast('Kick','');for(let j=0;j<10;j++)F.parts.push({x:S.x,y:S.y,vx:-S.vx*.2+(Math.random()-.5)*8,vy:-S.vy*.2+(Math.random()-.5)*8,life:.7,r:.3,k:'smoke'})}
-      else if(e==='Redline'){F.boom=0;F.cheer=1;sfx('redline');sfx('cheer',{intensity:.9});buzz(40);toast('Redline',has('sonic')?`×${num(mv('sonic'))} score`:'+1 mult')}
-      else if(e==='Cloud nine')F.cheer=1,sfx('cheer',{intensity:.9}),toast('Cloud nine',has('escape')?`×${num(mv('escape'))} score`:'+2 mult');
+      else if(e==='Redline'){F.boom=0;F.cheer=1;sfx('redline');sfx('cheer',{intensity:.9});buzz(40);toast('Redline',has('sonic')?cm(`×${num(mv('sonic'))}`)+' score':cm('+1×'))}
+      else if(e==='Cloud nine')F.cheer=1,sfx('cheer',{intensity:.9}),toast('Cloud nine',has('escape')?cm(`×${num(mv('escape'))}`)+' score':cm('+2×'));
       else if(e==='Downdraft!')toast('Downdraft','The storm pushes you down');
-      else if(e==='altitude'){const y=altReached(S.y);F.cheer=.7;sfx('pass');toast(`${y} m`,`+${fmt(altBonus(S.y))} landing bonus`)}
-      else if(e==='distance'){F.cheer=.7;sfx('pass');toast(fmtD(distReached(S.maxX)),`+${fmt(distBonus(S.maxX))} landing bonus`)}
+      else if(e==='thin'){sfx('stall');buzz([30,40,30]);toast('Thin air',`Propellers at ${S.thinPct}%`)}
+      else if(e==='altitude'){const y=altReached(S.y);F.cheer=.7;sfx('pass');toast(`${y} m`,cb(`+${fmt(altBonus(S.y))}`)+' landing bonus')}
+      else if(e==='distance'){F.cheer=.7;sfx('pass');toast(fmtD(distReached(S.maxX)),cb(`+${fmt(distBonus(S.maxX))}`)+' landing bonus')}
       else if(e==='touchgo'){if(has('touchgo'))F.cheer=.8,sfx('pass'),toast('Touch and go',nth(S.touchgos,mv('touchgo')))}
       else if(e==='combo'){if(has('showboat'))F.cheer=1,sfx('cheer',{intensity:.5}),toast('Combo',nth(S.combos,mv('showboat')))}
       else toast(e,'');
@@ -153,8 +159,8 @@ export function frame(now){
     emit(dt);
   }else if(!F.ended){
     F.ended=true;audio.stopEngine();F.endT=now;F.toasts.length=0;F.toastT=0;
-    if(S.crashed){breakApart();sfx('crash');sfx('ooh');buzz([60,40,80]);toast('Crashed',has('crashtest')?`+${num(crashMult(lv,S.impactV))} mult · landing bonus kept`:'');dust(S.x,S.y,30,true)}
-    else if(S.landed)sfx('touchdown'),sfx('cheer',{intensity:.6}),buzz(25),toast('Touchdown',(has('greaser')?`×${num(mv('greaser'))} score`:'+0.5 mult')+(F.ctx.boons&&F.ctx.boons.land?` · +${num(.25*F.ctx.boons.land)} mult`:''));
+    if(S.crashed){breakApart();sfx('crash');sfx('ooh');buzz([60,40,80]);toast('Crashed',has('crashtest')?cm(`+${num(crashMult(lv,S.impactV))}×`)+', landing bonus kept':'');dust(S.x,S.y,30,true)}
+    else if(S.landed)sfx('touchdown'),sfx('cheer',{intensity:.6}),buzz(25),toast('Touchdown',(has('greaser')?cm(`×${num(mv('greaser'))}`)+' score':cm('+0.5×'))+(F.ctx.boons&&F.ctx.boons.land?', '+cm(`+${num(.25*F.ctx.boons.land)}×`):''));
   }
   updParts(dt);draw(now);hud(dt);
   if(F.ended&&now-F.endT>(S.crashed?2600:1300)){if(F.online){if(!F.settled)finishOnline()}else{finish();return}}

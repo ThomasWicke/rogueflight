@@ -3,7 +3,7 @@ import { drawPart } from '../art.js';
 import { decalURL } from '../decals.js';
 import { townOf } from '../fiction.js';
 import { BOONS, boonDesc, openPack, partName, pickBoon, pickStart, rarePart } from '../sim.js';
-import { $, ICON, R, buzz, persist, reduceMotion, sfx, sheet, ui, veil } from './core.js';
+import { $, ICON, R, buzz, persist, reduceMotion, sfx, sheet, tint, ui, veil } from './core.js';
 import { renderHangar, setTab } from './hangar.js';
 import { openLibrary } from './library.js';
 import { modCard } from './shop.js';
@@ -27,7 +27,7 @@ export const BOON_ICON={slot:'+',coins:'¢',upgrade:'↑',drag:'≋',grav:'↥',
 export function showBoons(){
   const r=R();if(!r||!r.boonOffer)return;
   sheet.innerHTML=`<span class="label">Storm cleared</span><h2>Storm reward</h2>
-    <div class="boons">${r.boonOffer.map((o,i)=>`<button class="boon" type="button" data-i="${i}" style="--i:${i}"><span class="bow" aria-hidden="true"></span><span class="bi" aria-hidden="true">${o.mod?`<img alt="" src="${decalURL(o.mod,64)}">`:BOON_ICON[o.id]||'★'}</span><b>${BOONS[o.id].name}</b><small>${boonDesc(o)}</small></button>`).join('')}</div>`;
+    <div class="boons">${r.boonOffer.map((o,i)=>`<button class="boon" type="button" data-i="${i}" style="--i:${i}"><span class="bow" aria-hidden="true"></span><span class="bi" aria-hidden="true">${o.mod?`<img alt="" src="${decalURL(o.mod,64)}">`:BOON_ICON[o.id]||'★'}</span><b>${BOONS[o.id].name}</b><small>${tint(boonDesc(o))}</small></button>`).join('')}</div>`;
   veil.hidden=false;
   sheet.querySelectorAll('.boon').forEach(b=>b.onclick=()=>{
     if(!pickBoon(r,+b.dataset.i))return;persist();sfx('gift');buzz(20);

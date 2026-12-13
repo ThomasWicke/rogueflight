@@ -5,7 +5,7 @@ import {
   ceilingRules, newRun, stats, weatherFx, makeCraft, newFlight, step, popBalloons, summaryOf, scoreFlight, settleFlight,
   quotaFor, openPack, PACKS, FIRST_PACKS, rollTunes, thermalSeg, G0, repeats, rerollShop, applyPurchase, offerPrice, rollMods,
   isStorm, grantPacks, flightStats, MODMAX, pickBoon, rollBoons, modSlots, dailySeed, clearContract, ONLINE_TIME, SIM_DT,
-  craftCounts, flightCtx, dropRemovedMods, MODS, trickVal, coinAt, coinSalt, distBonus, distMilestones, altBonus, flightCoins, landingShare,
+  craftCounts, flightCtx, dropRemovedMods, MODS, trickVal, coinAt, coinSalt, COINR, PART_R, distBonus, distMilestones, altBonus, flightCoins, landingShare,
   kick, speedSteps, groundY, pickStart, dropStage, bannerCoins, rollPacks, genShop, linkage, stagesOf, waitingEngines, stageFuel, rareWeights, RARE_W,
 } from '../client/src/sim.js';
 import { makePilot } from '../client/src/pilot.js';
@@ -729,4 +729,25 @@ test('build grid arrows: the thrust and balloon centres are weighted as the flig
   near(K.com.y - K.propLine, (1.4 * 1.5 + 3.5) / 2.4, 'prop thrust centre, closer to the brass one');
   near(K.com.x + K.balLine, (1.6 * 2.5 + 3.5) / 2.6, 'balloon lift centre, closer to the Zeppelin Cell');
   assert.equal(K.rocketLine, null); assert.equal(makeCraft([{ type: 'cockpit', c: 2, r: 2 }], st).balLine, null);
+});
+
+test('coins: any part collects a coin it touches, not only the centre of mass (0.20)', () => {
+  const st = stats({}, {}, weatherFx(null, 0));
+  // a long L: cockpit top right, frames along the top and down the left side, a tank at the bottom left
+  const cells = [{ type: 'cockpit', c: 6, r: 0 }, ...[5, 4, 3, 2, 1, 0].map((c) => ({ type: 'frame', c, r: 0 })),
+    ...[1, 2, 3].map((r) => ({ type: 'frame', c: 0, r })), { type: 'tank', c: 0, r: 4 }];
+  const K = makeCraft(cells, st), tank = K.parts.find((p) => p.type === 'tank');
+  assert.ok(Math.hypot(tank.lx, tank.ly) > COINR + 0.5, 'the tank sits well outside the centre\'s pickup circle');
+  let k = 1, cn; while (!(cn = coinAt(k, 0))) k++;
+  const fly = (dx) => { const S = newFlight(K, st); S.th = 0; S.w = 0; S.vx = 40; S.vy = 0; S.x = cn.x - tank.lx - 0.4; S.y = cn.y - tank.ly + dx; S.t = 1;
+    step(S, K, st, 1 / 60, { throttle: 0, pitch: 0, boost: false }); return S.coins; };
+  assert.equal(fly(0), 1, 'the tank flies through the coin');
+  assert.equal(fly(PART_R + 0.6), 0, 'a coin more than PART_R off every part and far from the centre is missed');
+});
+
+test('thin air: a propeller plane gets one alert once its props run in air below 60% (0.20)', () => {
+  const events = (wx) => { const st = stats({}, [], weatherFx(wx, 3)), K = makeCraft(layout('c22 f32 p42 w21 t23'), st), S = newFlight(K, st), seen = [];
+    let n = 0; while (!S.done && n < 240 * 20) { step(S, K, st, 1 / 240, { pitch: 0, throttle: 1 }); seen.push(...S.events); S.events.length = 0; n++; } return seen.filter((e) => e === 'thin').length; };
+  assert.equal(events('thin'), 1, 'the Thin Air storm: once, not every step');
+  assert.equal(events(null), 0, 'low flight in normal air: no alert');
 });

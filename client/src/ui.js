@@ -1,7 +1,7 @@
 // Wingnut Circus UI entry: loads every screen module in ./ui/, connects core's hooks, wires the sound button, boots.
 // core.js loads first and imports no other ui module; every other module only defines functions and binds its own
 // buttons at load time, so the screens can import each other freely (see "UI modules" in CLAUDE.md).
-import { $, KEY, MOVED, OLD_HOSTS, R, cloudStart, hooks, sfx, show } from './ui/core.js';
+import { $, KEY, MOVED, OLD_HOSTS, R, cloudStart, hooks, sfx, sheet, show, veil } from './ui/core.js';
 import { audio } from './audio.js';
 import { F, ctl, frame } from './ui/flight.js';
 import { renderHangar } from './ui/hangar.js';
@@ -22,9 +22,21 @@ hooks.refresh=()=>{if(!$('title').hidden)renderTitle();else if(!$('hangar').hidd
 const unlockAudio=()=>audio.unlock();
 document.addEventListener('pointerup',unlockAudio,{capture:true});document.addEventListener('click',unlockAudio,{capture:true});
 // a woody tap for plain buttons; buttons with their own sound (buy, launch, gifts) skip it
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.matches('.buy,#launch,.boon,.pack,#bUp,#bDown,#bPop'))return;sfx('tap')},{capture:true});
-function syncSound(){const b=$('hSound');b.classList.toggle('off',audio.muted);b.setAttribute('aria-label',audio.muted?'Sound off':'Sound on');b.setAttribute('aria-pressed',String(!audio.muted))}
-$('hSound').onclick=()=>{audio.setMuted(!audio.muted);syncSound()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.matches('.buy,#launch,.boon,.pack,#bUp,#bDown,#bPop,#bDrop'))return;sfx('tap')},{capture:true});
+function syncSound(){const b=$('hSound');b.classList.toggle('off',audio.muted);b.setAttribute('aria-label',audio.muted?'Sound settings, muted':'Sound settings')}
+// the ♫ button opens the sound settings (0.20, a player asked for them): music and effects volume, and mute
+function soundSheet(){const v=audio.volumes,pct=x=>Math.round(x*100);sheet.className='sheet soundsheet';
+  sheet.innerHTML=`<span class="label">Sound</span>
+    <label class="vrow"><span>Music</span><input type="range" id="vMusic" min="0" max="100" step="5" value="${pct(v.music)}"></label>
+    <label class="vrow"><span>Effects</span><input type="range" id="vSfx" min="0" max="100" step="5" value="${pct(v.sfx)}"></label>
+    <button class="ghost" id="vMute" type="button" aria-pressed="${audio.muted}">${audio.muted?'Turn sound on':'Mute'}</button>
+    <button class="big" id="vDone" type="button">Done</button>`;
+  veil.hidden=false;
+  $('vMusic').oninput=e=>audio.setVolumes({music:e.target.value/100});
+  $('vSfx').oninput=e=>audio.setVolumes({sfx:e.target.value/100});$('vSfx').onchange=()=>sfx('coin');
+  $('vMute').onclick=()=>{audio.setMuted(!audio.muted);syncSound();soundSheet()};
+  $('vDone').onclick=()=>{veil.hidden=true;sheet.className='sheet'}}
+$('hSound').onclick=soundSheet;
 syncSound();
 
 // dev only: inspect the running flight from the console (stripped from production builds)

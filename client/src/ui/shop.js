@@ -4,7 +4,7 @@ import {
   BOONS, MODMAX, MODS, PARTS, RARITY, TUNES, applyPurchase, canBuy, genShop, isStorm, modDesc, modLevels,
   modSlots, offerPrice, rerollCost, rerollShop, sellMod, sellValue,
 } from '../sim.js';
-import { $, DECAL, ICON, R, buzz, fmt, metaOf, persist, sfx, ui } from './core.js';
+import { $, DECAL, ICON, R, buzz, fmt, metaOf, persist, sfx, tint, ui } from './core.js';
 import { dbody, owned, renderHangar, setTab } from './hangar.js';
 import { openLibrary } from './library.js';
 import { showPacks } from './rewards.js';
@@ -12,7 +12,7 @@ import { endRun } from './title.js';
 
 // L: the level shown (description and pips); up: shown as an upgrade offer
 export const pips=L=>`<span class="lvp" aria-label="Level ${L} of ${MODMAX}">${Array.from({length:MODMAX},(_,i)=>`<i class="${i<L?'on':''}"></i>`).join('')}</span>`;
-export function modCard(id,btn,L,up){const M=MODS[id];L=L||1;return `<div class="offer ${M.r}">${DECAL?`<img class="decal" alt="" src="${DECAL(id,96,L)}">`:`<div class="glyph ${M.r}" aria-hidden="true">${M.name[0]}</div>`}<div><span class="rar r-${M.r}">${up?'<b class="upg">Upgrade</b> · ':''}${RARITY[M.r].name} · ${M.tag}</span><h3>${M.name} ${pips(L)}<button class="qm" type="button" data-lib="${id}" aria-label="How ${M.name} works">?</button></h3><p>${modDesc(id,L)}</p></div>${btn}</div>`}
+export function modCard(id,btn,L,up){const M=MODS[id];L=L||1;return `<div class="offer ${M.r}">${DECAL?`<img class="decal" alt="" src="${DECAL(id,96,L)}">`:`<div class="glyph ${M.r}" aria-hidden="true">${M.name[0]}</div>`}<div><span class="rar r-${M.r}">${up?'<b class="upg">Upgrade</b> · ':''}${RARITY[M.r].name} · ${M.tag}</span><h3>${M.name} ${pips(L)}<button class="qm" type="button" data-lib="${id}" aria-label="How ${M.name} works">?</button></h3><p>${tint(modDesc(id,L))}</p></div>${btn}</div>`}
 export function renderShop(){
   const r=R();
   if(!r.shop){r.shop=genShop(r,metaOf(r));persist()}

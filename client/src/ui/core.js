@@ -102,9 +102,10 @@ export const themeTint=c=>{if(THEME)THEME.content=c};
 export function show(id){for(const s of ['title','hangar','flight'])$(s).hidden=s!==id;if(id!=='flight')themeTint(THEME0);audio.music(id==='title'?'title':id==='hangar'?'hangar':'flight');if(id!=='hangar'){const d=$('dealer');d.classList.remove('open');d.hidden=true;ui.tab='build'}}
 // which run the hangar and flight are showing: 'run', 'daily' or 'online'
 // screen state shared by the ui modules (one object, so any module can change it): which run the hangar and flight
-// show (slot: 'run', 'daily' or 'online'), the hangar tab ('build', 'shop', 'mods'), the selected palette part (sel),
+// show (slot: 'run', 'daily' or 'online'), the hangar tab ('build', 'shop', 'mods'), the tray part selected for placing (sel, null when none) and the
+// placed part last tapped or moved (pick, {c,r}),
 // whether an Abandon button is armed and which mod's Sell button is armed (the second tap confirms)
-export const ui={slot:'run',tab:'build',sel:'wing',armAbandon:false,armSell:null};
+export const ui={slot:'run',tab:'build',sel:null,pick:null,armAbandon:false,armSell:null};
 // calls from core into the screens, filled in by ui.js at boot, so core.js imports no other ui module
 export const hooks={flying:()=>false,refresh:()=>{}};
 export const R=()=>save[ui.slot];
@@ -124,6 +125,10 @@ export function runCode(r){if(!r)return '';
 export const HOME='https://wingnut-circus.com', MOVED='https://wingnut-circus.com', OLD_HOSTS=['rogueflight.pages.dev','wingnut-circus.pages.dev','www.wingnut-circus.com'],
   ATHOME=/(^|\.)rogueflight\.pages\.dev$|(^|\.)wingnut-circus\.pages\.dev$|(^|\.)wingnut-circus\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 export const homeURL=p=>(ATHOME?location.origin:HOME)+p;
+// score colours (0.20), as on the score ticket and the tally: what adds to the multiplier in teal ("+0.5×", "×1.3"), flat
+// bonus points in brass. tint() colours every "+0.5×" in a plain text (mod and storm reward lines from sim.js).
+export const cm=t=>`<b class="cm">${t}</b>`, cb=t=>`<b class="cb">${t}</b>`;
+export const tint=t=>String(t).replace(/\+[\d.,]+(?: \/ [\d.,]+)*×/g,cm);
 export function clientId(){try{let id=localStorage.getItem('rogueflight-client');if(!id){id=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('rogueflight-client',id)}return id}catch(_){return ''}}
 export function reportRun(r,finished){
   if(!import.meta.env.PROD||!r||!r.log.length)return;

@@ -124,7 +124,7 @@ export function renderBuild(){
   const map=new Map(r.cells.map(x=>[x.c+','+x.r,x]));
   let cells='';
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const k=x+','+y,p=map.get(k);
-    const cls='cell'+(p?' on':'')+(p&&!conn.has(k)?' loose':'')+(p&&p.type==='cockpit'?' cock':'')+(blockedSet.has(k)?' blocked':'')+(waitE.has(k)?' waiting':'');
+    const cls='cell'+(p?' on':'')+(p&&!conn.has(k)?' loose':'')+(p&&p.type==='cockpit'?' cock':'')+(blockedSet.has(k)?' blocked':'')+(waitE.has(k)?' waiting':'')+(ui.pick&&ui.pick.c===x&&ui.pick.r===y&&p?' picked':'');
     cells+=`<button class="${cls}" data-c="${x}" data-r="${y}" type="button" aria-label="${p?partName(keyOf(p)):'Empty'} at column ${x+1}, row ${y+1}">${p?`<img alt="" src="${cellIcon(p)}">`:''}</button>`}
   const W=K.m*G0*st.grav, n=K.counts;
   const propT=(K.propPow??n.prop)*st.prop*st.rhoMul/W, rockT=n.rocket*st.rocket/W;
@@ -172,58 +172,85 @@ export function renderBuild(){
   if(n.banner)rows.push(['Banner','+1 coin / 500 m','']);
   bench.innerHTML=`
   <div class="card">
-    <div class="row"><span class="label">Build</span><button class="ghost${armClear?' armed':''}" id="clear" type="button" ${r.cells.length<=1?'disabled':''}>${armClear?'Tap again':'Clear'}</button></div>
+    <div class="row"><span class="label">Build</span><span class="shift" id="shift" aria-label="Move the whole plane">${SHIFTS.map(([dx,dy,lbl,path])=>`<button type="button" data-dx="${dx}" data-dy="${dy}" aria-label="${lbl}" ${canShift(r.cells,dx,dy)?'':'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`).join('')}</span><button class="ghost${armClear?' armed':''}" id="clear" type="button" ${r.cells.length<=1?'disabled':''}>${armClear?'Tap again':'Clear'}</button></div>
     <div class="grid" id="grid">${cells}<svg class="ov" viewBox="0 0 7 5" preserveAspectRatio="none" aria-hidden="true">${ov}</svg></div>
     <div class="legend"><span><i class="lg-com"></i>Mass</span><span><i class="lg-col"></i>Lift</span>${K.propLine!=null||K.rocketLine!=null?`<span>${K.propLine!=null?'<i class="lg-thr"></i>':''}${K.rocketLine!=null?'<i class="lg-thr rk"></i>':''}Thrust</span>`:''}${K.balLine!=null?'<span><i class="lg-bln"></i>Balloons</span>':''}<span style="margin-left:auto">Nose \u2192</span></div>
     <div class="pal" id="pal">${palette().map(t=>`<button type="button" data-t="${t}" title="${partName(t)}" aria-pressed="${t===ui.sel}"${rarePart(t)?' class="rare"':''}><img alt="" src="${ICON[t]}"><span>${partName(t)}</span><small class="${left(t)?'':'none'}">${left(t)}/${owned(t)}</small></button>`).join('')}</div>
-    <div class="blurb" id="blurb">${warns.length?`<span class="warn">${warns.join(' \u00b7 ')}</span>`:''}</div>
+    <div class="blurb" id="blurb">${warns.length?`<span class="warn">${warns.join(', ')}</span>`:''}${blurbPart(r)}</div>
   </div>
   <div class="card">
     <span class="label">Craft</span>
     <dl class="stats">${rows.map(([a,b,c])=>`<dt>${a}</dt><dd class="${c}">${b}</dd>`).join('')}</dl>
   </div>`;
-  $('grid').onclick=e=>{if(skipClick){skipClick=false;return}const b=e.target.closest('.cell');if(b)placeAt(+b.dataset.c,+b.dataset.r)};
-  bindDrag($('grid'));
-  $('pal').onclick=e=>{const b=e.target.closest('button');if(b){ui.sel=b.dataset.t;armClear=false;renderBuild()}};
-  if(rarePart(ui.sel)&&!warns.length){const b=baseOf(ui.sel);$('blurb').innerHTML=`<span class="rarenote">${partName(ui.sel)}: ${isRare(ui.sel)?RARE[b].d:PARTS[b].d}</span>`}
+  $('grid').onclick=e=>{if(skipClick){skipClick=false;return}const b=e.target.closest('.cell');if(b)tapCell(+b.dataset.c,+b.dataset.r)};
+  bindDrag($('grid'),$('pal'));
+  $('pal').onclick=e=>{if(skipClick){skipClick=false;return}const b=e.target.closest('button');if(b){ui.sel=ui.sel===b.dataset.t?null:b.dataset.t;ui.pick=null;armClear=false;renderBuild()}};
+  $('shift').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)shiftAll(+b.dataset.dx,+b.dataset.dy)};
+  if($('pickDel'))$('pickDel').onclick=()=>{if(ui.pick)removeCell(ui.pick.c,ui.pick.r)};
   $('clear').onclick=()=>{if(!armClear){armClear=true;renderBuild();clearTimeout(clearTimer);clearTimer=setTimeout(()=>{armClear=false;if(R())renderBuild()},3000);return}
     armClear=false;r.cells=r.cells.filter(x=>x.type==='cockpit');persist();renderBuild()};
 }
-// press and hold a part to pick it up; drop it on another square to move it there (swapping with whatever is there)
+// building (0.20; players never found the old press and hold, and every tap on the grid placed a part). Nothing is
+// selected at first. A part goes on by dragging it from the tray onto a square, or by tapping it in the tray and then a
+// square; the selection clears after placing. A placed part is dragged right away to move it (swapping with whatever is
+// there) and dragged off the grid to put it back; a tap shows what it is, with Remove. The cockpit moves but stays.
 export let drag=null,skipClick=false;
 export const cellAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('#grid .cell'):null};
-export function bindDrag(G){
+const inGrid=(x,y)=>{const g=$('grid');if(!g)return false;const b=g.getBoundingClientRect();return x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom};
+const SHIFTS=[[0,-1,'Move the plane up','M5 15l7-7 7 7'],[0,1,'Move the plane down','M5 9l7 7 7-7'],[-1,0,'Move the plane left','M15 5l-7 7 7 7'],[1,0,'Move the plane right','M9 5l7 7-7 7']];
+const canShift=(cells,dx,dy)=>cells.length>1&&cells.every(x=>x.c+dx>=0&&x.c+dx<COLS&&x.r+dy>=0&&x.r+dy<ROWS);
+function shiftAll(dx,dy){const r=R();if(!canShift(r.cells,dx,dy))return;for(const x of r.cells){x.c+=dx;x.r+=dy}
+  if(ui.pick){ui.pick.c+=dx;ui.pick.r+=dy}sfx('tap');persist();renderBuild()}
+// the line under the tray: what the selected (or tapped) part does; on an empty bench, how to start
+function blurbPart(r){
+  const p=ui.pick&&r.cells.find(x=>x.c===ui.pick.c&&x.r===ui.pick.r),t=ui.sel||(p&&keyOf(p));
+  if(!t)return r.cells.length<=1?'<span class="phint">Drag a part onto the grid, or tap it, then a square</span>':'';
+  const b=baseOf(t);
+  return `<span class="pdesc"><b>${partName(t)}</b> ${isRare(t)?RARE[b].d:PARTS[b].d}</span>${p&&p.type!=='cockpit'&&!ui.sel?'<button class="ghost tiny" id="pickDel" type="button">Remove</button>':''}`}
+export function bindDrag(G,P){
+  const begin=(e,info,src)=>{if(e.button>0)return;drag={...info,src,x0:e.clientX,y0:e.clientY,on:false};try{e.target.setPointerCapture(e.pointerId)}catch(_){}};
   G.onpointerdown=e=>{const b=e.target.closest('.cell');if(!b)return;const c=+b.dataset.c,r=+b.dataset.r;
-    const p=R().cells.find(x=>x.c===c&&x.r===r);if(!p)return; // the cockpit can be dragged too (it swaps places), just not removed
-    clearTimeout(drag&&drag.timer);
-    drag={c,r,type:p.type,x0:e.clientX,y0:e.clientY,on:false,id:e.pointerId,timer:setTimeout(()=>{if(!drag)return;drag.on=true;
-      b.classList.add('lift');const g=document.createElement('img');g.className='ghost-part';g.src=cellIcon(p);g.style.left=drag.x+'px';g.style.top=drag.y+'px';document.body.appendChild(g);drag.ghost=g;
-      try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}},280),x:e.clientX,y:e.clientY}};
-  G.onpointermove=e=>{if(!drag)return;drag.x=e.clientX;drag.y=e.clientY;
-    if(!drag.on){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>10){clearTimeout(drag.timer);drag=null}return}
+    const p=R().cells.find(x=>x.c===c&&x.r===r);if(!p)return;begin(e,{from:'grid',c,r},cellIcon(p))};
+  P.onpointerdown=e=>{const b=e.target.closest('button');if(!b||left(b.dataset.t)<=0)return;begin(e,{from:'tray',t:b.dataset.t},ICON[b.dataset.t])};
+  const move=e=>{if(!drag)return;
+    if(!drag.on){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<8)return;drag.on=true;
+      const g=document.createElement('img');g.className='ghost-part';g.src=drag.src;document.body.appendChild(g);drag.ghost=g;
+      if(drag.from==='grid'){const b=G.querySelector(`.cell[data-c="${drag.c}"][data-r="${drag.r}"]`);if(b)b.classList.add('lift')}
+      try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}}
     drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+    // off the grid, a placed part goes back to the tray (the cockpit snaps back): the ghost fades to say so
+    drag.ghost.classList.toggle('off',drag.from==='grid'&&!inGrid(e.clientX,e.clientY));
     G.querySelectorAll('.cell.drop').forEach(x=>x.classList.remove('drop'));const t=cellAt(e.clientX,e.clientY);if(t)t.classList.add('drop')};
-  const end=e=>{if(!drag)return;clearTimeout(drag.timer);const d=drag;drag=null;if(!d.on)return;
+  const end=e=>{if(!drag)return;const d=drag;drag=null;if(!d.on)return;
     skipClick=true;setTimeout(()=>{skipClick=false},400);d.ghost&&d.ghost.remove();
-    const t=e.type==='pointerup'?cellAt(e.clientX,e.clientY):null;if(t)moveCell(d.c,d.r,+t.dataset.c,+t.dataset.r);else renderBuild()};
-  G.onpointerup=end;G.onpointercancel=end;
-  G.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});
-  G.addEventListener('contextmenu',e=>e.preventDefault());
+    const up=e.type==='pointerup',t=up?cellAt(e.clientX,e.clientY):null;
+    if(d.from==='tray'){if(t)placePart(d.t,+t.dataset.c,+t.dataset.r);else renderBuild()}
+    else if(t)moveCell(d.c,d.r,+t.dataset.c,+t.dataset.r);
+    else if(up&&!inGrid(e.clientX,e.clientY))removeCell(d.c,d.r);
+    else renderBuild()};
+  for(const el of [G,P]){el.onpointermove=move;el.onpointerup=end;el.onpointercancel=end;
+    el.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});el.addEventListener('contextmenu',e=>e.preventDefault());el.addEventListener('dragstart',e=>e.preventDefault())}
 }
 export function moveCell(c1,r1,c2,r2){const r=R();
   if(c1===c2&&r1===r2){renderBuild();return}
   const a=r.cells.find(x=>x.c===c1&&x.r===r1),b=r.cells.find(x=>x.c===c2&&x.r===r2);if(!a){renderBuild();return}
-  a.c=c2;a.r=r2;if(b){b.c=c1;b.r=r1}persist();renderBuild()}
-export function placeAt(c,y){
-  const r=R();
-  if(r.cells.some(x=>x.c===c&&x.r===y&&x.type==='cockpit'))return;
-  const i=r.cells.findIndex(x=>x.c===c&&x.r===y),type=baseOf(ui.sel),rare=isRare(ui.sel);
-  if(i>=0&&keyOf(r.cells[i])===ui.sel)r.cells.splice(i,1);
-  else if(left(ui.sel)<=0){$('blurb').innerHTML=`<span class="warn">No ${partName(ui.sel)}${/s$/.test(partName(ui.sel))?'':'s'} left</span>`;return}
-  else if(i>=0){r.cells[i].type=type;if(rare)r.cells[i].rare=1;else delete r.cells[i].rare}
+  a.c=c2;a.r=r2;if(b){b.c=c1;b.r=r1}ui.pick={c:c2,r:r2};sfx('tap');persist();renderBuild()}
+function removeCell(c,y){const r=R(),i=r.cells.findIndex(x=>x.c===c&&x.r===y);
+  if(i<0||r.cells[i].type==='cockpit'){renderBuild();return}r.cells.splice(i,1);ui.pick=null;sfx('tap');persist();renderBuild()}
+// put part t on a square (replacing what is there, never the cockpit); the tray selection clears afterwards
+export function placePart(t,c,y){
+  const r=R(),i=r.cells.findIndex(x=>x.c===c&&x.r===y);
+  if(i>=0&&r.cells[i].type==='cockpit'){ui.sel=null;renderBuild();return}
+  if(i>=0&&keyOf(r.cells[i])===t){ui.sel=null;ui.pick={c,r:y};renderBuild();return}
+  if(left(t)<=0){$('blurb').innerHTML=`<span class="warn">No ${partName(t)}${/s$/.test(partName(t))?'':'s'} left</span>`;return}
+  const type=baseOf(t),rare=isRare(t);
+  if(i>=0){r.cells[i].type=type;if(rare)r.cells[i].rare=1;else delete r.cells[i].rare}
   else r.cells.push(rare?{c,r:y,type,rare:1}:{c,r:y,type});
-  persist();renderBuild();
+  ui.sel=null;ui.pick={c,r:y};sfx('tap');persist();renderBuild();
 }
+function tapCell(c,y){const r=R(),p=r.cells.find(x=>x.c===c&&x.r===y);
+  if(ui.sel){placePart(ui.sel,c,y);return}
+  ui.pick=p?{c,r:y}:null;renderBuild()}
 $('launch').onclick=()=>{const r=R();if(!r)return;
   if(isOnline(r)){toggleReady();return}
   if(r.phase==='shop'){r.phase='contract';persist();setTab('build');return}

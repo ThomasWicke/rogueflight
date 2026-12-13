@@ -39,7 +39,7 @@ export function bindModeCards(){
 export function startPuzzle(ranked){
   const n=dailyNumber();
   const r=newRun(0,metaOf({mode:'daily'}),{mode:'daily',seed:ranked?dailySeed(n):undefined});
-  r.ranked=ranked;r.day=n;save.daily=r;ui.slot='daily';persist();ui.tab='build';ui.sel='wing';openHangar();
+  r.ranked=ranked;r.day=n;save.daily=r;ui.slot='daily';persist();ui.tab='build';ui.sel=null;ui.pick=null;openHangar();
 }
 // the third flight is in: record it (and send it, if ranked) before the player even sees the tally
 export function completeDaily(r){
