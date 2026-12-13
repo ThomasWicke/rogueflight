@@ -9,7 +9,7 @@ import {
 import { openHangar } from './hangar.js';
 import { addHistory } from './profile.js';
 import { runStats } from './results.js';
-import { joinRoom, leaveRoom } from './rooms.js';
+import { joinRoom, leaveRoom, showJoin } from './rooms.js';
 import { cardHead, renderTitle } from './title.js';
 
 /* ================= daily puzzle ================= */
@@ -30,10 +30,7 @@ export function bindModeCards(){
   on('dRandom',()=>startPuzzle(false));
   on('dBoard',()=>showBoard(dailyNumber()));
   on('rNew',async()=>{const b=$('rNew');b.disabled=true;try{joinRoom(await newRoomCode())}catch(e){b.disabled=false;notice('No connection. Try again soon.')}});
-  // "Join with code" is a link that opens the code field; the code joins by itself once its 4 letters are in, or on Enter
-  on('rJoinLink',()=>{$('rJoinLink').hidden=true;$('rJoinRow').hidden=false;$('rCode').focus()});
-  {const i=$('rCode'),go=()=>{const c=(i.value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4){i.blur();joinRoom(c)}};
-    if(i){i.oninput=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c!==i.value)i.value=c;if(c.length===4)go()};i.onkeydown=e=>{if(e.key==='Enter')go()}}}
+  on('rJoinLink',showJoin); // a small sheet with the code field (rooms.js)
   on('rRejoin',()=>joinRoom(save.room));
   on('rQuit',()=>leaveRoom());
   retryDaily();

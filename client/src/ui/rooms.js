@@ -20,7 +20,7 @@ import { cardHead, renderTitle } from './title.js';
 export function roomCard(){
   if(save.room)return `<div class="card stack">${cardHead('Play with friends',`Room <b>${esc(save.room)}</b>`,CARD.rooms)}<button class="big alt" id="rRejoin" type="button">Rejoin room</button><button class="ghost" id="rQuit" type="button">Leave room</button></div>`;
   return `<div class="card stack">${cardHead('Play with friends','',CARD.rooms)}<button class="big alt" id="rNew" type="button">Create room</button>
-    <button class="textlink" id="rJoinLink" type="button">Join with code</button><div class="joinrow" id="rJoinRow" hidden><input id="rCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code: type it to join"></div></div>`;
+    <button class="textlink" id="rJoinLink" type="button">Join with code</button></div>`;
 }
 /* ================= live rooms ================= */
 // Everyone in a room plays the same seed and launches together. Each phone flies its own craft and streams its
@@ -31,6 +31,20 @@ export const me=()=>ROOM&&ROOM.players.find(p=>p.id===clientId());
 export const isBotP=p=>p&&p.bot>=0;
 // in a room every pilot is a different animal with its own scarf colour, by seat (join order), the same on every phone
 export const kinOf=id=>{const i=ROOM?ROOM.players.findIndex(p=>p.id===id):-1;return i<0?0:i%KINS.length};
+// "Join with code" opens this small sheet (0.20, Thomas: no field on the card); the code joins by itself once its
+// 4 letters are in, or on Enter; Done closes it
+export function showJoin(){
+  sheet.className='sheet joinsheet';
+  sheet.innerHTML=`<span class="label">Join a room</span>
+    <div class="joinrow"><input id="rCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"></div>
+    <button class="big ui" id="jDone" type="button">Done</button>`;
+  veil.hidden=false;
+  const i=$('rCode'),go=()=>{const c=(i.value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4){i.blur();joinRoom(c)}};
+  i.oninput=()=>{const c=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(c!==i.value)i.value=c;if(c.length===4)go()};
+  i.onkeydown=e=>{if(e.key==='Enter')go()};
+  $('jDone').onclick=()=>{veil.hidden=true;sheet.className='sheet'};
+  requestAnimationFrame(()=>i.focus());
+}
 export function joinRoom(code){
   if(NET&&NET.code!==code){NET.close();NET=null}
   if(save.room!==code){save.room=code;if(save.online&&save.online.room!==code)save.online=null;persist()}

@@ -1036,3 +1036,4 @@ body.offline::after{content:"Reconnecting…";position:fixed;left:50%;top:calc(v
 .btip.up::before{bottom:-8px;left:22px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink)}
 @media (prefers-reduced-motion: reduce){.btip{animation:none;transform:rotate(-2deg)}}
 .joinrow[hidden]{display:none}
+.joinsheet{max-width:min(320px,100%)}
